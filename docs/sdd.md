@@ -1,0 +1,269 @@
+# Cómo aplicaremos SDD con agentes multi-provider
+
+## Qué es SDD y por qué lo aplicamos
+
+Cada feature arranca con una spec escrita y aprobada; el código viene después y se mide contra ella. En SDD (spec-driven development) la spec no es documentación de adorno: es el contrato entre agentes. Un agente la escribe, otro escribe los tests desde ella, otro implementa y otro evalúa contra ella.
+
+Lo aplicamos por tres razones:
+
+- **Calidad:** los errores se corrigen en un `.md` de una página, no en código ya generado.
+- **Costo:** los agentes se pasan rutas a archivos, no conversaciones enteras, así que cada uno carga poco contexto.
+- **Trazabilidad:** cada decisión queda en el repo (specs + commits), legible por cualquier provider.
+
+## El equipo
+
+Cinco roles: Claude planifica, testea y evalúa; Gemini implementa. Así nadie revisa su propio trabajo.
+
+| Rol | Modelo | Recibe | Entrega |
+| --- | --- | --- | --- |
+| Orquestador | Orca | Mi pedido | Coordina el flujo; no escribe código |
+| Planificador | Claude Opus 5.5 | Mi idea + memorias relevantes de Engram | `requirements.md`, `design.md`, `tasks.md` |
+| Tester | Claude Sonnet 5.5 | Ruta a los criterios de aceptación | Tests que fallan hasta que la tarea esté hecha |
+| Implementador | Gemini 4 Neon (Carbon si falla dos veces) | Ruta a una tarea + ruta a sus tests | Código que pasa los tests |
+| Evaluador | Claude Opus 5.5 | Diff + ruta a la spec | Aprobado o rechazado + motivo |
+
+Por qué cada modelo:
+
+- **Opus en planificación y evaluación:** son los dos puntos donde un error cuesta más. Uno lo introduce en todo lo que sigue; el otro es la última barrera.
+- **Sonnet en tests:** escribir tests desde criterios claros es mecánico, y Sonnet es fuerte en código. Además es de otro provider que el implementador, así no comparten puntos ciegos.
+- **Neon con escalamiento a Carbon:** la implementación es el rol que más tokens consume. Carbon se usa solo en tareas marcadas `complejidad: alta` o tras dos rechazos.
+
+Regla: no se duplican roles entre providers. Si falta cuota de Opus, el primero que baja a Sonnet es el planificador en features chicas; el evaluador nunca.
+
+## Estructura del repositorio
+
+Lo que necesitan todos los agentes vive una sola vez en `AGENTS.md`, que leen las dos herramientas. Lo propio de cada herramienta (skills, subagentes, MCPs) va en su carpeta.
+
+```
+proyecto/
+├── AGENTS.md                  ← reglas comunes + convenciones del stack + comandos (lo leen todos)
+├── CLAUDE.md                  ← "@AGENTS.md" + lo específico de Claude
+├── .mcp.json                  ← MCPs de Claude Code versionados (Chrome DevTools, Context7)
+├── specs/
+│   └── 001-<feature>/
+│       ├── requirements.md
+│       ├── design.md
+│       ├── tasks.md
+│       └── metricas.md
+├── .agents/                   ← lo de Antigravity (agy)
+│   ├── skills/                ← skills del implementador
+│   │   ├── implementador/     ← el rol de Gemini, como skill
+│   │   └── <skill>/SKILL.md
+│   └── plugins/
+│       └── living-docs-rag/   ← MCPs del implementador (mcp_config.json)
+└── .claude/                   ← lo de Claude Code
+    ├── skills/                ← skills del planificador, el evaluador y el orquestador (flujo-sdd)
+    ├── agents/
+    │   ├── planificador.md
+    │   ├── tester.md
+    │   └── evaluador.md
+    ├── hooks/verificar.mjs    ← lint y typecheck del archivo editado
+    └── settings.json          ← hooks y permisos
+```
+
+El implementador es una skill y no un agente de Antigravity: los agentes propios de Antigravity viven dentro de un plugin, y Orca lanza `agy` con un modelo pero sin elegir agente. Por la misma razón, sus MCPs van en un plugin del repo, que es la única forma de versionarlos (la otra es la configuración global de cada compu).
+
+Reglas de la estructura:
+
+- `AGENTS.md` y `CLAUDE.md` se cargan en cada agente, siempre: se mantienen cortos y estables (ver Caché).
+- Las convenciones del stack van en `AGENTS.md`, no como skill. Así las ven las dos herramientas sin duplicarlas. La regla de "convenciones como skills" sirve para equipos con varios stacks; aquí hay uno solo y la lista es corta.
+- Las skills van en dos carpetas reales, sin enlaces: Claude Code solo lee `.claude/skills/` y Antigravity lee `.agents/skills/`. Sin symlinks, para que el repo funcione en cualquier Windows sin permisos de administrador (crear symlinks los exige). Una junction sí funciona sin admin, pero hoy no hace falta (ver abajo).
+- Los subagentes no se comparten: el formato y los nombres de herramientas difieren. El cuerpo del prompt sí se puede reutilizar.
+- Lo que no se versiona: Engram (memoria personal, va en la configuración de usuario) y cualquier dato personal. El repo es público.
+
+### Skills: dónde viven y quién usa cada una
+
+Son dos capas distintas. La **carpeta** separa por herramienta. La **lista de cada agente** separa por rol.
+
+| Skill | Planificador | Tester | Implementador (Gemini) | Evaluador |
+| --- | :-: | :-: | :-: | :-: |
+| `grilling` (interroga antes de cerrar la spec; `grill-me` la llama) | ✓ | | | |
+| `frontend-design` | | | ✓ | |
+| `systematic-debugging` | | | ✓ | |
+| `modern-web-guidance` (accesibilidad, rendimiento) | | | ✓ | ✓ |
+| `web-design-guidelines` (Vercel) | | | | ✓ |
+
+- Las skills de terceros se instalan con `npx skills add <skill> --agent <agente>`. Si la usan los dos lados, con los dos agentes y `--copy`: el modo symlink pide permisos que no hay. Las dos copias no se desincronizan porque nunca se editan a mano; para actualizarlas se reinstala.
+- Una skill propia que usen los dos lados va en `AGENTS.md`. Si no cabe ahí, recién ahí se evalúa una junction.
+- En Claude Code, cada subagente declara sus skills en el campo `skills:` del frontmatter. Esas skills se cargan **completas** al arrancar, así que la lista es corta. Las que no están en la lista igual puede invocarlas si las necesita.
+
+### MCPs: dónde se instalan y quién usa cada uno
+
+Mismas dos capas. **Dónde:** `.mcp.json` del repo para Claude Code, Engram en la configuración de usuario, y la configuración propia de Antigravity para Gemini. **Quién:** el campo `tools:` de cada agente es una lista permitida; lo que no está ahí, no lo puede usar.
+
+| MCP | Planificador | Tester | Implementador (Gemini) | Evaluador |
+| --- | :-: | :-: | :-: | :-: |
+| Context7 (docs al día de Next.js, shadcn…) | ✓ | | ✓ | |
+| Chrome DevTools (abrir la app, consola, red) | | | ✓ | ✓ |
+| Engram | ✓ (lee) | | | ✓ (escribe) |
+
+Sin MCP de GitHub ni de Docker: las CLIs `gh` y `docker` gastan menos contexto.
+
+## El flujo
+
+Yo apruebo la spec antes de que se escriba código, y los tests se escriben antes que la implementación.
+
+&#91;embedded content: flujo SDD · 2 aprobaciones, tests primero, reintentos acotados\]
+
+El planificador repite hasta que apruebo la spec; después cada tarea de `tasks.md` recorre tester → implementador → evaluador. Un rechazo vuelve al implementador; el segundo escala a Carbon.
+
+Mi segunda aprobación es el diseño: reviso `design.md` y `tasks.md` antes de que empiece el tester. Revisar una página toma 5 minutos; corregir código hecho sobre una spec mal escrita toma la tarde.
+
+## Plantillas de la spec
+
+Tres archivos por feature, en `specs/NNN-<feature>/`. Cortos: si `requirements.md` pasa de una página, la feature es demasiado grande y se parte.
+
+**requirements.md** — qué y por qué, sin decir cómo:
+
+```markdown
+# <Feature>
+
+## Objetivo
+Una o dos frases: qué problema resuelve y para quién.
+
+## Historias de usuario
+- Como <rol>, quiero <acción> para <beneficio>.
+
+## Criterios de aceptación
+- [ ] CA-1: Dado <contexto>, cuando <acción>, entonces <resultado verificable>.
+- [ ] CA-2: ...
+
+## Fuera de alcance
+- Lo que explícitamente NO se hace en esta feature.
+```
+
+**design.md** — cómo, a nivel de arquitectura:
+
+```markdown
+# Diseño: <Feature>
+
+## Enfoque
+Decisión principal y por qué (alternativa descartada en una línea).
+
+## Componentes afectados
+- Backend: modelos, endpoints, servicios.
+- Frontend: componentes, rutas.
+
+## Contratos
+Endpoints, payloads, esquemas de datos.
+
+## Seguridad
+Autenticación, validación de entrada, secretos.
+
+## Pruebas
+Cómo encuentran los tests cada elemento (nombres accesibles o `data-testid`)
+y cómo se simula la API (`page.route` en Playwright). El tester escribe los tests
+antes de que exista la UI: si esto no queda fijado aquí, tester e implementador
+usan nombres distintos y todo falla por eso.
+
+## Riesgos
+- Riesgo → mitigación.
+```
+
+**tasks.md** — tareas chicas, cada una trazable a un criterio:
+
+```markdown
+# Tareas: <Feature>
+
+- [ ] T1: <descripción>
+  - cubre: CA-1
+  - archivos: <rutas>
+  - complejidad: baja | media | alta
+- [ ] T2: ...
+```
+
+`complejidad: alta` envía la tarea a Gemini 4 Carbon desde el inicio.
+
+## Contexto y cuota
+
+Cada agente ve poco, devuelve poco y vive poco. Cada turno reenvía todo el historial, así que una sesión larga crece mucho más rápido que lineal; y cada agente paga un costo fijo al arrancar (system prompt, `AGENTS.md`, skills, herramientas de cada MCP).
+
+Reglas, de mayor a menor impacto:
+
+1. **Máximo 2 rechazos por tarea.** Al segundo, la tarea escala a Carbon; si vuelve a fallar, Orca se detiene y me pregunta. Los bucles son lo que más dispara el gasto.
+2. **Referencias, no contenido.** Orca pasa rutas ("tarea T3 de `specs/001-<feature>/tasks.md`"), nunca pega la spec completa.
+3. **Contrato de salida.** Lo que devuelve un subagente se acumula en Orca, así que todos responden con este formato y nada más:
+
+```
+estado: aprobado | rechazado | hecho
+motivo: máximo 3 líneas
+archivos: lista de rutas tocadas
+```
+
+4. **Una tarea, una sesión.** Al cerrar cada tarea: commit, resumen en Engram (lo escribe el evaluador), y la siguiente arranca limpia.
+5. **Menos ruido de herramientas.** Tests en modo silencioso mostrando solo fallos (`vitest run --reporter=dot`, `playwright test --reporter=line`), grep antes que leer archivos completos, nunca `node_modules`, lockfiles ni logs grandes.
+6. **Herramientas mínimas por agente.** El campo `tools:` del frontmatter filtra; un agente que no usa Engram ni el navegador no los recibe (ver las tablas de skills y MCPs en Estructura).
+7. **Archivos base cortos y estables.** Lo que no cambia se cachea y sale más barato (ver Caché).
+
+| Agente | Límite |
+| --- | --- |
+| Planificador | Una sesión por feature |
+| Tester | Una sesión por tarea |
+| Implementador | Una sesión por tarea, máximo 2 reintentos |
+| Evaluador | Una sesión por tarea; guarda el resumen en Engram |
+
+Medición: al cerrar cada feature reviso el consumo con `/cost` o `/usage` en Claude Code y lo anoto en `specs/NNN-<feature>/metricas.md`.
+
+## Caché (KV cache)
+
+Cuando un pedido empieza exactamente igual que uno reciente, el proveedor reutiliza lo que ya calculó de ese prefijo y solo procesa lo nuevo. En Claude, leer del caché cuesta ~10% del precio normal de entrada, y escribirlo la primera vez, ~125%. El primer token también llega antes.
+
+Cómo funciona:
+
+- **Coincidencia exacta de prefijo.** El orden es herramientas → instrucciones del sistema → mensajes. Un cambio en cualquier punto invalida el caché desde ahí en adelante.
+- **Vence.** Dura 5 minutos por defecto (hay opción de 1 hora), y cada acierto lo renueva.
+- **Es por modelo.** Opus no reutiliza el caché de Sonnet, ni Carbon el de Neon.
+
+Claude Code lo aplica solo. Nuestro trabajo es no romperlo:
+
+1. **`AGENTS.md` y `CLAUDE.md` sin nada variable:** ni fechas, ni estado, ni "en qué vamos". El estado vive en `tasks.md` y en Engram. No se editan a mitad de una feature.
+2. **Prefijo fijo por agente:** mismas instrucciones, misma lista de skills y mismos MCPs en cada tarea. No se agregan ni quitan MCPs a mitad de una sesión.
+3. **Lo variable va al final:** Orca pasa "tarea T3 de `specs/001-<feature>/tasks.md`" como último mensaje, nunca dentro de las instrucciones del agente.
+4. **Tareas de una feature en bloque:** seguidas mantienen el caché caliente; una pausa larga lo enfría.
+5. **Los escalamientos pagan doble:** pasar a Carbon cambia el modelo y arranca sin caché. Otra razón para el límite de 2 rechazos.
+
+Pendiente: confirmar cómo cachea Antigravity del lado de Gemini.
+
+## Memoria y trazabilidad
+
+Lo que se hizo queda en git; lo que se aprendió queda en Engram.
+
+| Qué | Dónde | Ejemplo |
+| --- | --- | --- |
+| Qué se hizo, cuándo y por qué | Repo: specs, `tasks.md` marcado, un commit por tarea | `feat(<feature>): T3 <descripción> [CA-2]` |
+| Lo aprendido que no está en el código | Engram | "El endpoint X necesita Y porque Z" |
+
+Los commits y PRs no llevan `Co-Authored-By` de ningún agente: el repo es público y es portafolio.
+
+Reglas de Engram:
+
+- Solo escribe el evaluador (o Orca), con un resumen corto al cerrar cada tarea. Si escriben todos, se llena de ruido, y recuperar ruido también cuesta tokens.
+- El planificador lee Engram al armar la spec. El tester no lo necesita.
+- El implementador (Gemini) **no** recibe Engram: trabaja solo con su tarea y sus tests. Si algo de la memoria le sirve, el planificador lo deja escrito en `design.md` y le llega por la spec. Si con el uso se ve que le falta contexto, se agrega.
+- Engram se configura solo del lado de Claude Code, en la configuración de usuario (no en el repo).
+
+## Cuándo usarlo y cómo arrancar
+
+El flujo completo es para features medianas o grandes; un fix chico va directo con Claude Code. Saber cuándo no usarlo también es criterio.
+
+Métricas por feature, anotadas en `metricas.md`:
+
+- Consumo de cuota por agente.
+- Tokens leídos del caché frente a tokens cobrados completos, si la herramienta lo muestra. Si es bajo, algo del prefijo cambia sin querer.
+- Rechazos del evaluador y escalamientos a Carbon.
+- Bugs encontrados después de aprobar.
+- Tiempo total, comparado con hacerlo solo con Opus.
+
+Primero se arma **toda** la base, con los agentes multi-provider incluidos, y recién después se prueba con features. Para que una falla no se esconda entre tantas piezas, cada una se verifica al instalarla, y antes de la primera feature hay una prueba de humo de todo el circuito.
+
+- [x] **Preparar la máquina:** `gh` instalado por usuario (sin admin) y autenticado. Se repite en cada compu: `docs/setup.md`.
+- [x] **Esqueleto:** Next.js + pnpm, shadcn, Tailwind 4, tipos desde OpenAPI, dependencias del parser de SSE (`eventsource-parser`, zod), `react-markdown`, Vitest, Playwright, CI mínimo y el repo en GitHub.
+- [x] **Base común:** `AGENTS.md` (convenciones + comandos reales) y `CLAUDE.md`, cortos. Plantillas en `specs/_plantillas/`.
+- [x] **Lado Claude:** skills en `.claude/skills/`, `planificador.md`, `tester.md` y `evaluador.md` con sus listas de skills y herramientas, `.mcp.json` y hooks. Engram en la configuración de usuario: por compu.
+- [x] **Lado Gemini:** skills en `.agents/skills/` (el implementador incluido) y Context7 y Chrome DevTools en el plugin `.agents/plugins/living-docs-rag/`.
+- [x] **Orca:** el flujo tester → implementador → evaluador, con la regla de 2 rechazos y el escalamiento a Carbon, en la skill `flujo-sdd`.
+- [ ] **Prueba de humo:** una tarea mínima (por ejemplo, mostrar la versión de la API en el pie) que pase por todos los agentes, para confirmar los traspasos.
+- [ ] **Feature 001** con el flujo completo.
+- [ ] Tras 2 o 3 features, revisar métricas y ajustar modelos.
+
+Compromiso personal: entender cada diff que aprueba el evaluador. Si no lo podría explicar en una entrevista, no lo entendí.
