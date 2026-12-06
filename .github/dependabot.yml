@@ -1,0 +1,21 @@
+# Dependabot abre PRs semanales con actualizaciones. Cada PR pasa por el CI completo antes de poder
+# mergearse, y agrupar las menores evita un PR por paquete.
+version: 2
+updates:
+  # Las actions fijadas por SHA en los workflows: sin esto quedarían congeladas para siempre.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Dependencias de Node (pnpm-lock.yaml).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor:
+        update-types: [minor, patch]
