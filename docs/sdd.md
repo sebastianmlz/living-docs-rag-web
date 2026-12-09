@@ -19,7 +19,7 @@ Cinco roles: Claude planifica, testea y evalúa; Gemini implementa. Así nadie r
 | Orquestador | Orca | Mi pedido | Coordina el flujo; no escribe código |
 | Planificador | Claude Opus 5.5 | Mi idea + memorias relevantes de Engram | `requirements.md`, `design.md`, `tasks.md` |
 | Tester | Claude Sonnet 5.5 | Ruta a los criterios de aceptación | Tests que fallan hasta que la tarea esté hecha |
-| Implementador | Gemini 4 Neon (Carbon si falla dos veces) | Ruta a una tarea + ruta a sus tests | Código que pasa los tests |
+| Implementador | Gemini 4 Neon, esfuerzo xhigh (Carbon high si falla dos veces) | Ruta a una tarea + ruta a sus tests | Código que pasa los tests |
 | Evaluador | Claude Opus 5.5 | Diff + ruta a la spec | Aprobado o rechazado + motivo |
 
 Por qué cada modelo:
@@ -46,11 +46,10 @@ proyecto/
 │       ├── tasks.md
 │       └── metricas.md
 ├── .agents/                   ← lo de Antigravity (agy)
-│   ├── skills/                ← skills del implementador
-│   │   ├── implementador/     ← el rol de Gemini, como skill
-│   │   └── <skill>/SKILL.md
-│   └── plugins/
-│       └── living-docs-rag/   ← MCPs del implementador (mcp_config.json)
+│   ├── agents/
+│   │   └── implementador.md   ← el rol de Gemini, con sus MCPs
+│   └── skills/                ← skills del implementador
+│       └── <skill>/SKILL.md
 └── .claude/                   ← lo de Claude Code
     ├── skills/                ← skills del planificador, el evaluador y el orquestador (flujo-sdd)
     ├── agents/
@@ -61,7 +60,7 @@ proyecto/
     └── settings.json          ← hooks y permisos
 ```
 
-El implementador es una skill y no un agente de Antigravity: los agentes propios de Antigravity viven dentro de un plugin, y Orca lanza `agy` con un modelo pero sin elegir agente. Por la misma razón, sus MCPs van en un plugin del repo, que es la única forma de versionarlos (la otra es la configuración global de cada compu).
+El implementador es un agente de Antigravity, como los de Claude Code: un rol con su identidad, sus herramientas y sus MCPs. Orca lanza `agy` con un modelo pero sin poder elegir el agente, así que el orquestador abre él mismo la terminal con `agy --agent implementador --model <modelo>` y le pasa la tarea con `worker-start --terminal` (ver `flujo-sdd`). Corre sin pedir permisos (`--dangerously-skip-permissions`, como Claude Code en modo bypass) y con `--settings .sdd\agy-settings.json`, que marca el worktree como de confianza solo para esa sesión (así no aparece el diálogo de confianza en cada worktree nuevo) y le bloquea los `.env` a sus herramientas de archivos. Ese bloqueo no alcanza a su terminal: en Windows agy no tiene sandbox que lo aplique ahí, así que para la terminal queda la regla de `AGENTS.md`. Sus MCPs van en su propio frontmatter (`mcpServers`): así quedan versionados sin depender de la configuración global de cada compu.
 
 Reglas de la estructura:
 
@@ -80,7 +79,6 @@ Son dos capas distintas. La **carpeta** separa por herramienta. La **lista de ca
 | `flujo-sdd` (el flujo por tarea; solo a mano, `/flujo-sdd`) | `.claude/skills/` | ✓ | | | | |
 | `orchestration` y `orca-cli` (comandos de Orca) | config de usuario (Orca) | ✓ | | | | |
 | `grilling` (interroga antes de cerrar la spec; `grill-me` la llama) | `.claude/skills/` | | ✓ | | | |
-| `implementador` (el rol de Gemini) | `.agents/skills/` | | | | ✓ | |
 | `frontend-design` | `.agents/skills/` | | | | ✓ | |
 | `systematic-debugging` | `.agents/skills/` | | | | ✓ | |
 | `modern-web-guidance` (accesibilidad, rendimiento) | las dos | | | | ✓ | ✓ |
@@ -94,7 +92,7 @@ El tester no lleva skills: escribe tests desde la spec y `AGENTS.md`.
 
 ### MCPs: dónde se instalan y quién usa cada uno
 
-Mismas dos capas. **Dónde:** `.mcp.json` del repo para Claude Code, el plugin del repo (`.agents/plugins/living-docs-rag/`) para Gemini, y Engram en la configuración de usuario. **Quién:** en Claude Code, el campo `tools:` de cada agente es una lista permitida; lo que no está ahí, no lo puede usar. El implementador no tiene esa lista (es una skill): recibe lo que trae el plugin, y su skill le prohíbe Engram.
+Mismas dos capas. **Dónde:** `.mcp.json` del repo para Claude Code, el frontmatter del implementador (`mcpServers`) para Gemini, y Engram en la configuración de usuario. **Quién:** en los dos lados, el campo `tools:` de cada agente es una lista permitida; lo que no está ahí, no lo puede usar. En agy, además, `inheritMcp: false` hace que el implementador no herede ningún MCP, tampoco los globales (ahí queda Engram si lo usas en otros proyectos): solo tiene los dos que declara. Su `tools:` tiene que ser explícito: sin esa lista, agy no le da la terminal a un agente propio.
 
 | MCP | Planificador | Tester | Implementador (Gemini) | Evaluador |
 | --- | :-: | :-: | :-: | :-: |
@@ -265,7 +263,7 @@ Reglas de Engram:
 - Solo escribe el evaluador (o Orca), con un resumen corto al cerrar cada tarea. Si escriben todos, se llena de ruido, y recuperar ruido también cuesta tokens.
 - El planificador lee Engram al armar la spec. El tester no lo necesita.
 - El implementador (Gemini) **no** recibe Engram: trabaja solo con su tarea y sus tests. Si algo de la memoria le sirve, el planificador lo deja escrito en `design.md` y le llega por la spec. Si con el uso se ve que le falta contexto, se agrega.
-- Engram se configura en la configuración de usuario de Claude Code (no en el repo). Si Antigravity también lo tiene por otros proyectos, puede quedar: en este repo la skill `implementador` le prohíbe usarlo.
+- Engram se configura en la configuración de usuario de Claude Code (no en el repo). Si Antigravity también lo tiene por otros proyectos, puede quedar: el agente `implementador` no hereda los MCPs globales (`inheritMcp: false`).
 
 Las ramas, los commits y los PRs siguen `docs/git.md`.
 
@@ -287,7 +285,7 @@ Primero se arma **toda** la base, con los agentes multi-provider incluidos, y re
 - [x] **Esqueleto:** Next.js + pnpm, shadcn, Tailwind 4, tipos desde OpenAPI, dependencias del parser de SSE (`eventsource-parser`, zod), `react-markdown`, Vitest, Playwright, CI mínimo y el repo en GitHub.
 - [x] **Base común:** `AGENTS.md` (convenciones + comandos reales) y `CLAUDE.md`, cortos. Plantillas en `specs/_plantillas/`.
 - [x] **Lado Claude:** skills en `.claude/skills/`, `planificador.md`, `tester.md` y `evaluador.md` con sus listas de skills y herramientas, `.mcp.json` y hooks. Engram en la configuración de usuario: por compu.
-- [x] **Lado Gemini:** skills en `.agents/skills/` (el implementador incluido) y Context7 y Chrome DevTools en el plugin `.agents/plugins/living-docs-rag/`.
+- [x] **Lado Gemini:** el agente `implementador` en `.agents/agents/`, con Context7 y Chrome DevTools en su frontmatter, y sus skills en `.agents/skills/`.
 - [x] **Orca:** el flujo tester → implementador → evaluador, con la regla de 2 rechazos y el escalamiento a Carbon, en la skill `flujo-sdd`.
 - [ ] **Prueba de humo:** una tarea mínima (por ejemplo, mostrar la versión de la API en el pie) que pase por todos los agentes, para confirmar los traspasos.
 - [ ] **Feature 001** con el flujo completo.

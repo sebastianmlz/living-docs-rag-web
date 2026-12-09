@@ -24,18 +24,46 @@ Feature: `specs/$ARGUMENTS/`.
 ## Por cada tarea sin marcar de `tasks.md`, en orden
 
 1. **Tester.** Lanza el subagente `tester` con: `tarea Tn de specs/$ARGUMENTS/tasks.md`. Si devuelve `rechazado`, la spec no alcanza: detente y avisa al usuario.
-2. **Implementador.** Un worker de Orca con Antigravity:
-   - Modelo `gemini-4-neon-high`. Usa `gemini-4-carbon-high` si la tarea dice `complejidad: alta` o si es el segundo intento después de un rechazo (ver paso 4).
-   - Escribe el pedido en `.sdd/pedido.md` (está en `.gitignore`). Siempre con la misma forma, para que el caché sirva; solo cambian las últimas líneas:
+2. **Implementador.** El agente `implementador` de Antigravity (`.agents/agents/implementador.md`), como worker de Orca:
+   - Modelo `gemini-4-neon-xhigh` (Neon con esfuerzo xhigh). Usa `gemini-4-carbon-high` (Carbon no tiene xhigh) si la tarea dice `complejidad: alta` o si es el segundo intento después de un rechazo (ver paso 4).
+   - Escribe el pedido en `.sdd/pedido.md` (está en `.gitignore`). Siempre con la misma forma, para que el caché sirva; solo cambian estas líneas:
      ```
-     Usa la skill implementador.
      Tarea: Tn de specs/$ARGUMENTS/tasks.md
      Tests: <los archivos que devolvió el tester>
      Rechazo anterior: <motivo del evaluador, o "ninguno">
      ```
-   - Arráncalo y termina tu turno; Orca te despierta cuando el worker termina:
+   - Escribe `.sdd/agy-settings.json` (sobrescríbelo si ya existe) con esta forma exacta y la ruta absoluta del worktree, con barras `\` (en JSON, `\\`):
+     ```json
+     {
+       "trustedWorkspaces": ["C:\\ruta\\del\\worktree"],
+       "permissions": {
+         "deny": [
+           "read_file(.env)", "read_file(.env.local)",
+           "read_file(.env.development)", "read_file(.env.development.local)",
+           "read_file(.env.production)", "read_file(.env.production.local)",
+           "read_file(.env.test)", "read_file(.env.test.local)",
+           "write_file(.env)", "write_file(.env.local)",
+           "write_file(.env.development)", "write_file(.env.development.local)",
+           "write_file(.env.production)", "write_file(.env.production.local)",
+           "write_file(.env.test)", "write_file(.env.test.local)"
+         ]
+       }
+     }
      ```
-     orca orchestration worker-start --environment local --worktree current --agent antigravity --model <modelo> --spec-file .sdd/pedido.md
+     `trustedWorkspaces` hace que agy confíe en la carpeta solo en esa sesión, sin preguntar y sin guardarlo. `permissions.deny` les bloquea los `.env` a sus herramientas de archivos, como `.claude/settings.json` a Claude. agy no acepta comodines en estas reglas: por eso van uno por uno.
+   - Orca lanza `agy` sin poder elegir el agente, así que la terminal la abres tú y esperas a que arranque. `--dangerously-skip-permissions` hace que no pida permisos, como Claude Code en modo bypass (las reglas de deny siguen valiendo):
+     ```
+     orca terminal create --worktree current --title implementador-Tn --command "agy --agent implementador --model <modelo> --dangerously-skip-permissions --settings .sdd\agy-settings.json" --json
+     orca terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
+     ```
+     Si `wait` devuelve `blockedReason: agent-trust-workspace`, la ruta de `.sdd/agy-settings.json` no coincide con la del worktree. No contestes el diálogo ni cierres la pestaña (cerrarla con el diálogo abierto deja la carpeta como de confianza): pídele al usuario que lo confirme en esa pestaña, vuelve a esperar y corrige la ruta para el próximo intento.
+   - Dale el pedido y termina tu turno; Orca te despierta cuando el worker termina:
+     ```
+     orca orchestration worker-start --environment local --terminal <handle> --spec-file .sdd/pedido.md
+     ```
+   - Cuando termine, cierra su terminal: Orca no la cierra porque no la creó él. Así cada intento arranca con un agy nuevo.
+     ```
+     orca terminal close --terminal <handle> --tab
      ```
    - Si devuelve `rechazado` (por ejemplo, cree que un test está mal), detente y avisa al usuario.
 3. **Evaluador.** Lanza el subagente `evaluador` con: `tarea Tn de specs/$ARGUMENTS/tasks.md`.

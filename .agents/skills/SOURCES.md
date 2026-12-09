@@ -10,4 +10,4 @@ Las skills de terceros están copiadas tal cual de su repo, sin editar. Para act
 
 De `systematic-debugging` no se copiaron `condition-based-waiting-example.ts` (es de otro proyecto y rompería el typecheck) ni `find-polluter.sh`. Los `.md` todavía los mencionan; no hacen falta.
 
-Skill propia: `implementador` (el rol de Gemini en el flujo SDD). Los MCPs del implementador están en `.agents/plugins/living-docs-rag/`.
+No hay skills propias: el implementador es un agente (`.agents/agents/implementador.md`) y declara sus MCPs en su frontmatter.
