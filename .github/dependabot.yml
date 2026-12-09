@@ -19,3 +19,8 @@ updates:
     groups:
       npm-minor:
         update-types: [minor, patch]
+    # Los tipos de Node siguen la major del runtime: Node 24 (`engines` en package.json y el CI).
+    # Una major de @types/node describe APIs que Node 24 no tiene. Al subir de Node, borrar esto.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
