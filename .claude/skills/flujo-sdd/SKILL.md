@@ -14,7 +14,10 @@ Feature: `specs/$ARGUMENTS/`.
 ## Antes de empezar
 
 1. Que existan `requirements.md`, `design.md` y `tasks.md`, y que el usuario haya aprobado la spec y el diseño. Si no lo sabes, pregúntale.
-2. Árbol de trabajo limpio (`git status`) y en la rama de la feature: `git switch -c feat/$ARGUMENTS`, o sigue en ella si ya existe.
+2. La rama de la feature (`docs/git.md`), con el árbol de trabajo limpio:
+   - Si ya existe `feat/$ARGUMENTS`, cámbiate a ella y sigue con la primera tarea sin marcar.
+   - Si no existe, lo normal es que lo único sin commitear sea la spec que dejó el planificador. Desde `main` al día (`git switch main` y `git pull --ff-only`), crea la rama con `git switch -c feat/$ARGUMENTS` (la spec viaja con el cambio de rama) y commitéala: `git add specs/$ARGUMENTS` y `git commit -m "docs($ARGUMENTS): add the spec"`.
+   - Si hay cambios sin commitear fuera de `specs/$ARGUMENTS/`, detente y pregunta al usuario.
 3. Que `pnpm lint`, `pnpm typecheck` y `pnpm test` pasen antes de tocar nada.
 4. Para los comandos de Orca, carga primero la skill `orchestration` y síguela.
 

@@ -20,25 +20,29 @@ pnpm exec playwright install chromium
 pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e
 ```
 
-Crea `.env.local` con `NEXT_PUBLIC_API_URL=https://living-docs-rag-api.onrender.com` (o `http://127.0.0.1:8000` con el backend local). No se versiona.
+Copia la plantilla: `cp .env.example .env.local`. Apunta a producción; con el backend local, cambia la URL a `http://127.0.0.1:8000`. `.env.local` no se versiona. Esto lo haces tú: `.claude/settings.json` no deja que Claude Code lea ni escriba archivos `.env*`, tampoco por terminal.
 
-## 3. Engram (solo del lado de Claude Code)
+## 3. Engram
 
-- Instálalo y regístralo como MCP de usuario con el nombre `engram`: el planificador y el evaluador piden herramientas `mcp__engram__*`. No va en el repo, porque la memoria es personal y el repo es público.
-- Importa las memorias exportadas de la otra compu: `engram import <archivo>.json` (una vez por cada export).
-- No lo configures en Antigravity: el implementador no usa Engram.
+- Instálalo y regístralo en Claude Code como MCP de usuario con el nombre `engram`: el planificador y el evaluador piden herramientas `mcp__engram__*`. No va en el repo, porque la memoria es personal y el repo es público.
+  ```bash
+  claude mcp add --scope user engram -- C:/Users/<usuario>/go/bin/engram.exe mcp --tools=agent
+  ```
+  Con barras `/`: en Git Bash (y en `!` dentro de Claude Code) las barras `\` se pierden y la ruta queda rota. `claude mcp get engram` tiene que decir `Connected`.
+- Importa las memorias exportadas de la otra compu: `engram import <archivo>.json` (una vez por cada export). Usa la misma versión de Engram en las dos compus: una más vieja importa las memorias pero descarta las relaciones entre ellas.
+- En Antigravity no hace falta. Si ya lo tienes ahí por otros proyectos, puede quedar: en este repo la skill `implementador` le dice que no lo use.
 
 ## 4. Claude Code
 
 - Abre Claude Code en modo interactivo dentro del repo y acepta el diálogo de confianza. Sin eso, ignora los permisos de `.claude/settings.json` (también en `claude -p`).
-- La primera vez que abras el repo, aprueba los dos MCPs del proyecto (`context7` y `chrome-devtools`, de `.mcp.json`). `/mcp` muestra su estado.
+- La primera vez que abras el repo, aprueba los dos MCPs del proyecto (`context7` y `chrome-devtools`, de `.mcp.json`). `/mcp` muestra su estado. La primera vez `npx` los descarga y pueden pasarse del tiempo de arranque (30 s): reconéctalos desde `/mcp`.
 - Comprueba que `/agents` muestra `planificador`, `tester` y `evaluador` en el proyecto, y que `/flujo-sdd` aparece entre los comandos.
 
 ## 5. Antigravity
 
 En la carpeta del repo:
 
-- `agy plugin list` muestra `living-docs-rag`, que trae Context7 y Chrome DevTools para el implementador. Si aparece desactivado: `agy plugin enable living-docs-rag`.
+- `/mcp`, dentro de `agy`, muestra `living-docs-rag_context7` y `living-docs-rag_chrome-devtools`: los trae el plugin del repo (`.agents/plugins/living-docs-rag/`) para el implementador. La primera vez quedan en `initializing…` mientras `npx` los descarga. `agy plugin list` no sirve para esto: no muestra el plugin del repo.
 - `/skills`, dentro de `agy`, muestra `implementador`, `frontend-design`, `systematic-debugging` y `modern-web-guidance`.
 
 ## 6. Orca
@@ -53,4 +57,4 @@ Antes de la feature 001, una tarea mínima que pase por todos los agentes, para 
 
 1. `claude --agent planificador`: te entrevista y escribe `specs/001-<feature>/`. Apruebas la spec y después el diseño.
 2. En una sesión normal de Claude Code dentro de Orca: `/flujo-sdd 001-<feature>`.
-3. Al final revisas la rama, haces `git push` y abres el PR. El CI tiene que pasar para poder mergear.
+3. Al final revisas la rama, haces `git push` y abres el PR (`docs/git.md`). El CI tiene que pasar para poder mergear.

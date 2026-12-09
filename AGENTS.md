@@ -51,7 +51,7 @@ Una tarea está hecha cuando pasan `pnpm lint`, `pnpm typecheck` y `pnpm test`, 
 ## Reglas para todos los agentes
 
 - No leas `.env*` ni pidas secretos. Lo que el navegador necesita va en variables `NEXT_PUBLIC_`; un secreto nunca llega al front.
-- No hagas `git push`, no cambies de rama ni reescribas la historia. Los commits los hace el orquestador, uno por tarea.
+- No hagas `git push` ni reescribas la historia. La rama de la feature y los commits (uno por tarea) los hace el orquestador; ningún otro agente cambia de rama. Ramas, commits y PRs: `docs/git.md`.
 - No edites a mano `src/lib/api/schema.d.ts` (se regenera), `pnpm-lock.yaml` (usa `pnpm add`) ni las skills de terceros de `.claude/skills/` y `.agents/skills/` (ver `SOURCES.md` en cada carpeta).
 - Toca solo los archivos de tu tarea. Si necesitas otro, dilo en `motivo`.
 - Este archivo y `CLAUDE.md` no cambian a mitad de una feature: invalidarían el caché de todos los agentes. El estado va en `tasks.md`, nunca acá.

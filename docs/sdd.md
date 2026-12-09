@@ -75,13 +75,18 @@ Reglas de la estructura:
 
 Son dos capas distintas. La **carpeta** separa por herramienta. La **lista de cada agente** separa por rol.
 
-| Skill | Planificador | Tester | Implementador (Gemini) | Evaluador |
-| --- | :-: | :-: | :-: | :-: |
-| `grilling` (interroga antes de cerrar la spec; `grill-me` la llama) | ✓ | | | |
-| `frontend-design` | | | ✓ | |
-| `systematic-debugging` | | | ✓ | |
-| `modern-web-guidance` (accesibilidad, rendimiento) | | | ✓ | ✓ |
-| `web-design-guidelines` (Vercel) | | | | ✓ |
+| Skill | Dónde | Orquestador | Planificador | Tester | Implementador (Gemini) | Evaluador |
+| --- | --- | :-: | :-: | :-: | :-: | :-: |
+| `flujo-sdd` (el flujo por tarea; solo a mano, `/flujo-sdd`) | `.claude/skills/` | ✓ | | | | |
+| `orchestration` y `orca-cli` (comandos de Orca) | config de usuario (Orca) | ✓ | | | | |
+| `grilling` (interroga antes de cerrar la spec; `grill-me` la llama) | `.claude/skills/` | | ✓ | | | |
+| `implementador` (el rol de Gemini) | `.agents/skills/` | | | | ✓ | |
+| `frontend-design` | `.agents/skills/` | | | | ✓ | |
+| `systematic-debugging` | `.agents/skills/` | | | | ✓ | |
+| `modern-web-guidance` (accesibilidad, rendimiento) | las dos | | | | ✓ | ✓ |
+| `web-design-guidelines` (Vercel) | `.claude/skills/` | | | | | ✓ |
+
+El tester no lleva skills: escribe tests desde la spec y `AGENTS.md`.
 
 - Las skills de terceros se instalan con `npx skills add <skill> --agent <agente>`. Si la usan los dos lados, con los dos agentes y `--copy`: el modo symlink pide permisos que no hay. Las dos copias no se desincronizan porque nunca se editan a mano; para actualizarlas se reinstala.
 - Una skill propia que usen los dos lados va en `AGENTS.md`. Si no cabe ahí, recién ahí se evalúa una junction.
@@ -89,13 +94,15 @@ Son dos capas distintas. La **carpeta** separa por herramienta. La **lista de ca
 
 ### MCPs: dónde se instalan y quién usa cada uno
 
-Mismas dos capas. **Dónde:** `.mcp.json` del repo para Claude Code, Engram en la configuración de usuario, y la configuración propia de Antigravity para Gemini. **Quién:** el campo `tools:` de cada agente es una lista permitida; lo que no está ahí, no lo puede usar.
+Mismas dos capas. **Dónde:** `.mcp.json` del repo para Claude Code, el plugin del repo (`.agents/plugins/living-docs-rag/`) para Gemini, y Engram en la configuración de usuario. **Quién:** en Claude Code, el campo `tools:` de cada agente es una lista permitida; lo que no está ahí, no lo puede usar. El implementador no tiene esa lista (es una skill): recibe lo que trae el plugin, y su skill le prohíbe Engram.
 
 | MCP | Planificador | Tester | Implementador (Gemini) | Evaluador |
 | --- | :-: | :-: | :-: | :-: |
-| Context7 (docs al día de Next.js, shadcn…) | ✓ | | ✓ | |
+| Context7 (docs al día de shadcn, Tailwind, zod…; Next.js trae las suyas en `node_modules`) | ✓ | | ✓ | |
 | Chrome DevTools (abrir la app, consola, red) | | | ✓ | ✓ |
-| Engram | ✓ (lee) | | | ✓ (escribe) |
+| Engram | ✓ (lee) | | ✗ (no lo usa) | ✓ (escribe) |
+
+El orquestador es una sesión normal de Claude Code: carga todos los MCPs, pero solo usa la CLI de Orca y git.
 
 Sin MCP de GitHub ni de Docker: las CLIs `gh` y `docker` gastan menos contexto.
 
@@ -103,7 +110,25 @@ Sin MCP de GitHub ni de Docker: las CLIs `gh` y `docker` gastan menos contexto.
 
 Yo apruebo la spec antes de que se escriba código, y los tests se escriben antes que la implementación.
 
-&#91;embedded content: flujo SDD · 2 aprobaciones, tests primero, reintentos acotados\]
+```mermaid
+flowchart TD
+    idea([Mi idea]) --> req[Planificador: requirements.md]
+    req --> ok1{¿Apruebo la spec?}
+    ok1 -- no --> req
+    ok1 -- sí --> dis[Planificador: design.md y tasks.md]
+    dis --> ok2{¿Apruebo el diseño?}
+    ok2 -- no --> dis
+    ok2 -- sí --> test[Tester: tests que fallan]
+    test --> impl[Implementador: Gemini Neon]
+    impl --> eval{Evaluador}
+    eval -- aprobado --> commit[Commit de la tarea]
+    commit -- quedan tareas --> test
+    commit -- no quedan --> pr([Rama lista: push y PR])
+    eval -- 1.er rechazo --> impl
+    eval -- 2.º rechazo --> carbon[Implementador: Gemini Carbon]
+    carbon --> eval
+    eval -- 3.er rechazo --> stop([Orca se detiene y me pregunta])
+```
 
 El planificador repite hasta que apruebo la spec; después cada tarea de `tasks.md` recorre tester → implementador → evaluador. Un rechazo vuelve al implementador; el segundo escala a Carbon.
 
@@ -240,7 +265,9 @@ Reglas de Engram:
 - Solo escribe el evaluador (o Orca), con un resumen corto al cerrar cada tarea. Si escriben todos, se llena de ruido, y recuperar ruido también cuesta tokens.
 - El planificador lee Engram al armar la spec. El tester no lo necesita.
 - El implementador (Gemini) **no** recibe Engram: trabaja solo con su tarea y sus tests. Si algo de la memoria le sirve, el planificador lo deja escrito en `design.md` y le llega por la spec. Si con el uso se ve que le falta contexto, se agrega.
-- Engram se configura solo del lado de Claude Code, en la configuración de usuario (no en el repo).
+- Engram se configura en la configuración de usuario de Claude Code (no en el repo). Si Antigravity también lo tiene por otros proyectos, puede quedar: en este repo la skill `implementador` le prohíbe usarlo.
+
+Las ramas, los commits y los PRs siguen `docs/git.md`.
 
 ## Cuándo usarlo y cómo arrancar
 
