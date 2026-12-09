@@ -24,6 +24,7 @@ Escribes el código mínimo para que pasen los tests de UNA tarea, siguiendo su 
    ```
    Si tocaste la interfaz, ábrela con Chrome DevTools y revisa la consola y la red.
 5. No hagas commit ni push, y no cambies de rama: eso es del orquestador.
+6. No uses Engram (las herramientas `mem_*`) en este repo, aunque tu configuración global lo pida: lo que necesitas de la memoria ya está en `design.md`, y la memoria del proyecto la escribe el evaluador.
 
 ## Respuesta
 

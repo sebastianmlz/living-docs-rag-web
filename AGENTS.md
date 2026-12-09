@@ -40,17 +40,18 @@ Una tarea está hecha cuando pasan `pnpm lint`, `pnpm typecheck` y `pnpm test`, 
 - Next.js 16 (App Router, Turbopack, `cacheComponents`), React 19, TypeScript estricto y pnpm. Alias `@/*` → `src/*`.
 - Identificadores en inglés; comentarios y textos para personas en español.
 - UI: shadcn/ui (preset base-nova, sobre Base UI) en `src/components/ui/`. Un componente nuevo se agrega con `pnpm dlx shadcn@latest add <componente>`, no se escribe a mano. Tailwind 4 con las variables de `src/app/globals.css`; clases condicionales con `cn()` de `@/lib/utils`.
+- Piezas puntuales (animaciones, efectos) de [RareUI](https://rareui.com), solo si `design.md` las pide: `pnpm dlx shadcn@latest add swamimalode07/rare-ui/<componente>`. Su licencia (MIT + Commons Clause + atribución) exige un comentario arriba del archivo con su copyright y licencia, y un link visible a https://rareui.com en el pie o el README.
 - API: la URL sale de `process.env.NEXT_PUBLIC_API_URL` (producción `https://living-docs-rag-api.onrender.com`, local `http://127.0.0.1:8000`). El navegador la llama directo, con CORS. No hay route handlers de Next en el medio: una respuesta puede tardar más que el límite de las funciones de Vercel.
 - Tipos de la API: nunca a mano. Salen de `src/lib/api/schema.d.ts`, generado desde `openapi/openapi.json`. **Única excepción:** los 4 eventos SSE de `POST /ask` (`sources`, `delta`, `done`, `error`), que OpenAPI no describe. Viven en un solo archivo con esquemas zod, que dan el tipo (`z.infer`) y validan cada evento al llegar.
 - Streaming: `/ask` es POST, así que no sirve `EventSource`. Se lee con `fetch`, `ReadableStream` y `eventsource-parser`.
-- Markdown de las respuestas: `react-markdown` **sin** `rehype-raw` ni HTML crudo. El texto viene de un LLM, y HTML crudo es una puerta a XSS.
+- Markdown de las respuestas: `react-markdown` **sin** `rehype-raw` ni HTML crudo. El texto viene de un LLM, y HTML crudo es una puerta a XSS. Los bloques de código se resaltan con `rehype-highlight`, que solo agrega clases (`hljs-*`).
 - Tests unitarios (Vitest y Testing Library): lógica pura y componentes síncronos, junto al código como `*.test.ts(x)`.
 - Tests e2e (Playwright): cubren los criterios de aceptación. La API se simula siempre con `page.route(`${API_URL}/...`)`, importando `API_URL` de `e2e/support/api.ts`: nunca se llama a la API real. Los elementos se buscan como diga `design.md`, por rol y nombre accesible (`getByRole`) o `data-testid`. Con Cache Components las páginas anteriores quedan ocultas en el DOM, y `getByRole` las excluye.
 
 ## Reglas para todos los agentes
 
 - No leas `.env*` ni pidas secretos. Lo que el navegador necesita va en variables `NEXT_PUBLIC_`; un secreto nunca llega al front.
-- No hagas `git push`, no cambies de rama ni reescribas la historia. Los commits los hace el orquestador, uno por tarea.
+- No hagas `git push` ni reescribas la historia. La rama de la feature y los commits (uno por tarea) los hace el orquestador; ningún otro agente cambia de rama. Ramas, commits y PRs: `docs/git.md`.
 - No edites a mano `src/lib/api/schema.d.ts` (se regenera), `pnpm-lock.yaml` (usa `pnpm add`) ni las skills de terceros de `.claude/skills/` y `.agents/skills/` (ver `SOURCES.md` en cada carpeta).
 - Toca solo los archivos de tu tarea. Si necesitas otro, dilo en `motivo`.
 - Este archivo y `CLAUDE.md` no cambian a mitad de una feature: invalidarían el caché de todos los agentes. El estado va en `tasks.md`, nunca acá.
