@@ -21,7 +21,7 @@ I approve the spec and the design before any code is written; every task goes te
 | --- | --- |
 | Shared rules and conventions | `AGENTS.md`, `CLAUDE.md` |
 | Claude Code agents, skills, hooks and MCPs | `.claude/`, `.mcp.json` |
-| Antigravity implementer skill and MCPs | `.agents/` |
+| Antigravity implementer agent, its MCPs and skills | `.agents/` |
 | Specs, one folder per feature | `specs/` |
 
 ## Stack

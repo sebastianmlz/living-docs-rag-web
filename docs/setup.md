@@ -30,7 +30,7 @@ Copia la plantilla: `cp .env.example .env.local`. Apunta a producción; con el b
   ```
   Con barras `/`: en Git Bash (y en `!` dentro de Claude Code) las barras `\` se pierden y la ruta queda rota. `claude mcp get engram` tiene que decir `Connected`.
 - Importa las memorias exportadas de la otra compu: `engram import <archivo>.json` (una vez por cada export). Usa la misma versión de Engram en las dos compus: una más vieja importa las memorias pero descarta las relaciones entre ellas.
-- En Antigravity no hace falta. Si ya lo tienes ahí por otros proyectos, puede quedar: en este repo la skill `implementador` le dice que no lo use.
+- En Antigravity no hace falta. Si ya lo tienes ahí por otros proyectos, puede quedar: el agente `implementador` no hereda los MCPs globales.
 
 ## 4. Claude Code
 
@@ -42,14 +42,17 @@ Copia la plantilla: `cp .env.example .env.local`. Apunta a producción; con el b
 
 En la carpeta del repo:
 
-- `/mcp`, dentro de `agy`, muestra `living-docs-rag_context7` y `living-docs-rag_chrome-devtools`: los trae el plugin del repo (`.agents/plugins/living-docs-rag/`) para el implementador. La primera vez quedan en `initializing…` mientras `npx` los descarga. `agy plugin list` no sirve para esto: no muestra el plugin del repo.
-- `/skills`, dentro de `agy`, muestra `implementador`, `frontend-design`, `systematic-debugging` y `modern-web-guidance`.
+- Abre `agy` una vez y acepta el diálogo de confianza de la carpeta.
+- `agy agents` muestra `implementador`.
+- `agy --agent implementador -p "Lista solo los nombres de tus servidores MCP"` responde `context7` y `chrome-devtools`, sin `engram`: son los que declara el agente (`.agents/agents/implementador.md`). La primera vez tarda mientras `npx` los descarga.
+- `/skills`, dentro de `agy`, muestra `frontend-design`, `systematic-debugging` y `modern-web-guidance`.
 
 ## 6. Orca
 
 - Agrega el repo como proyecto en Orca.
 - Comprueba que estén las skills de Orca para los dos lados: `orca-cli` y `orchestration` en `~/.claude/skills/` y en `~/.gemini/config/skills/`.
-- `orca orchestration worker-start --help` debe nombrar `antigravity` entre los agentes.
+- `orca orchestration worker-start --help` debe aceptar `--terminal <handle>`: Orca no elige el agente de `agy`, así que `flujo-sdd` abre la terminal con `agy --agent implementador` y le pasa la tarea por ahí.
+- Cada worktree nuevo de Orca es una carpeta nueva para `agy`, que normalmente pregunta si confías en ella. El orquestador lo evita: escribe la ruta del worktree en `.sdd/agy-settings.json`, junto con las reglas que le bloquean los `.env`, y lanza `agy` con `--settings`, que vale solo para esa sesión y no toca tu configuración global.
 
 ## 7. Primer uso: la prueba de humo
 
