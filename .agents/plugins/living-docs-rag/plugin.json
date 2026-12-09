@@ -1,7 +1,5 @@
 {
-  // Plugin del repo para Antigravity: trae los MCPs del implementador (Context7 y Chrome DevTools),
-  // los mismos que .mcp.json le da a Claude Code. Sin Engram a propósito: el implementador trabaja
-  // solo con su tarea y sus tests.
   "name": "living-docs-rag",
-  "description": "MCPs del implementador del flujo SDD de living-docs-rag-web."
+  "version": "1.0.0",
+  "description": "MCPs del implementador del flujo SDD de living-docs-rag-web: Context7 y Chrome DevTools, los mismos que .mcp.json le da a Claude Code. Sin Engram a propósito."
 }
