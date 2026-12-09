@@ -43,7 +43,7 @@ Una tarea está hecha cuando pasan `pnpm lint`, `pnpm typecheck` y `pnpm test`, 
 - API: la URL sale de `process.env.NEXT_PUBLIC_API_URL` (producción `https://living-docs-rag-api.onrender.com`, local `http://127.0.0.1:8000`). El navegador la llama directo, con CORS. No hay route handlers de Next en el medio: una respuesta puede tardar más que el límite de las funciones de Vercel.
 - Tipos de la API: nunca a mano. Salen de `src/lib/api/schema.d.ts`, generado desde `openapi/openapi.json`. **Única excepción:** los 4 eventos SSE de `POST /ask` (`sources`, `delta`, `done`, `error`), que OpenAPI no describe. Viven en un solo archivo con esquemas zod, que dan el tipo (`z.infer`) y validan cada evento al llegar.
 - Streaming: `/ask` es POST, así que no sirve `EventSource`. Se lee con `fetch`, `ReadableStream` y `eventsource-parser`.
-- Markdown de las respuestas: `react-markdown` **sin** `rehype-raw` ni HTML crudo. El texto viene de un LLM, y HTML crudo es una puerta a XSS.
+- Markdown de las respuestas: `react-markdown` **sin** `rehype-raw` ni HTML crudo. El texto viene de un LLM, y HTML crudo es una puerta a XSS. Los bloques de código se resaltan con `rehype-highlight`, que solo agrega clases (`hljs-*`).
 - Tests unitarios (Vitest y Testing Library): lógica pura y componentes síncronos, junto al código como `*.test.ts(x)`.
 - Tests e2e (Playwright): cubren los criterios de aceptación. La API se simula siempre con `page.route(`${API_URL}/...`)`, importando `API_URL` de `e2e/support/api.ts`: nunca se llama a la API real. Los elementos se buscan como diga `design.md`, por rol y nombre accesible (`getByRole`) o `data-testid`. Con Cache Components las páginas anteriores quedan ocultas en el DOM, y `getByRole` las excluye.
 
