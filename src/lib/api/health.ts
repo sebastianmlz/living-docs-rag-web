@@ -15,8 +15,7 @@ function extractVersion(data: unknown): HealthResponse["version"] | null {
     return null;
   }
 
-  const trimmed = version.trim();
-  return trimmed.length > 0 ? trimmed.slice(0, VERSION_LENGTH) : null;
+  return version.length > 0 ? version.slice(0, VERSION_LENGTH) : null;
 }
 
 // Pide GET /health al backend y devuelve los primeros 7 caracteres de `version`,
