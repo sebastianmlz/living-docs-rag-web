@@ -15,6 +15,10 @@ Decisión principal y por qué (alternativa descartada en una línea).
 
 Endpoints de la API que se usan (tipos de `src/lib/api/schema.d.ts`), eventos SSE, estados de la interfaz.
 
+## Dirección visual
+
+Solo si la feature toca la interfaz. Qué de `DESIGN.md` aplica acá y qué le agrega esta feature, si algo. Si `DESIGN.md` todavía no existe, esta feature lo crea: resume acá la dirección elegida.
+
 ## Seguridad
 
 Validación de entrada, qué se muestra del texto del LLM y cómo (sin HTML crudo), secretos (ninguno en el front).
