@@ -272,10 +272,12 @@ Cómo se revisó la propuesta contra lo genérico:
 
 Los textos son los del diccionario, exactos.
 
+CA-1 y CA-2 (T2) verifican el idioma con el título del documento, que existe desde T1 (`generateMetadata`), y no con el h1, que llega con T3. El h1 en cada idioma lo cubre `home.spec.ts` (CA-5, T3).
+
 | Test (archivo) | Cómo se arma | Qué verifica |
 | --- | --- | --- |
-| CA-1 (`locale-routing.spec.ts`) | `test.use({ locale: "es-ES" })`, `goto("/")` | URL `/es`, `lang="es"`, h1 en español |
-| CA-2 (`locale-routing.spec.ts`) | `locale: "en-US"` y, en otro test, `"pt-BR"`; `goto("/")` | URL `/en`, `lang="en"`, h1 en inglés |
+| CA-1 (`locale-routing.spec.ts`, T2) | `test.use({ locale: "es-ES" })`, `goto("/")` | URL `/es`, `lang="es"` y `toHaveTitle` con el `meta.title` en español |
+| CA-2 (`locale-routing.spec.ts`, T2) | `locale: "en-US"` y, en otro test, `"pt-BR"`; `goto("/")` | URL `/en`, `lang="en"` y `toHaveTitle` con el `meta.title` en inglés |
 | CA-4 (`locale-routing.spec.ts`, T2) | `const res = await page.goto("/fr")`, y en otro test `goto("/fr/foo")` | `res.status()` es 404, la URL sigue siendo `/fr` (o `/fr/foo`: es un rewrite, no un redirect) y se ve `heading` nivel 1 "Página no encontrada" |
 | CA-3 (`language-switcher.spec.ts`) | `locale: "es-ES"`, `goto("/es")`, `page.evaluate(() => { window.__sinRecarga = true })`, clic en `English` | URL `/en`, h1 en inglés, `window.__sinRecarga === true` (sin recarga), `English` con `aria-current="page"`. Después, `goto("/")` termina en `/en`. Y al revés: `locale: "en-US"`, `/en` → `Español` → `goto("/")` termina en `/es` |
 | CA-5 (`home.spec.ts`) | Para cada idioma, `goto("/<lang>")` con `/health` simulado OK | Nombre, logo, h1, bajada, aclaración, título y descripción en ese idioma. T4 agrega el selector y T5 el botón de tema |
