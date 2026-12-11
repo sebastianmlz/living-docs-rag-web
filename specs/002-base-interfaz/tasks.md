@@ -4,7 +4,7 @@
 
 Issue: #12
 
-- [ ] T1: Idioma en la URL. Pasa el root layout a `src/app/[lang]/` con `generateStaticParams`, `notFound()` para idiomas no soportados (queda como defensa), `<html lang>` y `generateMetadata` desde los diccionarios.
+- [x] T1: Idioma en la URL. Pasa el root layout a `src/app/[lang]/` con `generateStaticParams`, `notFound()` para idiomas no soportados (queda como defensa), `<html lang>` y `generateMetadata` desde los diccionarios.
   - Carga los diccionarios completos (toda la tabla de `design.md`).
   - Crea `global-not-found.tsx` (con `experimental.globalNotFound` en `next.config.ts`) y `SiteFooter`, y `ApiVersion` recibe `unavailableLabel`. El 404 de `/fr` con esa página llega en T2.
   - `page.tsx` se mueve sin cambios: T3 lo reemplaza.

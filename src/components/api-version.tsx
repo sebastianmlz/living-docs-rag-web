@@ -10,7 +10,11 @@ type ApiVersionState =
   | { status: "ok"; version: string }
   | { status: "error" };
 
-export function ApiVersion() {
+type ApiVersionProps = {
+  unavailableLabel: string;
+};
+
+export function ApiVersion({ unavailableLabel }: ApiVersionProps) {
   const [state, setState] = useState<ApiVersionState>({ status: "loading" });
 
   useEffect(() => {
@@ -51,7 +55,7 @@ export function ApiVersion() {
           isAvailable ? "bg-emerald-500" : "bg-destructive",
         )}
       />
-      {isAvailable ? `API: ${state.version}` : "API: no disponible"}
+      {isAvailable ? `API: ${state.version}` : `API: ${unavailableLabel}`}
     </p>
   );
 }
