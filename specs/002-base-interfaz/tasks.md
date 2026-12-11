@@ -4,18 +4,18 @@
 
 Issue: #12
 
-- [ ] T1: Idioma en la URL. Pasa el root layout a `src/app/[lang]/` con `generateStaticParams`, `notFound()` para idiomas no soportados, `<html lang>` y `generateMetadata` desde los diccionarios.
+- [ ] T1: Idioma en la URL. Pasa el root layout a `src/app/[lang]/` con `generateStaticParams`, `notFound()` para idiomas no soportados (queda como defensa), `<html lang>` y `generateMetadata` desde los diccionarios.
   - Carga los diccionarios completos (toda la tabla de `design.md`).
-  - Crea `global-not-found.tsx` y `SiteFooter`, y `ApiVersion` recibe `unavailableLabel`.
+  - Crea `global-not-found.tsx` (con `experimental.globalNotFound` en `next.config.ts`) y `SiteFooter`, y `ApiVersion` recibe `unavailableLabel`. El 404 de `/fr` con esa página llega en T2.
   - `page.tsx` se mueve sin cambios: T3 lo reemplaza.
   - En `playwright.config.ts`, `webServer.url` pasa a `/es`. El test de la 001 pasa a `goto("/es")` y suma los casos en `/en`.
-  - cubre: CA-4, CA-6
-  - archivos: `src/app/[lang]/layout.tsx` (nuevo), `src/app/[lang]/page.tsx` (movido desde `src/app/page.tsx`), `src/app/layout.tsx` (se borra), `src/app/global-not-found.tsx` (nuevo), `next.config.ts`, `playwright.config.ts`, `src/lib/i18n/locales.ts`, `src/lib/i18n/get-dictionary.ts`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`, `src/components/layout/site-footer.tsx`, `src/components/api-version.tsx`; tests: `e2e/api-version.spec.ts` (se modifica), `e2e/locale-routing.spec.ts` (nuevo, CA-4)
+  - cubre: CA-6
+  - archivos: `src/app/[lang]/layout.tsx` (nuevo), `src/app/[lang]/page.tsx` (movido desde `src/app/page.tsx`), `src/app/layout.tsx` (se borra), `src/app/global-not-found.tsx` (nuevo), `next.config.ts`, `playwright.config.ts`, `src/lib/i18n/locales.ts`, `src/lib/i18n/get-dictionary.ts`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`, `src/components/layout/site-footer.tsx`, `src/components/api-version.tsx`; tests: `e2e/api-version.spec.ts` (se modifica)
   - complejidad: media
 
-- [ ] T2: Proxy de idioma. Agrega `pickLocale` (lógica pura) y `src/proxy.ts`, que redirige `/` a `/es` o `/en` según la cookie `lang` y `Accept-Language`.
-  - cubre: CA-1, CA-2
-  - archivos: `src/lib/i18n/negotiate.ts`, `src/proxy.ts`; tests: `src/lib/i18n/negotiate.test.ts` (nuevo), `e2e/locale-routing.spec.ts` (suma CA-1 y CA-2)
+- [ ] T2: Proxy de idioma. Agrega `pickLocale` (lógica pura) y `src/proxy.ts`, que redirige `/` a `/es` o `/en` según la cookie `lang` y `Accept-Language`, y reescribe a `/_not-found` toda ruta cuyo primer segmento no sea un idioma, con el `matcher` de `design.md`.
+  - cubre: CA-1, CA-2, CA-4
+  - archivos: `src/lib/i18n/negotiate.ts`, `src/proxy.ts`; tests: `src/lib/i18n/negotiate.test.ts` (nuevo), `e2e/locale-routing.spec.ts` (nuevo: CA-1, CA-2 y CA-4)
   - complejidad: baja
 
 - [ ] T3: La pantalla según `DESIGN.md`. Pasa la paleta (claro y oscuro, más `--highlight`) a `globals.css` y cambia Geist por Atkinson Hyperlegible Next y Mono.

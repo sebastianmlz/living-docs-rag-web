@@ -2,7 +2,7 @@
 
 ## Enfoque
 
-- **El idioma va en la URL**, con el root layout en `src/app/[lang]/` (guía de i18n de Next 16, `node_modules/next/dist/docs/app/guides/internationalization.md`). `/es` y `/en` salen como páginas estáticas, cada una con su `lang` y sus textos. Un `proxy.ts` solo atiende `/`: elige el idioma y redirige.
+- **El idioma va en la URL**, con el root layout en `src/app/[lang]/` (guía de i18n de Next 16, `node_modules/next/dist/docs/app/guides/internationalization.md`). `/es` y `/en` salen como páginas estáticas, cada una con su `lang` y sus textos. Un `proxy.ts` atiende `/` (elige el idioma y redirige) y las rutas cuyo primer segmento no es un idioma (las reescribe al 404 de `global-not-found.tsx`).
 - **El tema** sigue la guía "Preventing flash before hydration" de Next 16: un script en línea aplica la clase `dark` en `<html>` antes del primer pintado, a partir de `localStorage` o de la preferencia del sistema. El botón cambia la clase y la guarda.
 - **Las animaciones** usan la View Transitions API: `<ViewTransition>` de React 19.3 junto con `<Link transitionTypes>` para el idioma, y `document.startViewTransition` para el tema. No suman dependencias.
 
@@ -19,7 +19,7 @@
 
 ```
 src/
-├── proxy.ts                         (nuevo) redirige "/" a /es o /en
+├── proxy.ts                         (nuevo) redirige "/" a /es o /en; idioma no soportado → 404
 ├── app/
 │   ├── layout.tsx                   (se borra: pasa a [lang]/layout.tsx)
 │   ├── page.tsx                     (se borra: pasa a [lang]/page.tsx)
@@ -79,14 +79,23 @@ src/
 
 ### `src/proxy.ts`
 
-- `export function proxy(request: NextRequest)` con `config = { matcher: "/" }`: solo corre en `/`.
-- Llama a `pickLocale` con la cookie `lang` y el header `accept-language`, y responde `NextResponse.redirect` (307) a `/${locale}`, conservando la query string.
+- `export function proxy(request: NextRequest)` con `config = { matcher: ["/((?!_next/|.*\\..*).*)"] }`: corre en toda ruta de página, y deja afuera `/_next/*` y todo lo que tenga un punto (`/favicon.ico`, archivos de `public/`, `/.well-known/*`). Sin esa exclusión, el proxy mandaría al 404 el CSS, el JS y el favicon.
+- Decide según `pathname` y su primer segmento (`pathname.split("/")[1]`), en este orden:
+  1. **`pathname === "/"`:** llama a `pickLocale` con la cookie `lang` y el header `accept-language`, y responde `NextResponse.redirect` (307) a `/${locale}`, conservando la query string.
+  2. **`hasLocale(primerSegmento)`** (solo `es` o `en`, en minúsculas: `/ES` es un idioma no soportado): `NextResponse.next()`. Cubre `/es`, `/en` y cualquier ruta debajo; si debajo no existe, Next responde el 404 de `global-not-found.tsx` por su cuenta.
+  3. **Cualquier otro caso** (`/fr`, `/fr/foo`, `/ES`, `/_not-found`): `NextResponse.rewrite(new URL("/_not-found", request.url))`. La URL del navegador no cambia y responde la página de `global-not-found.tsx` con estado 404.
+- **Por qué el rewrite a `/_not-found`:** en Next 16.5, `global-not-found.tsx` solo atiende las rutas que no coinciden con ninguna. `/fr` sí coincide con `[lang]`, y el `notFound()` del layout cae al 404 incorporado de Next (`<h1>404</h1>`), no a `global-not-found.tsx`. Con `cacheComponents` no existe `dynamicParams = false` para cortarlo antes. `/_not-found` es la ruta que Next arma con `global-not-found.tsx` (aparece en la tabla de `next build` como `○ /_not-found`).
+- **Cómo se verificó** (no está en la documentación; se leyó el código de `next@16.5.0`):
+  - `build/index.js`: al prerenderizar, la ruta `/_not-found` se guarda en el manifiesto con `initialStatus: 404`.
+  - `build/templates/app-page-runtime.js`: al servir una página prerenderizada, `res.statusCode = cachedData.status` en pedidos HTML. Así, el rewrite a `/_not-found` sale con 404.
+  - `server/lib/router-utils/resolve-routes.js` no bloquea un rewrite del proxy hacia `/_not-found`, y `router-server.js` resuelve esa misma ruta (`fsChecker.getItem("/_not-found")`) para las URLs que no coinciden con nada.
+  - `next-app-loader`: con `experimental.globalNotFound`, el layout de `/_not-found` es `global-not-found.tsx` y la página, un stub vacío. No hay root layout de `[lang]` en el medio.
 
 ### Rutas
 
 **`src/app/[lang]/layout.tsx`** es el root layout:
 - `generateStaticParams` devuelve `[{ lang: "es" }, { lang: "en" }]`.
-- Si `!hasLocale(lang)`, llama a `notFound()`.
+- Si `!hasLocale(lang)`, llama a `notFound()`. Queda como defensa: con el proxy, un idioma no soportado ya no llega acá, salvo las rutas que el `matcher` deja afuera (las que tienen un punto, como `/fr.txt`), que responden 404 con la página incorporada de Next.
 - Renderiza `<html lang={lang} suppressHydrationWarning className="<variables de las fuentes> h-full antialiased">` y `<body className="min-h-full flex flex-col">`. El cuerpo lleva `<ThemeScript />` (T5), `<SiteHeader />`, `{children}` y `<SiteFooter />`.
 - `generateMetadata` devuelve el `title` y la `description` del diccionario.
 
@@ -98,7 +107,7 @@ src/
 - El contenido es un `<main>` con `<h1>Página no encontrada</h1>`, `<p lang="en">Page not found.</p>` y un link "Ir al inicio" a `/`.
 - `metadata.title`: `404`.
 
-**`/fr`** y cualquier otro primer segmento que no sea un idioma responden 404 con esa página.
+**`/fr`** y cualquier otro primer segmento que no sea un idioma responden 404 con esa página, gracias al rewrite del proxy (T2). Las rutas que no coinciden con ninguna (`/es/no-existe`) la reciben de Next directamente. Hasta que llega T2, `/fr` responde el 404 incorporado de Next.
 
 ### Diccionarios (`dictionaries/es.ts` y `en.ts`)
 
@@ -267,7 +276,7 @@ Los textos son los del diccionario, exactos.
 | --- | --- | --- |
 | CA-1 (`locale-routing.spec.ts`) | `test.use({ locale: "es-ES" })`, `goto("/")` | URL `/es`, `lang="es"`, h1 en español |
 | CA-2 (`locale-routing.spec.ts`) | `locale: "en-US"` y, en otro test, `"pt-BR"`; `goto("/")` | URL `/en`, `lang="en"`, h1 en inglés |
-| CA-4 (`locale-routing.spec.ts`) | `const res = await page.goto("/fr")` | `res.status()` es 404 y se ve `heading` nivel 1 "Página no encontrada" |
+| CA-4 (`locale-routing.spec.ts`, T2) | `const res = await page.goto("/fr")`, y en otro test `goto("/fr/foo")` | `res.status()` es 404, la URL sigue siendo `/fr` (o `/fr/foo`: es un rewrite, no un redirect) y se ve `heading` nivel 1 "Página no encontrada" |
 | CA-3 (`language-switcher.spec.ts`) | `locale: "es-ES"`, `goto("/es")`, `page.evaluate(() => { window.__sinRecarga = true })`, clic en `English` | URL `/en`, h1 en inglés, `window.__sinRecarga === true` (sin recarga), `English` con `aria-current="page"`. Después, `goto("/")` termina en `/en`. Y al revés: `locale: "en-US"`, `/en` → `Español` → `goto("/")` termina en `/es` |
 | CA-5 (`home.spec.ts`) | Para cada idioma, `goto("/<lang>")` con `/health` simulado OK | Nombre, logo, h1, bajada, aclaración, título y descripción en ese idioma. T4 agrega el selector y T5 el botón de tema |
 | CA-6 (`api-version.spec.ts`) | `/health` OK y con las fallas de la 001 | En `/es`: `API: 6e6ba69` y `API: no disponible`. En `/en`: `API: 6e6ba69` y `API: unavailable` |
@@ -279,8 +288,10 @@ Los textos son los del diccionario, exactos.
 
 ## Riesgos
 
-- **`/fr` podría responder 200 en vez de 404.** Con Cache Components, si el streaming ya empezó, el estado HTTP queda en 200. El `notFound()` va al principio del layout, antes de renderizar nada. Si igual sale 200, el implementador lo dice en `motivo` y no inventa un arreglo.
+- **El rewrite a `/_not-found` usa una ruta interna de Next, no documentada.** Se verificó leyendo el código de `next@16.5.0` (ver "`src/proxy.ts`"), no con una guía, y una versión nueva de Next podría cambiarla. CA-4 lo detecta: si el test da 200 o la página incorporada, el implementador lo dice en `motivo` y no inventa otro arreglo.
+- **El 404 está verificado en producción, no en `pnpm dev`.** El estado sale del manifiesto de prerenderizado, que solo existe después de `next build`; en `pnpm dev`, `/fr` podría mostrar la página correcta con estado 200. No se exige en desarrollo: `pnpm test:e2e` corre sobre `pnpm build && pnpm start`.
+- **El `matcher` deja afuera las rutas con un punto.** `/fr.txt` no pasa por el proxy y responde el 404 incorporado de Next (sigue siendo 404). Es el precio de no mandar al 404 los archivos estáticos.
 - **React podría limpiar la clase `dark` de `<html>`** al cambiar de idioma, al rehacer el root layout, o en `StrictMode`. El `useLayoutEffect` de `ThemeScript` la vuelve a aplicar antes del pintado. Lo verifica CA-9.
 - **Las páginas ocultas por Cache Components** (`Activity`) siguen en el DOM con los mismos `name` de `ViewTransition`. Si el navegador ve nombres duplicados, salta la animación del idioma, pero el cambio funciona igual. El evaluador lo revisa en DevTools; si pasa, se anota en `metricas.md` y se resuelve en una tarea aparte.
-- **Playwright espera a que `webServer.url` responda antes de correr los tests.** Sin proxy (T1), `/` da 404, y Playwright no da por listo un 404. Por eso T1 cambia `webServer.url` en `playwright.config.ts` a `${BASE_URL}/es`, que siempre responde 200.
+- **Playwright espera a que `webServer.url` responda antes de correr los tests.** Sin proxy (T1), `/` da 404, y Playwright no da por listo un 404. Por lo mismo, CA-4 no se puede probar en T1: sin el rewrite, `/fr` da la página incorporada. Por eso T1 cambia `webServer.url` en `playwright.config.ts` a `${BASE_URL}/es`, que siempre responde 200.
 - **Los navegadores sin View Transitions** cambian de tema y de idioma sin animación. Es lo esperado.
