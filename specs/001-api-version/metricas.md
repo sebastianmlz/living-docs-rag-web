@@ -12,7 +12,7 @@
 
 - Consumo de cuota por agente (`/usage` en Claude Code, `agy usage` en Antigravity):
   - Implementador (grupo Gemini de agy): 6,11 % de la ventana de 5 h y 1,57 % de la semanal.
-  - Claude Code:
+  - Claude Code: no medido. No se anotó `/usage` antes de empezar, así que la medida es la tabla de tokens de abajo.
 - Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra): sumados de los transcripts de cada agente. El orquestador cuenta hasta el commit de T1.
 
   | Agente | Modelo | Entrada sin caché | Escritura de caché | Lectura de caché | Salida | Entrada desde caché |
@@ -23,5 +23,5 @@
   | Evaluador | Opus 5.5 | 42 | 65.772 | 957.386 | 9.821 | 93,6 % |
 
   agy no informa la escritura de caché. De la entrada sin caché del implementador, 9.408 tokens son del arranque y 76.213 de un solo fallo de caché a mitad de la tarea. Su revisión en DevTools fue 10 de sus 31 llamadas.
-- Bugs encontrados después de aprobar:
-- Tiempo total, comparado con hacerlo solo con Opus:
+- Bugs encontrados después de aprobar: ninguno. El `trim()` de T1 era un desvío del diseño, no un bug.
+- Tiempo total, comparado con hacerlo solo con Opus: 17 min desde `/flujo-sdd` hasta el commit de T1 (tester 2 min, implementador 7 y evaluador 3,5). No se comparó con hacerlo solo con Opus.

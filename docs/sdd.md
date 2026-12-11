@@ -287,8 +287,8 @@ Primero se arma **toda** la base, con los agentes multi-provider incluidos, y re
 - [x] **Lado Claude:** skills en `.claude/skills/`, `planificador.md`, `tester.md` y `evaluador.md` con sus listas de skills y herramientas, `.mcp.json` y hooks. Engram en la configuración de usuario: por compu.
 - [x] **Lado Gemini:** el agente `implementador` en `.agents/agents/`, con Context7 y Chrome DevTools en su frontmatter, y sus skills en `.agents/skills/`.
 - [x] **Orca:** el flujo tester → implementador → evaluador, con la regla de 2 rechazos y el escalamiento a Carbon, en la skill `flujo-sdd`.
-- [ ] **Prueba de humo:** una tarea mínima (por ejemplo, mostrar la versión de la API en el pie) que pase por todos los agentes, para confirmar los traspasos.
-- [ ] **Feature 001** con el flujo completo.
+- [x] **Prueba de humo:** una tarea mínima (por ejemplo, mostrar la versión de la API en el pie) que pase por todos los agentes, para confirmar los traspasos.
+- [x] **Feature 001** con el flujo completo: la misma prueba de humo (`specs/001-api-version/`, PR #6).
 - [ ] Tras 2 o 3 features, revisar métricas y ajustar modelos.
 
 Compromiso personal: entender cada diff que aprueba el evaluador. Si no lo podría explicar en una entrevista, no lo entendí.
