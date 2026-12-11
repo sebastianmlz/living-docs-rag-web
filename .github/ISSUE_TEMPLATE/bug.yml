@@ -1,0 +1,49 @@
+name: Bug report
+description: Something in the app doesn't work as expected.
+type: Bug
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including any error message.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Ask "How do I declare a path parameter?"
+        2. Wait for the answer
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: false
+  - type: input
+    id: question
+    attributes:
+      label: Question you asked
+      description: If the bug is about an answer, paste the exact question.
+    validations:
+      required: false
+  - type: input
+    id: api-version
+    attributes:
+      label: API version
+      description: The `API:` text at the bottom of the page.
+      placeholder: "API: 6e6ba69"
+    validations:
+      required: false
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Chrome 150 on Windows
+    validations:
+      required: false

@@ -193,6 +193,8 @@ usan nombres distintos y todo falla por eso.
 ```markdown
 # Tareas: <Feature>
 
+Issue: #<n>
+
 - [ ] T1: <descripción>
   - cubre: CA-1
   - archivos: <rutas>

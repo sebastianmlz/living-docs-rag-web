@@ -1,19 +1,31 @@
-# Ramas, commits y PRs
+# Issues, ramas, commits y PRs
 
 Modelo: GitHub Flow. `main` está siempre verde y lista para desplegar, y todo cambio entra por una rama de vida corta y un PR (lo exige el ruleset de `main`, también para los docs). No hay `develop` ni ramas de larga vida: con una sola persona y deploy continuo (Vercel desplegará cada merge a `main`), solo agregarían merges y conflictos.
 
 ## Qué rama para qué
 
-| Rama | Cuándo | Ejemplo | La crea |
-| --- | --- | --- | --- |
-| `feat/NNN-<feature>` | Una feature con spec (flujo SDD completo) | `feat/001-api-version` | El orquestador, con `/flujo-sdd` |
-| `fix/<tema>` | Arreglar algo que ya está en `main` | `fix/stream-cut-on-429` | Tú |
-| `docs/<tema>` | Solo documentación: README, `docs/`, y `AGENTS.md` entre features | `docs/readme-screenshots` | Tú |
-| `chore/<tema>` | Lo que no cambia lo que ve el usuario: herramientas, agentes, skills, CI, dependencias a mano | `chore/finish-base-setup` | Tú |
-| `release/<x.y.z>` | Subir la versión y el CHANGELOG antes de etiquetar | `release/1.0.0` | Tú |
-| `dependabot/…` | Actualizaciones automáticas | | Dependabot |
+| Rama | Cuándo | Ejemplo | La crea | Su issue |
+| --- | --- | --- | --- | --- |
+| `feat/NNN-<feature>` | Una feature con spec (flujo SDD completo) | `feat/001-api-version` | El orquestador, con `/flujo-sdd` | Feature |
+| `fix/<tema>` | Arreglar algo que ya está en `main` | `fix/stream-cut-on-429` | Tú | Bug |
+| `docs/<tema>` | Solo documentación: README, `docs/`, y `AGENTS.md` entre features | `docs/readme-screenshots` | Tú | Task + `documentation` |
+| `chore/<tema>` | Lo que no cambia lo que ve el usuario: herramientas, agentes, skills, CI, dependencias a mano | `chore/finish-base-setup` | Tú | Task |
+| `release/<x.y.z>` | Subir la versión y el CHANGELOG antes de etiquetar | `release/1.0.0` | Tú | Task |
+| `dependabot/…` | Actualizaciones automáticas | | Dependabot | Ninguno |
 
 El prefijo de la rama es el tipo del commit principal, y el título del PR usa la misma forma: `feat(001-api-version): show the API version in the footer`. Los demás tipos de commit (`test`, `refactor`, `ci`, `build`) no llevan prefijo de rama propio: van dentro de la rama de lo que estés haciendo, o en una `chore/` si van solos. Los nombres de rama van en inglés y en minúsculas con guiones, como los commits.
+
+## Issues
+
+Todo trabajo empieza con un issue y termina en un PR que lo cierra: así el historial muestra issue → rama → PR → merge. El issue se abre antes de la rama, en inglés como los PRs.
+
+- **Tipo:** dice qué clase de trabajo es (columna "Su issue" de la tabla de arriba): Feature, Bug o Task. Las etiquetas solo agregan lo que el tipo no dice: `documentation` en una Task de solo documentación. `enhancement` y `bug` no se usan, porque las reemplaza el tipo; `dependencies` es de Dependabot.
+- **Milestone:** los Features y Bugs van al de la próxima versión (hoy `1.0.0 (MVP)`), que muestra cuánto falta para ella.
+- **Sub-issues:** solo cuando una idea se parte en varias features (el planificador lo propone si `requirements.md` pasa de una página): la idea es el issue padre y cada feature, un sub-issue. No uno por tarea: eso ya lo lleva `tasks.md`.
+- **Seguimiento:** los límites conocidos de un PR y los bugs que aparecen después de aprobar se vuelven issues propios, para que no se pierdan.
+- **Features:** el issue lo abre el orquestador al arrancar `/flujo-sdd`, con el objetivo de `requirements.md`, y anota su número en `tasks.md`.
+- **Bugs que reporta otra persona:** llegan por el formulario `.github/ISSUE_TEMPLATE/bug.yml`, que ya pone el tipo Bug.
+- **Cierre:** el cuerpo del PR lleva `Closes #N`. Al mergear, GitHub cierra el issue y los deja enlazados.
 
 ## Cuántas ramas
 
@@ -38,7 +50,7 @@ En inglés, con Conventional Commits: `tipo(alcance): descripción`. En una feat
 ## PRs
 
 1. `git push -u origin <rama>` y `gh pr create`.
-2. Título con la forma de un commit. Cuerpo: qué y por qué, link a la spec, criterios de aceptación cubiertos y cómo se probó.
+2. Título con la forma de un commit. Cuerpo: qué y por qué, link a la spec, criterios de aceptación cubiertos, cómo se probó y `Closes #N` con su issue.
 3. El CI (`check` y `e2e`) tiene que pasar: el ruleset no deja mergear sin eso.
 4. Revisas el diff tú. Si no lo podrías explicar en una entrevista, no lo mergees.
 5. Mergea con **Create a merge commit**: los commits de cada tarea quedan en `main`, agrupados bajo el merge del PR, igual que en el backend. Squash está desactivado porque juntaría todas las tareas en un solo commit.
