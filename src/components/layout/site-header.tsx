@@ -1,5 +1,6 @@
 import { LangSwap } from "@/components/i18n/lang-swap";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
 import { type Locale, SITE_NAME } from "@/lib/i18n/locales";
 
@@ -20,6 +21,10 @@ export function SiteHeader({ lang, dict }: SiteHeaderProps) {
             <LanguageSwitcher
               currentLocale={lang}
               navLabel={dict.header.languageNav}
+            />
+            <ThemeToggle
+              toDark={dict.theme.toDark}
+              toLight={dict.theme.toLight}
             />
           </div>
         </LangSwap>

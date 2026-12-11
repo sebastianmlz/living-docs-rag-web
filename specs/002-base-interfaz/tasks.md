@@ -30,7 +30,7 @@ Issue: #12
   - archivos: `src/components/i18n/language-switcher.tsx` (nuevo), `src/components/i18n/lang-swap.tsx` (nuevo), `src/components/layout/site-header.tsx`, `src/components/layout/site-footer.tsx`, `src/components/home/welcome.tsx`, `src/app/globals.css`; tests: `e2e/language-switcher.spec.ts` (nuevo), `e2e/home.spec.ts` (suma el selector)
   - complejidad: media
 
-- [ ] T5: Tema claro y oscuro. Agrega `theme.ts` (puro), `dom.ts`, `circular-reveal.ts`, `ThemeScript` (con `useServerInsertedHTML` y `useLayoutEffect`) y `ThemeToggle` (nombre accesible por CSS, íconos que rotan y revelado circular).
+- [x] T5: Tema claro y oscuro. Agrega `theme.ts` (puro), `dom.ts`, `circular-reveal.ts`, `ThemeScript` (con `useServerInsertedHTML` y `useLayoutEffect`) y `ThemeToggle` (nombre accesible por CSS, íconos que rotan y revelado circular).
   - También el script en `global-not-found.tsx` y el CSS de `::view-transition-*(root)`.
   - cubre: CA-7, CA-8, CA-9, CA-5 (botón de tema)
   - archivos: `src/lib/theme/theme.ts`, `src/lib/theme/dom.ts`, `src/lib/theme/circular-reveal.ts`, `src/components/theme/theme-script.tsx`, `src/components/theme/theme-toggle.tsx`, `src/components/layout/site-header.tsx`, `src/app/[lang]/layout.tsx`, `src/app/global-not-found.tsx`, `src/app/globals.css`; tests: `src/lib/theme/theme.test.ts` (nuevo), `e2e/theme.spec.ts` (nuevo), `e2e/home.spec.ts` (suma el botón)

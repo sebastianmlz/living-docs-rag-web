@@ -5,6 +5,8 @@ import {
 } from "next/font/google";
 import Link from "next/link";
 
+import { THEME_SCRIPT } from "@/lib/theme/theme";
+
 import "./globals.css";
 
 const atkinsonSans = Atkinson_Hyperlegible_Next({
@@ -30,6 +32,9 @@ export default function GlobalNotFound() {
       suppressHydrationWarning
       className={`${atkinsonSans.variable} ${atkinsonMono.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <main className="mx-auto flex w-full max-w-[68ch] flex-1 flex-col justify-center gap-4 px-4 py-16">
           <h1 className="text-3xl font-bold tracking-tight">

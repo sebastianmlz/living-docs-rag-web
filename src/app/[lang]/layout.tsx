@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { ThemeScript } from "@/components/theme/theme-script";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { hasLocale, LOCALES } from "@/lib/i18n/locales";
 
@@ -66,6 +67,7 @@ export default async function RootLayout({
       className={`${atkinsonSans.variable} ${atkinsonMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <ThemeScript />
         <SiteHeader lang={lang} dict={dict} />
         {children}
         <SiteFooter dict={dict} />

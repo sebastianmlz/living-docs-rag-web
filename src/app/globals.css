@@ -37,6 +37,7 @@
 }
 
 :root {
+  color-scheme: light;
   --background: #f5f8f7;
   --foreground: #13201e;
   --card: #eaf1ef;
@@ -64,6 +65,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: #0d1918;
   --foreground: #e3eeeb;
   --card: #152523;
@@ -123,6 +125,12 @@
 
 ::view-transition {
   pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 ::view-transition-old(.lang-swap) {

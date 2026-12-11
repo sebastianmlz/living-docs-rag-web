@@ -11,6 +11,7 @@ const languages = [
     description:
       "Haz preguntas sobre la documentación de FastAPI y recibe respuestas que citan sus fuentes.",
     languageNav: "Idioma",
+    toDark: "Cambiar a modo oscuro",
     logo: "Logo de FastAPI",
     heading: "¿Qué quieres saber de FastAPI?",
     subtitle:
@@ -23,6 +24,7 @@ const languages = [
     description:
       "Ask questions about the FastAPI documentation and get answers that cite their sources.",
     languageNav: "Language",
+    toDark: "Switch to dark mode",
     logo: "FastAPI logo",
     heading: "What do you want to know about FastAPI?",
     subtitle: "Answers come from the official documentation and cite their sources.",
@@ -65,6 +67,10 @@ for (const t of languages) {
         name: t.lang === "es" ? "Español" : "English",
       }),
     ).toHaveAttribute("aria-current", "page");
+
+    await expect(
+      banner.getByRole("button", { name: t.toDark }),
+    ).toBeVisible();
 
     await expect(page.getByRole("img", { name: t.logo })).toBeVisible();
     await expect(
