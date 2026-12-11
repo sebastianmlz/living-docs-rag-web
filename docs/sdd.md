@@ -39,6 +39,7 @@ proyecto/
 ├── AGENTS.md                  ← reglas comunes + convenciones del stack + comandos (lo leen todos)
 ├── CLAUDE.md                  ← "@AGENTS.md" + lo específico de Claude
 ├── .mcp.json                  ← MCPs de Claude Code versionados (Chrome DevTools, Context7)
+├── DESIGN.md                  ← identidad visual: la crea la primera feature con interfaz
 ├── specs/
 │   └── 001-<feature>/
 │       ├── requirements.md
@@ -79,7 +80,7 @@ Son dos capas distintas. La **carpeta** separa por herramienta. La **lista de ca
 | `flujo-sdd` (el flujo por tarea; solo a mano, `/flujo-sdd`) | `.claude/skills/` | ✓ | | | | |
 | `orchestration` y `orca-cli` (comandos de Orca) | config de usuario (Orca) | ✓ | | | | |
 | `grilling` (interroga antes de cerrar la spec; `grill-me` la llama) | `.claude/skills/` | | ✓ | | | |
-| `frontend-design` | `.agents/skills/` | | | | ✓ | |
+| `frontend-design` (dirección visual: el planificador la define en `DESIGN.md`, el implementador la aplica) | las dos | | ✓ | | ✓ | |
 | `systematic-debugging` | `.agents/skills/` | | | | ✓ | |
 | `modern-web-guidance` (accesibilidad, rendimiento) | las dos | | | | ✓ | ✓ |
 | `web-design-guidelines` (Vercel) | `.claude/skills/` | | | | | ✓ |
@@ -169,6 +170,10 @@ Decisión principal y por qué (alternativa descartada en una línea).
 
 ## Contratos
 Endpoints, payloads, esquemas de datos.
+
+## Dirección visual
+Solo si la feature toca la interfaz: qué de DESIGN.md aplica y qué agrega.
+La primera feature con interfaz crea DESIGN.md.
 
 ## Seguridad
 Autenticación, validación de entrada, secretos.
