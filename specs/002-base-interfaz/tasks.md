@@ -25,7 +25,7 @@ Issue: #12
   - archivos: `src/app/globals.css`, `src/app/[lang]/layout.tsx`, `src/app/[lang]/page.tsx`, `src/app/global-not-found.tsx` (fuentes), `src/components/layout/site-header.tsx` (nuevo), `src/components/layout/site-footer.tsx`, `src/components/home/welcome.tsx` (nuevo), `src/components/brand/fastapi-logo.tsx` (nuevo), `public/next.svg` y `public/vercel.svg` (se borran); tests: `e2e/home.spec.ts` (nuevo)
   - complejidad: media
 
-- [ ] T4: Selector de idioma. Agrega `LanguageSwitcher` (links con `transitionTypes`, `aria-current` y la cookie `lang`) y `LangSwap` en los 4 bloques, con el CSS de la cascada y de `prefers-reduced-motion`.
+- [x] T4: Selector de idioma. Agrega `LanguageSwitcher` (links con `transitionTypes`, `aria-current` y la cookie `lang`) y `LangSwap` en los 4 bloques, con el CSS de la cascada y de `prefers-reduced-motion`.
   - cubre: CA-3, CA-5 (selector de idioma)
   - archivos: `src/components/i18n/language-switcher.tsx` (nuevo), `src/components/i18n/lang-swap.tsx` (nuevo), `src/components/layout/site-header.tsx`, `src/components/layout/site-footer.tsx`, `src/components/home/welcome.tsx`, `src/app/globals.css`; tests: `e2e/language-switcher.spec.ts` (nuevo), `e2e/home.spec.ts` (suma el selector)
   - complejidad: media

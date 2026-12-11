@@ -100,3 +100,63 @@
     outline-offset: 2px;
   }
 }
+
+@keyframes lang-swap-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes lang-swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.lang-swap) {
+  animation: lang-swap-out var(--duration-fast) ease-out both;
+}
+
+::view-transition-new(.lang-swap) {
+  animation-name: lang-swap-in;
+  animation-duration: var(--duration-base);
+  animation-timing-function: var(--ease-out);
+  animation-fill-mode: both;
+}
+
+::view-transition-new(lang-header) {
+  animation-delay: 0ms;
+}
+
+::view-transition-new(lang-welcome-title) {
+  animation-delay: 60ms;
+}
+
+::view-transition-new(lang-welcome-text) {
+  animation-delay: 120ms;
+}
+
+::view-transition-new(lang-footer) {
+  animation-delay: 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

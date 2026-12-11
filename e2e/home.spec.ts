@@ -10,6 +10,7 @@ const languages = [
     title: "living-docs-rag: pregúntale a la documentación de FastAPI",
     description:
       "Haz preguntas sobre la documentación de FastAPI y recibe respuestas que citan sus fuentes.",
+    languageNav: "Idioma",
     logo: "Logo de FastAPI",
     heading: "¿Qué quieres saber de FastAPI?",
     subtitle:
@@ -21,6 +22,7 @@ const languages = [
     title: "living-docs-rag: ask the FastAPI docs",
     description:
       "Ask questions about the FastAPI documentation and get answers that cite their sources.",
+    languageNav: "Language",
     logo: "FastAPI logo",
     heading: "What do you want to know about FastAPI?",
     subtitle: "Answers come from the official documentation and cite their sources.",
@@ -53,6 +55,16 @@ for (const t of languages) {
     await expect(
       banner.getByText("living-docs-rag", { exact: true }),
     ).toBeVisible();
+
+    const nav = banner.getByRole("navigation", { name: t.languageNav });
+    await expect(nav).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Español" })).toHaveText("ES");
+    await expect(nav.getByRole("link", { name: "English" })).toHaveText("EN");
+    await expect(
+      nav.getByRole("link", {
+        name: t.lang === "es" ? "Español" : "English",
+      }),
+    ).toHaveAttribute("aria-current", "page");
 
     await expect(page.getByRole("img", { name: t.logo })).toBeVisible();
     await expect(

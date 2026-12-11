@@ -66,7 +66,7 @@ export default async function RootLayout({
       className={`${atkinsonSans.variable} ${atkinsonMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <SiteHeader />
+        <SiteHeader lang={lang} dict={dict} />
         {children}
         <SiteFooter dict={dict} />
       </body>
