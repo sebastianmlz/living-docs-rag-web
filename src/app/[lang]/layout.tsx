@@ -1,22 +1,29 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import {
+  Atkinson_Hyperlegible_Mono,
+  Atkinson_Hyperlegible_Next,
+} from "next/font/google";
 import { notFound } from "next/navigation";
 
 import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteHeader } from "@/components/layout/site-header";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { hasLocale, LOCALES } from "@/lib/i18n/locales";
 
 import "../globals.css";
 
-const geistSans = Geist({
+const atkinsonSans = Atkinson_Hyperlegible_Next({
   // globals.css (de shadcn) lee la fuente de --font-sans.
   variable: "--font-sans",
   subsets: ["latin"],
+  // Next 16.5 aún no incluye métricas de fallback para Atkinson Next/Mono.
+  adjustFontFallback: false,
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const atkinsonMono = Atkinson_Hyperlegible_Mono({
+  variable: "--font-code",
   subsets: ["latin"],
+  adjustFontFallback: false,
 });
 
 export function generateStaticParams() {
@@ -56,9 +63,10 @@ export default async function RootLayout({
     <html
       lang={lang}
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${atkinsonSans.variable} ${atkinsonMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <SiteHeader />
         {children}
         <SiteFooter dict={dict} />
       </body>

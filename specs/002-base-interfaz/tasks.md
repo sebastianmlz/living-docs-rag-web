@@ -18,7 +18,7 @@ Issue: #12
   - archivos: `src/lib/i18n/negotiate.ts`, `src/proxy.ts`; tests: `src/lib/i18n/negotiate.test.ts` (nuevo), `e2e/locale-routing.spec.ts` (nuevo: CA-1, CA-2 y CA-4)
   - complejidad: baja
 
-- [ ] T3: La pantalla según `DESIGN.md`. Pasa la paleta (claro y oscuro, más `--highlight`) a `globals.css` y cambia Geist por Atkinson Hyperlegible Next y Mono.
+- [x] T3: La pantalla según `DESIGN.md`. Pasa la paleta (claro y oscuro, más `--highlight`) a `globals.css` y cambia Geist por Atkinson Hyperlegible Next y Mono.
   - Agrega `SiteHeader` con el nombre, `Welcome` con `FastApiLogo` (path de simple-icons), título y bajada, y la aclaración en `SiteFooter`.
   - Reemplaza la plantilla de `page.tsx` y borra `public/next.svg` y `public/vercel.svg`.
   - cubre: CA-5 (todo menos el selector de idioma y el botón de tema)

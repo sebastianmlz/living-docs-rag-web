@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import {
+  Atkinson_Hyperlegible_Mono,
+  Atkinson_Hyperlegible_Next,
+} from "next/font/google";
 import Link from "next/link";
 
 import "./globals.css";
 
-const geistSans = Geist({
+const atkinsonSans = Atkinson_Hyperlegible_Next({
   variable: "--font-sans",
   subsets: ["latin"],
+  adjustFontFallback: false,
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const atkinsonMono = Atkinson_Hyperlegible_Mono({
+  variable: "--font-code",
   subsets: ["latin"],
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -23,7 +28,7 @@ export default function GlobalNotFound() {
     <html
       lang="es"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${atkinsonSans.variable} ${atkinsonMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <main className="mx-auto flex w-full max-w-[68ch] flex-1 flex-col justify-center gap-4 px-4 py-16">
