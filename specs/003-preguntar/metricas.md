@@ -18,7 +18,7 @@
 ## Feature
 
 - Consumo de cuota por agente (`/usage` en Claude Code, `agy usage` en Antigravity):
-  - Claude: no está medido. `/usage` solo se ve dentro de Claude Code y no lo corrió nadie; los tokens están abajo.
+  - Claude, al cerrar la feature: 56 % de la ventana de 5 h (arrancó a las 10:00, con la planificación de la 003) y 16 % de la semanal. `/usage` reparte el consumo de las últimas 24 h así: evaluador 23 %, tester 5 %, planificador 4 %; entre los MCP, chrome-devtools 7 %, context7 3 % y engram 2 %. Es aproximado, y las partes se solapan.
   - Gemini (grupo Neon y Carbon), al cerrar la feature: 83 % de la ventana de 5 h, que arrancó con la feature (11:08). De la semanal queda un 63 %, con la 002 incluida.
 - Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra):
 
