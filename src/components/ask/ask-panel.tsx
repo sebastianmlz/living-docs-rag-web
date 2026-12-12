@@ -11,6 +11,7 @@ import { Answer } from "./answer";
 import { Composer } from "./composer";
 import { ErrorCard } from "./error-card";
 import { useAsk } from "./use-ask";
+import { useReveal } from "./use-reveal";
 
 // Carga diferida: evita incluir `motion` en la hidratación inicial de la portada.
 const loadAskStatus = () =>
@@ -40,18 +41,21 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
 
   const isIdle = state.phase === "idle";
   const busy = isBusy(state);
+  const { shown, caughtUp } = useReveal(state.text, {
+    instant: state.phase === "failed",
+  });
 
   // Precarga el chunk de estado tras hidratar para que al enviar aparezca sin demora.
   useEffect(() => {
     void loadAskStatus();
   }, []);
 
-  // En T2 se completa apenas llega `done`; T7 lo reemplaza por el ritmo de escritura.
+  // Completa la respuesta recién cuando llegó `done` y el texto revelado alcanzó al recibido.
   useEffect(() => {
-    if (state.doneReceived && busy) {
+    if (state.doneReceived && caughtUp && busy) {
       markRevealed();
     }
-  }, [state.doneReceived, busy, markRevealed]);
+  }, [state.doneReceived, caughtUp, busy, markRevealed]);
 
   // Devuelve el foco a la caja al completarse o fallar cada respuesta (una vez por `id`).
   useEffect(() => {
@@ -109,11 +113,11 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                 />
               )}
               <div className="flex flex-col">
-                <Answer text={state.text} busy={busy} texts={texts} />
+                <Answer text={shown} busy={busy} texts={texts} />
                 {state.phase === "failed" && (
                   <ErrorCard
                     texts={texts}
-                    className={state.text ? "mt-5" : undefined}
+                    className={shown ? "mt-5" : undefined}
                   />
                 )}
               </div>

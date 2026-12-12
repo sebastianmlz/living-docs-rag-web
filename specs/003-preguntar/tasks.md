@@ -56,7 +56,7 @@ Issue: #16
   - archivos: `src/components/ui/code-block.tsx` (RareUI), `src/lib/markdown/code.ts` (nuevo), `src/components/ask/markdown-components.tsx`, `src/components/ask/answer.tsx` (pasa los textos de copiar), `package.json` y `pnpm-lock.yaml` (por el CLI); tests: `src/lib/markdown/code.test.ts` (nuevo), `e2e/ask-markdown.spec.ts` (suma CA-7)
   - complejidad: media
 
-- [ ] T7: Escritura palabra a palabra y cursor.
+- [x] T7: Escritura palabra a palabra y cursor.
   - Agrega `nextShown`, `useReveal` y el plugin `rehypeWordFade`, con el fundido `.word` y el cursor por CSS, más sus versiones con movimiento reducido.
   - `AskPanel` despacha `revealed` solo cuando `useReveal` alcanzó al texto, y usa `instant: true` al fallar.
   - cubre: CA-8 (cursor, y completa solo al terminar de mostrar)

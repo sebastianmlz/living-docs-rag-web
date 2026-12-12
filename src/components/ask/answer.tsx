@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useMemo } from "react";
 
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
+import { rehypeWordFade } from "@/lib/markdown/rehype-word-fade";
 
 type AnswerTexts = Pick<Dictionary["ask"], "copyCode" | "copied">;
 
@@ -25,6 +26,7 @@ const MarkdownAnswer = dynamic(
       import("./markdown-components"),
     ]);
     const remarkPlugins = [remarkGfm];
+    const rehypePlugins = [rehypeWordFade];
 
     return function MarkdownAnswer({ text, texts }: MarkdownAnswerProps) {
       const components = useMemo(
@@ -37,7 +39,11 @@ const MarkdownAnswer = dynamic(
       );
 
       return (
-        <Markdown remarkPlugins={remarkPlugins} components={components}>
+        <Markdown
+          remarkPlugins={remarkPlugins}
+          rehypePlugins={rehypePlugins}
+          components={components}
+        >
           {text}
         </Markdown>
       );
