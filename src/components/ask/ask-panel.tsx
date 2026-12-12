@@ -136,10 +136,11 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
         lastToastIdRef.current = toast.success(message, {
           duration: TOAST_DURATION_MS,
           toasterId,
+          dismissLabel: texts.dismiss,
         });
       });
     }
-  }, [state, texts.complete, toasterId]);
+  }, [state, texts.complete, texts.dismiss, toasterId]);
 
   // Al enviar una pregunta, cierra avisos previos y vuelve arriba respetando movimiento reducido.
   useEffect(() => {
@@ -221,6 +222,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
       <Toaster
         id={toasterId}
         position="bottom-center"
+        containerAriaLabel={texts.notifications}
         offset={{ bottom: toastOffset }}
         mobileOffset={{ bottom: toastOffset }}
       />

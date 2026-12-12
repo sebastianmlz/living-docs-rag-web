@@ -32,6 +32,8 @@ export const es = {
     complete: "Respuesta completa en {seconds} s",
     copyCode: "Copiar código",
     copied: "Copiado",
+    notifications: "Notificaciones",
+    dismiss: "Cerrar aviso",
     errorTitle: "No se pudo completar la respuesta",
     errorBody:
       "Algo falló al consultar la documentación: puede ser la conexión o el servidor.",
