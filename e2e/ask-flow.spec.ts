@@ -13,6 +13,7 @@ const languages = [
     compact: "Búsqueda en la documentación de FastAPI",
     logo: "Logo de FastAPI",
     searching: "Buscando en la documentación…",
+    complete: /^Respuesta completa en \d+ s$/,
   },
   {
     lang: "en",
@@ -22,6 +23,7 @@ const languages = [
     compact: "FastAPI docs search",
     logo: "FastAPI logo",
     searching: "Searching the docs…",
+    complete: /^Answer complete in \d+ s$/,
   },
 ] as const;
 
@@ -99,6 +101,7 @@ for (const t of languages) {
     await expect(box).toBeEnabled();
     await expect(button).toBeEnabled();
     await expect(box).toBeFocused();
+    await expect(page.getByText(t.complete)).toBeVisible();
   });
 }
 

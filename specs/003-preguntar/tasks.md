@@ -63,7 +63,7 @@ Issue: #16
   - archivos: `src/lib/ask/reveal.ts` (nuevo), `src/components/ask/use-reveal.ts` (nuevo), `src/lib/markdown/rehype-word-fade.ts` (nuevo), `src/components/ask/answer.tsx`, `src/components/ask/ask-panel.tsx`, `src/app/globals.css`; tests: `src/lib/ask/reveal.test.ts` (nuevo), `src/lib/markdown/rehype-word-fade.test.ts` (nuevo)
   - complejidad: alta
 
-- [ ] T8: Aviso de respuesta completa.
+- [x] T8: Aviso de respuesta completa.
   - Agrega `toast` de RareUI, adaptado a la paleta, y con él `sonner`.
   - Agrega el `Toaster` abajo al centro, por encima de la caja (`ResizeObserver`), y `toast.success` con `fill(texts.complete, …)` al pasar a `complete`.
   - cubre: CA-8 (aviso)
