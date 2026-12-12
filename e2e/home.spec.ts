@@ -1,0 +1,87 @@
+import { expect, test } from "@playwright/test";
+
+import { API_URL } from "./support/api";
+
+const cors = { "Access-Control-Allow-Origin": "*" };
+
+const languages = [
+  {
+    lang: "es",
+    title: "living-docs-rag: pregúntale a la documentación de FastAPI",
+    description:
+      "Haz preguntas sobre la documentación de FastAPI y recibe respuestas que citan sus fuentes.",
+    languageNav: "Idioma",
+    toDark: "Cambiar a modo oscuro",
+    logo: "Logo de FastAPI",
+    heading: "¿Qué quieres saber de FastAPI?",
+    subtitle:
+      "Las respuestas salen de la documentación oficial y citan sus fuentes.",
+    disclaimer: "Proyecto independiente, no afiliado a FastAPI.",
+  },
+  {
+    lang: "en",
+    title: "living-docs-rag: ask the FastAPI docs",
+    description:
+      "Ask questions about the FastAPI documentation and get answers that cite their sources.",
+    languageNav: "Language",
+    toDark: "Switch to dark mode",
+    logo: "FastAPI logo",
+    heading: "What do you want to know about FastAPI?",
+    subtitle: "Answers come from the official documentation and cite their sources.",
+    disclaimer: "Independent project, not affiliated with FastAPI.",
+  },
+] as const;
+
+for (const t of languages) {
+  test(`CA-5: la página en /${t.lang} muestra encabezado, bienvenida, pie y metadatos en ese idioma`, async ({
+    page,
+  }) => {
+    await page.route(`${API_URL}/health`, (route) =>
+      route.fulfill({
+        status: 200,
+        json: { status: "ok", version: "6e6ba69c1d2f3a4b5c6d7e8f9a0b1c2d" },
+        headers: cors,
+      }),
+    );
+
+    await page.goto(`/${t.lang}`);
+
+    await expect(page.locator("html")).toHaveAttribute("lang", t.lang);
+    await expect(page).toHaveTitle(t.title);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      t.description,
+    );
+
+    const banner = page.getByRole("banner");
+    await expect(
+      banner.getByText("living-docs-rag", { exact: true }),
+    ).toBeVisible();
+
+    const nav = banner.getByRole("navigation", { name: t.languageNav });
+    await expect(nav).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Español" })).toHaveText("ES");
+    await expect(nav.getByRole("link", { name: "English" })).toHaveText("EN");
+    await expect(
+      nav.getByRole("link", {
+        name: t.lang === "es" ? "Español" : "English",
+      }),
+    ).toHaveAttribute("aria-current", "page");
+
+    await expect(
+      banner.getByRole("button", { name: t.toDark }),
+    ).toBeVisible();
+
+    await expect(page.getByRole("img", { name: t.logo })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: t.heading }),
+    ).toBeVisible();
+    await expect(page.getByText(t.subtitle)).toBeVisible();
+
+    const footer = page.getByRole("contentinfo");
+    await expect(footer.getByTestId("api-version")).toHaveText(
+      "API: 6e6ba69",
+    );
+    await expect(footer.getByTestId("disclaimer")).toHaveText(t.disclaimer);
+  });
+}

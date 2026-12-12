@@ -20,7 +20,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: `pnpm build && pnpm start --port ${PORT}`,
-    url: BASE_URL,
+    url: `${BASE_URL}/es`,
     reuseExistingServer: false,
     timeout: 180_000,
     // NEXT_PUBLIC_* se fija al construir: por eso el build va acá y no aparte.
