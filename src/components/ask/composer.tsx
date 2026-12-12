@@ -4,6 +4,8 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type RefObject,
+  useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -38,7 +40,16 @@ export function Composer({
   className,
 }: ComposerProps) {
   const [value, setValue] = useState("");
+  const ownRef = useRef<HTMLTextAreaElement | null>(null);
+  const ref = textareaRef ?? ownRef;
   const submittable = canSubmit(value);
+
+  // Lo escrito antes de que React hidrate queda en la caja pero no en el estado:
+  // se toma al montar para que el botón y Enter funcionen sin otra tecla.
+  useEffect(() => {
+    const typed = ref.current?.value;
+    if (typed) setValue(typed);
+  }, [ref]);
 
   function submitCurrent() {
     if (busy || !canSubmit(value)) return;
@@ -66,7 +77,7 @@ export function Composer({
       className={cn("flex w-full max-w-[68ch] items-end gap-2.5", className)}
     >
       <Textarea
-        ref={textareaRef}
+        ref={ref}
         name="question"
         aria-label={texts.label}
         placeholder={texts.placeholder}
