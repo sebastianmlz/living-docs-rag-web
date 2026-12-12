@@ -4,7 +4,7 @@
 
 Issue: #16
 
-- [ ] T1: Eventos y cliente de `/ask`. Agrega los esquemas zod y `parseAskEvent` (`events.ts`), y `streamAsk` con `AskFailure` (`client.ts`), según los contratos de `design.md`. Solo lógica y tests unitarios: todavía no hay interfaz.
+- [x] T1: Eventos y cliente de `/ask`. Agrega los esquemas zod y `parseAskEvent` (`events.ts`), y `streamAsk` con `AskFailure` (`client.ts`), según los contratos de `design.md`. Solo lógica y tests unitarios: todavía no hay interfaz.
   - cubre: CA-10, CA-11 (del lado del cliente: fallas, eventos inválidos y desconocidos)
   - archivos: `src/lib/ask/events.ts` (nuevo), `src/lib/ask/client.ts` (nuevo); tests: `src/lib/ask/events.test.ts` (nuevo), `src/lib/ask/client.test.ts` (nuevo)
   - complejidad: media

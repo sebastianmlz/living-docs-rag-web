@@ -1,0 +1,111 @@
+import {
+  EventSourceParserStream,
+  type EventSourceMessage,
+} from "eventsource-parser/stream";
+
+import { type AskEvent, parseAskEvent } from "./events";
+
+export type AskFailureKind =
+  | "network"
+  | "http"
+  | "invalid_event"
+  | "api_error"
+  | "incomplete";
+
+export type AskFailureOptions = {
+  kind: AskFailureKind;
+  status?: number;
+  code?: string;
+  cause?: unknown;
+};
+
+export class AskFailure extends Error {
+  readonly kind: AskFailureKind;
+  readonly status?: number;
+  readonly code?: string;
+
+  constructor({ kind, status, code, cause }: AskFailureOptions) {
+    super(`Ask failure: ${kind}`, cause !== undefined ? { cause } : undefined);
+    this.name = "AskFailure";
+    this.kind = kind;
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export type AskStreamEvent = Extract<
+  AskEvent,
+  { type: "sources" | "delta" | "done" }
+>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+async function extractErrorCode(response: Response): Promise<string | undefined> {
+  try {
+    const body: unknown = await response.json();
+    if (!isRecord(body) || !isRecord(body.detail)) return undefined;
+    return typeof body.detail.code === "string" ? body.detail.code : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function readNext(
+  reader: ReadableStreamDefaultReader<EventSourceMessage>,
+): Promise<ReadableStreamReadResult<EventSourceMessage>> {
+  try {
+    return await reader.read();
+  } catch (cause) {
+    throw new AskFailure({ kind: "network", cause });
+  }
+}
+
+// Envía POST /ask y entrega en streaming los eventos `sources`, `delta` y `done`.
+// Ante cualquier falla de red, HTTP, protocolo o corte prematuro lanza `AskFailure`.
+export async function* streamAsk(question: string): AsyncGenerator<AskStreamEvent> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
+  if (!baseUrl) throw new AskFailure({ kind: "network" });
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/ask`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    });
+  } catch (cause) {
+    throw new AskFailure({ kind: "network", cause });
+  }
+
+  if (!response.ok) {
+    const code = await extractErrorCode(response);
+    throw new AskFailure({ kind: "http", status: response.status, code });
+  }
+  if (!response.body) throw new AskFailure({ kind: "incomplete" });
+
+  const reader = response.body
+    .pipeThrough(new TextDecoderStream())
+    .pipeThrough(new EventSourceParserStream())
+    .getReader();
+
+  try {
+    while (true) {
+      const chunk = await readNext(reader);
+      if (chunk.done) throw new AskFailure({ kind: "incomplete" });
+
+      const event = parseAskEvent(chunk.value);
+      if (event === null) continue;
+      if (event.type === "error") {
+        throw new AskFailure({ kind: "api_error", code: event.data.code });
+      }
+
+      yield event;
+      if (event.type === "done") return;
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
