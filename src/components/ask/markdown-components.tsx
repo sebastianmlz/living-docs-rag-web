@@ -1,10 +1,16 @@
 import type { ComponentPropsWithoutRef } from "react";
 import type { Components } from "react-markdown";
 
+import { CodeBlock } from "@/components/ui/code-block";
+import type { Dictionary } from "@/lib/i18n/get-dictionary";
+import { codeText, languageOf } from "@/lib/markdown/code";
 import { cn } from "@/lib/utils";
+
+export type MarkdownCopyTexts = Pick<Dictionary["ask"], "copyCode" | "copied">;
 
 type HeadingProps = Pick<ComponentPropsWithoutRef<"h4">, "children" | "className">;
 
+const CODE_ACCENT = "#009688";
 const H3_CLASS =
   "mt-6 mb-2 text-xl font-semibold leading-[1.3] tracking-[-0.01em] text-foreground";
 const SUBHEADING_CLASS =
@@ -13,8 +19,6 @@ const LIST_CLASS =
   "my-3.5 space-y-1.5 pl-5 marker:text-muted-foreground [&_ol]:my-1.5 [&_ul]:my-1.5";
 const LINK_CLASS =
   "rounded-[2px] text-primary underline decoration-1 underline-offset-[0.2em] transition-[text-decoration-thickness] duration-[var(--duration-fast)] hover:decoration-2";
-const PRE_CLASS =
-  "my-4 overflow-x-auto rounded-lg border border-border bg-muted p-4 font-mono text-[0.9375rem] leading-[1.55] text-foreground [&_code]:rounded-none [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-inherit";
 const INLINE_CODE_CLASS =
   "rounded-[4px] bg-muted px-[0.25em] py-[0.0625em] font-mono text-[0.9375em] text-foreground";
 const CELL_CLASS = "border border-border px-3 py-2 text-foreground";
@@ -23,7 +27,7 @@ function DeepHeading({ children, className }: HeadingProps) {
   return <h6 className={cn(SUBHEADING_CLASS, className)}>{children}</h6>;
 }
 
-export const markdownComponents: Components = {
+const BASE_COMPONENTS: Components = {
   // Los títulos del markdown se corren dos niveles para quedar debajo del <h2> de la pregunta.
   h1: ({ children, className }) => (
     <h3 className={cn(H3_CLASS, className)}>{children}</h3>
@@ -83,10 +87,6 @@ export const markdownComponents: Components = {
   // No carga imágenes externas; solo muestra su texto alternativo.
   img: ({ alt }) =>
     alt ? <span className="text-muted-foreground">{alt}</span> : null,
-  // Bloques simples hasta T6, cuando se reemplazan por CodeBlock.
-  pre: ({ children, className }) => (
-    <pre className={cn(PRE_CLASS, className)}>{children}</pre>
-  ),
   code: ({ children, className }) => (
     <code className={cn(INLINE_CODE_CLASS, className)}>{children}</code>
   ),
@@ -120,3 +120,35 @@ export const markdownComponents: Components = {
     </td>
   ),
 };
+
+export function createMarkdownComponents(texts: MarkdownCopyTexts): Components {
+  return {
+    ...BASE_COMPONENTS,
+    pre: ({ node, children, className }) => {
+      const codeNode = node?.children.find(
+        (child) => child.type === "element" && child.tagName === "code",
+      );
+      if (!codeNode || codeNode.type !== "element") {
+        return <pre className={className}>{children}</pre>;
+      }
+      const rawClassName = codeNode.properties?.className;
+      const codeClassName =
+        typeof rawClassName === "string" || Array.isArray(rawClassName)
+          ? rawClassName
+          : undefined;
+
+      return (
+        <CodeBlock
+          data-testid="code-block"
+          code={codeText(codeNode)}
+          language={languageOf(codeClassName)}
+          accent={CODE_ACCENT}
+          mode="auto"
+          copyLabel={texts.copyCode}
+          copiedLabel={texts.copied}
+          className={cn("my-4", className)}
+        />
+      );
+    },
+  };
+}

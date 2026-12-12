@@ -48,7 +48,7 @@ Issue: #16
   - archivos: `src/components/ask/answer.tsx`, `src/components/ask/markdown-components.tsx` (nuevo), `package.json`, `pnpm-lock.yaml`; tests: `e2e/ask-markdown.spec.ts` (nuevo)
   - complejidad: media
 
-- [ ] T6: Bloques de código con `CodeBlock`.
+- [x] T6: Bloques de código con `CodeBlock`.
   - Agrega `CodeBlock` de RareUI con las props `copyLabel` y `copiedLabel` en el botón de copiar.
   - Agrega `languageOf` y `codeText`.
   - El componente `pre` de `markdownComponents` lo renderiza con el acento `#009688`.

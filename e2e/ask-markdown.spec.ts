@@ -18,6 +18,36 @@ const markdownBody = sse([
   ["done", { retrieval_ms: 40, llm_called: true }],
 ]);
 
+const codeBody = sse([
+  ["sources", []],
+  ["delta", { text: "```python\nfrom fastapi import FastAPI\napp = FastAPI()\n```" }],
+  ["done", { retrieval_ms: 40, llm_called: true }],
+]);
+
+test("CA-7: el bloque de código muestra su lenguaje y copia el código", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await mockAsk(page, (route) => fulfillSse(route, codeBody));
+  await page.goto("/es");
+
+  await page.getByRole("textbox", { name: "Tu pregunta" }).fill("¿Cómo creo la app?");
+  await page.getByRole("button", { name: "Preguntar" }).click();
+
+  const answer = page.getByTestId("answer");
+  await expect(answer).toHaveAttribute("aria-busy", "false");
+
+  const block = answer.getByTestId("code-block");
+  await expect(block).toContainText("python");
+  await expect(block).toContainText("app = FastAPI()");
+
+  await answer.getByRole("button", { name: "Copiar código" }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  // Chromium en Windows agrega "\r" al leer el portapapeles.
+  expect(copied.replace(/\r\n/g, "\n")).toBe("from fastapi import FastAPI\napp = FastAPI()");
+});
+
 test("CA-6: la respuesta se muestra como markdown, con links seguros, sin imágenes ni HTML", async ({
   page,
 }) => {

@@ -109,7 +109,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                 />
               )}
               <div className="flex flex-col">
-                <Answer text={state.text} busy={busy} />
+                <Answer text={state.text} busy={busy} texts={texts} />
                 {state.phase === "failed" && (
                   <ErrorCard
                     texts={texts}
