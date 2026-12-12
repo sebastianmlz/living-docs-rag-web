@@ -1,0 +1,88 @@
+import { expect, test } from "@playwright/test";
+
+import { deferred, fulfillSse, happyBody, mockAsk } from "./support/ask";
+
+test.use({ reducedMotion: "reduce" });
+
+const languages = [
+  { lang: "es", label: "Tu pregunta", button: "Preguntar" },
+  { lang: "en", label: "Your question", button: "Ask" },
+] as const;
+
+for (const t of languages) {
+  test(`CA-1: en /${t.lang} el botón se habilita con 3 o más caracteres y Enter no envía antes`, async ({
+    page,
+  }) => {
+    const { requests } = await mockAsk(page, (route) =>
+      fulfillSse(route, happyBody),
+    );
+    await page.goto(`/${t.lang}`);
+
+    const box = page.getByRole("textbox", { name: t.label });
+    const button = page.getByRole("button", { name: t.button });
+
+    await expect(box).toHaveAttribute("maxlength", "1000");
+
+    await box.fill("ab");
+    await expect(button).toBeDisabled();
+    await box.press("Enter");
+
+    await box.fill("  ab  ");
+    await expect(button).toBeDisabled();
+    await box.press("Enter");
+
+    await page.waitForTimeout(300);
+    expect(requests).toHaveLength(0);
+
+    await box.fill("abc");
+    await expect(button).toBeEnabled();
+  });
+}
+
+test("CA-2: Shift+Enter agrega un salto de línea sin enviar, y Enter envía", async ({
+  page,
+}) => {
+  const { requests } = await mockAsk(page, (route) =>
+    fulfillSse(route, happyBody),
+  );
+  await page.goto("/es");
+
+  const box = page.getByRole("textbox", { name: "Tu pregunta" });
+  await box.fill("hola");
+  await box.press("Shift+Enter");
+  await box.pressSequentially("mundo");
+
+  await expect(box).toHaveValue("hola\nmundo");
+  await page.waitForTimeout(300);
+  expect(requests).toHaveLength(0);
+
+  await box.press("Enter");
+  await expect.poll(() => requests.length).toBe(1);
+});
+
+test("CA-3: envía un solo POST con la pregunta sin espacios y bloquea la caja", async ({
+  page,
+}) => {
+  const hold = deferred();
+  const { requests } = await mockAsk(page, async (route) => {
+    await hold.promise;
+    await fulfillSse(route, happyBody);
+  });
+  await page.goto("/es");
+
+  const box = page.getByRole("textbox", { name: "Tu pregunta" });
+  const button = page.getByRole("button", { name: "Preguntar" });
+
+  await box.fill("  ¿Qué es Depends?  ");
+  await button.click();
+
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0]).toEqual({ question: "¿Qué es Depends?" });
+  await expect(box).toBeDisabled();
+  await expect(button).toBeDisabled();
+  await expect(box).toHaveValue("  ¿Qué es Depends?  ");
+
+  hold.resolve();
+  await expect(box).toBeEnabled();
+  expect(requests).toHaveLength(1);
+});

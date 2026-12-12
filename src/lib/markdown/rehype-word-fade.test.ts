@@ -1,0 +1,70 @@
+import { describe, expect, test } from "vitest";
+
+import { rehypeWordFade } from "./rehype-word-fade";
+
+type Node = {
+  type: string;
+  tagName?: string;
+  value?: string;
+  properties?: Record<string, unknown>;
+  children?: Node[];
+};
+
+const text = (value: string): Node => ({ type: "text", value });
+const el = (tagName: string, children: Node[]): Node => ({
+  type: "element",
+  tagName,
+  properties: {},
+  children,
+});
+
+function run(children: Node[]): Node {
+  const tree: Node = { type: "root", children };
+  (rehypeWordFade() as (tree: Node) => void)(tree);
+  return tree;
+}
+
+function isWord(node: Node): boolean {
+  if (node.type !== "element" || node.tagName !== "span") return false;
+  const cls = node.properties?.className ?? node.properties?.class;
+  const list = Array.isArray(cls) ? cls : String(cls ?? "").split(" ");
+  return list.includes("word");
+}
+
+describe("rehypeWordFade", () => {
+  test("CA-8: envuelve cada palabra de un p en span.word y deja los espacios como texto", () => {
+    const tree = run([el("p", [text("hola mundo")])]);
+    const kids = tree.children![0].children!;
+    const words = kids.filter(isWord);
+    expect(words).toHaveLength(2);
+    expect(words.map((w) => w.children![0].value)).toEqual(["hola", "mundo"]);
+    const spaces = kids.filter((k) => k.type === "text");
+    expect(spaces.map((s) => s.value).join("")).toBe(" ");
+  });
+
+  test("CA-8: conserva el texto completo", () => {
+    const tree = run([el("p", [text(" uno  dos ")])]);
+    const kids = tree.children![0].children!;
+    const joined = kids
+      .map((k) => (k.type === "text" ? k.value : k.children![0].value))
+      .join("");
+    expect(joined).toBe(" uno  dos ");
+  });
+
+  test("CA-8: entra en elementos anidados como strong", () => {
+    const tree = run([el("p", [el("strong", [text("negrita aqui")])])]);
+    const strong = tree.children![0].children![0];
+    expect(strong.children!.filter(isWord)).toHaveLength(2);
+  });
+
+  test("CA-7: no toca el contenido de pre ni de code", () => {
+    const tree = run([
+      el("pre", [el("code", [text("app = FastAPI()")])]),
+      el("p", [el("code", [text("Depends ok")])]),
+    ]);
+    const preCode = tree.children![0].children![0];
+    expect(preCode.children).toEqual([text("app = FastAPI()")]);
+    const inline = tree.children![1].children![0];
+    expect(inline.children).toEqual([text("Depends ok")]);
+  });
+});

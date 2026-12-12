@@ -21,6 +21,24 @@ export const en = {
     subtitle:
       "Answers come from the official documentation and cite their sources.",
   },
+  compact: {
+    title: "FastAPI docs search",
+  },
+  ask: {
+    label: "Your question",
+    placeholder: "Ask something about FastAPI…",
+    submit: "Ask",
+    searching: "Searching the docs…",
+    generating: "Generating the answer…",
+    elapsed: "{seconds} s",
+    complete: "Answer complete in {seconds} s",
+    copyCode: "Copy code",
+    copied: "Copied",
+    errorTitle: "The answer couldn't be completed",
+    errorBody:
+      "Something went wrong while querying the docs: it may be the connection or the server.",
+    errorHint: "Try again in a moment.",
+  },
   footer: {
     apiUnavailable: "unavailable",
     disclaimer: "Independent project, not affiliated with FastAPI.",

@@ -123,6 +123,81 @@
   }
 }
 
+@keyframes ask-enter-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes caret-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.word {
+  animation: word-in var(--duration-base) var(--ease-out) both;
+}
+
+.answer[aria-busy="true"]
+  :where(
+    p,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    td,
+    th,
+    li:not(:has(> :is(p, ul, ol, blockquote, pre, hr, div):last-child))
+  ):where(:last-child):where(:not(.answer :not(:last-child) *)):where(
+    :not([data-slot="code-block"] *, pre *)
+  )::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-inline-start: 0.125em;
+  vertical-align: -0.15em;
+  background-color: var(--primary);
+  animation: caret-blink 1s steps(1) infinite;
+}
+
+.answer[aria-busy="true"]:where(
+    :has(
+      :is([data-slot="code-block"], pre, hr):last-child:not(
+          .answer :not(:last-child) *
+        )
+    )
+  )::after {
+  content: "";
+  display: block;
+  width: 2px;
+  height: 1em;
+  margin-top: 0.5rem;
+  background-color: var(--primary);
+  animation: caret-blink 1s steps(1) infinite;
+}
+
 ::view-transition {
   pointer-events: none;
 }
@@ -160,11 +235,30 @@
   animation-delay: 180ms;
 }
 
+::view-transition-group(.ask-morph) {
+  animation-duration: var(--duration-reveal);
+  animation-timing-function: var(--ease-out);
+}
+
+::view-transition-new(.ask-enter) {
+  animation-name: ask-enter-in;
+  animation-duration: var(--duration-base);
+  animation-timing-function: var(--ease-out);
+  animation-delay: 120ms;
+  animation-fill-mode: both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation-duration: 0s !important;
     animation-delay: 0s !important;
+  }
+
+  .word,
+  .answer[aria-busy="true"] ::after,
+  .answer[aria-busy="true"]::after {
+    animation: none;
   }
 }

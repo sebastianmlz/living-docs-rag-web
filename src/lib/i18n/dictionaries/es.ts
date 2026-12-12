@@ -19,6 +19,24 @@ export const es = {
     subtitle:
       "Las respuestas salen de la documentación oficial y citan sus fuentes.",
   },
+  compact: {
+    title: "Búsqueda en la documentación de FastAPI",
+  },
+  ask: {
+    label: "Tu pregunta",
+    placeholder: "Pregunta algo sobre FastAPI…",
+    submit: "Preguntar",
+    searching: "Buscando en la documentación…",
+    generating: "Generando respuesta…",
+    elapsed: "{seconds} s",
+    complete: "Respuesta completa en {seconds} s",
+    copyCode: "Copiar código",
+    copied: "Copiado",
+    errorTitle: "No se pudo completar la respuesta",
+    errorBody:
+      "Algo falló al consultar la documentación: puede ser la conexión o el servidor.",
+    errorHint: "Intenta de nuevo en un momento.",
+  },
   footer: {
     apiUnavailable: "no disponible",
     disclaimer: "Proyecto independiente, no afiliado a FastAPI.",

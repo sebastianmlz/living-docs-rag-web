@@ -70,12 +70,44 @@ Una columna de lectura de 68ch como máximo, alineada a la izquierda. En pantall
 - **El encabezado y el pie** usan el mismo contenedor que la columna, sin bordes ni sombras: los separa el espacio.
 - **Radios:** 6px en controles e inputs, nada de tarjetas redondeadas en serie. Sin sombras decorativas y sin degradados.
 
+### Pregunta y respuesta (desde la 003)
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│ living-docs-rag                                     ES  EN    ☾       │
+│                 ⚡ Búsqueda en la documentación de FastAPI             │  encabezado compacto, centrado
+│     ¿Cómo declaro un parámetro de query opcional?                     │  la pregunta (h2)
+│     ◌ Buscando en la documentación…  3 s                              │  estado (hasta el primer texto)
+│     Para declararlo, usa un valor por defecto [1]…▍                   │  respuesta + cursor
+│     ┌ python ───────────────────────────── Copiar ┐                    │
+│     │ 1  def read(q: str | None = None): ...      │                    │  CodeBlock
+│     └─────────────────────────────────────────────┘                    │
+│     ┌──────────────────────────────────────────────┐ ┌───────────┐    │
+│     │ Pregunta algo sobre FastAPI…                 │ │ Preguntar │    │  caja fija al pie
+│     └──────────────────────────────────────────────┘ └───────────┘    │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+- **Encabezado compacto:** al enviar la primera pregunta, la bienvenida se encoge hasta una fila centrada con el logo (28px) y el título en 1.25rem/600. Es el único elemento centrado de la página: marca que se pasó de "portada" a "lectura".
+- **La pregunta** es un título de sección (h2), alineada con la columna.
+- **La caja** queda fija al pie de la pantalla, sobre el papel, sin sombra ni vidrio. El `textarea` lleva borde de regla, radio de 6px y anillo teal con el foco, y crece hasta 6 líneas. El botón tiene texto ("Preguntar"), es teal y se hunde 1px al presionarlo. Sin íconos de flecha.
+- **La respuesta:**
+  - texto en 1rem/1.6;
+  - títulos de la respuesta en 1.25rem/600 y 1rem/600;
+  - listas con sangría de 1.25rem;
+  - tablas con bordes de regla;
+  - links en teal con subrayado.
+- **Código en línea:** una pastilla sobre la superficie, en la mono a 0.9375em, con radio de 4px.
+- **Bloques de código:** `CodeBlock` de RareUI con el acento `#009688`, el teal de FastAPI. Los colores de sintaxis salen de ese acento, en los dos temas.
+- **Error:** un bloque sobre la superficie, con borde izquierdo de 3px en `--destructive`, ícono de alerta, título, explicación y qué hacer. Va en el lugar de la respuesta, debajo del texto parcial si lo hay.
+- **Aviso final:** abajo al centro, por encima de la caja, sobre `--popover`, con borde de regla y check teal. Se va solo a los 3 s.
+
 ## Principios
 
 1. **El texto primero.** Las respuestas son documentos cortos: columna angosta, interlineado generoso, código bien distinguible.
 2. **Las fuentes son estructura, no adorno.** Van al margen, como notas de un manual técnico. El marcador amarillo existe solo para unir una cita `[n]` con su fuente.
-3. **Un solo acento.** El teal marca lo que se puede tocar y el foco. Nada más lleva color.
-4. **Movimiento solo como respuesta a una acción:** cambiar de tema, cambiar de idioma y, más adelante, el texto que llega en streaming. Sin animaciones de entrada al cargar la página. Con `prefers-reduced-motion`, todo es instantáneo.
+3. **Un solo acento.** El teal marca lo que se puede tocar y el foco. Nada más lleva color. La única excepción son los colores de sintaxis dentro de los bloques de código, que salen del mismo teal.
+4. **Movimiento solo como respuesta a una acción:** cambiar de tema, cambiar de idioma, enviar una pregunta y el texto que llega en streaming. Sin animaciones de entrada al cargar la página. Con `prefers-reduced-motion`, todo es instantáneo.
 5. **Lo que se evita:** grillas de tarjetas iguales, degradados, vidrio, etiquetas en mayúsculas sobre los títulos, etiquetas en monoespaciada, cadenas con puntos medios (`A · B · C`) y flechas `→` en botones o links.
 
 ## Movimiento
@@ -89,11 +121,15 @@ Una columna de lectura de 68ch como máximo, alineada a la izquierda. En pantall
 
 - **Cambio de tema:** el tema nuevo se expande en un círculo desde el botón. El ícono rota y escala entre sol y luna.
 - **Cambio de idioma:** los textos que cambian se reemplazan en cascada, de arriba hacia abajo. El viejo se desvanece y el nuevo baja 8px mientras aparece, con 60ms de diferencia entre bloques.
+- **Primera pregunta (desde la 003):** la bienvenida se encoge hasta el encabezado compacto en `--duration-reveal`, y la pregunta entra subiendo 8px.
+- **Mientras espera:** el estado (`AiStatus` de RareUI) muestra un ícono por fase y un shimmer en tinta y grafito, con los segundos desde el envío.
+- **Mientras escribe:** cada palabra aparece con un fundido de `--duration-base`, a un ritmo que se acelera si se acumula texto. Al final del texto parpadea un cursor teal de 2px.
+- **Al terminar:** el aviso de "respuesta completa" entra con un check animado.
 
 ## Marcas ajenas y piezas externas
 
 - **Logo de FastAPI:** el de simple-icons (CC0), en teal, como referencia al tema del producto. El pie aclara que el proyecto es independiente y no está afiliado a FastAPI. Sin logo de Python.
-- **RareUI:** piezas puntuales, solo cuando un `design.md` las pide. La primera es `AiStatus`, en la 003. Exige un link visible a https://rareui.com en el pie o el README.
+- **RareUI:** piezas puntuales, solo cuando un `design.md` las pide. Desde la 003 se usan `AiStatus`, `CodeBlock` y `toast`, teñidas con la paleta de acá y no con sus grises por defecto. El link a https://rareui.com que exige su licencia va en el README (sección Credits).
 
 ## Foco y accesibilidad
 
