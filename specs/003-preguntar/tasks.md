@@ -26,7 +26,7 @@ Issue: #16
   - archivos: `src/lib/ask/question.ts`, `src/lib/ask/state.ts`, `src/lib/i18n/format.ts`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`, `src/components/ui/textarea.tsx` (shadcn), `src/components/ask/composer.tsx`, `src/components/ask/compact-header.tsx`, `src/components/ask/use-ask.ts`, `src/components/ask/ask-panel.tsx`, `src/components/ask/answer.tsx`, `src/app/[lang]/page.tsx` (todos nuevos salvo los diccionarios y `page.tsx`); tests: `src/lib/ask/question.test.ts`, `src/lib/ask/state.test.ts`, `src/lib/i18n/format.test.ts`, `e2e/support/ask.ts`, `e2e/ask-composer.spec.ts`, `e2e/ask-flow.spec.ts` (todos nuevos)
   - complejidad: media
 
-- [ ] T3: Tarjeta de error genérica. Agrega `ErrorCard` debajo de la respuesta cuando la fase es `failed`, con `role="alert"` y los textos del diccionario, y el foco vuelve a la caja también al fallar.
+- [x] T3: Tarjeta de error genérica. Agrega `ErrorCard` debajo de la respuesta cuando la fase es `failed`, con `role="alert"` y los textos del diccionario, y el foco vuelve a la caja también al fallar.
   - cubre: CA-10, CA-11
   - archivos: `src/components/ask/error-card.tsx` (nuevo), `src/components/ask/ask-panel.tsx`; tests: `e2e/ask-errors.spec.ts` (nuevo)
   - complejidad: baja

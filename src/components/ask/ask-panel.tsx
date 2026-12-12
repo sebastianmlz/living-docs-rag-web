@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 import { Answer } from "./answer";
 import { Composer } from "./composer";
+import { ErrorCard } from "./error-card";
 import { useAsk } from "./use-ask";
 
 type AskPanelProps = {
@@ -31,9 +32,12 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
     }
   }, [state.doneReceived, busy, markRevealed]);
 
-  // Devuelve el foco a la caja al completarse cada respuesta (una vez por `id`).
+  // Devuelve el foco a la caja al completarse o fallar cada respuesta (una vez por `id`).
   useEffect(() => {
-    if (state.phase === "complete" && focusedIdRef.current !== state.id) {
+    if (
+      (state.phase === "complete" || state.phase === "failed") &&
+      focusedIdRef.current !== state.id
+    ) {
       focusedIdRef.current = state.id;
       textareaRef.current?.focus();
     }
@@ -57,7 +61,15 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
             <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
               {state.question}
             </h2>
-            <Answer text={state.text} busy={busy} />
+            <div className="flex flex-col">
+              <Answer text={state.text} busy={busy} />
+              {state.phase === "failed" && (
+                <ErrorCard
+                  texts={texts}
+                  className={state.text ? "mt-5" : undefined}
+                />
+              )}
+            </div>
           </div>
         )}
       </div>
