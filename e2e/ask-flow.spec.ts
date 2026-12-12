@@ -12,6 +12,7 @@ const languages = [
     welcome: "¿Qué quieres saber de FastAPI?",
     compact: "Búsqueda en la documentación de FastAPI",
     logo: "Logo de FastAPI",
+    searching: "Buscando en la documentación…",
   },
   {
     lang: "en",
@@ -20,6 +21,7 @@ const languages = [
     welcome: "What do you want to know about FastAPI?",
     compact: "FastAPI docs search",
     logo: "FastAPI logo",
+    searching: "Searching the docs…",
   },
 ] as const;
 
@@ -44,6 +46,31 @@ for (const t of languages) {
     await expect(
       page.getByRole("heading", { level: 2, name: "¿Qué es Depends?" }),
     ).toBeVisible();
+  });
+
+  test(`CA-5: en /${t.lang} el estado muestra la búsqueda con los segundos y desaparece al responder`, async ({
+    page,
+  }) => {
+    const hold = deferred();
+    await mockAsk(page, async (route) => {
+      await hold.promise;
+      await fulfillSse(route, happyBody);
+    });
+    await page.goto(`/${t.lang}`);
+
+    await page.getByRole("textbox", { name: t.label }).fill("¿Qué es Depends?");
+    await page.getByRole("button", { name: t.button }).click();
+
+    const status = page.getByTestId("ask-status");
+    await expect(status).toContainText(t.searching);
+    await expect(status).toContainText(/\d+ s/);
+
+    hold.resolve();
+
+    await expect(page.getByTestId("answer")).toContainText(
+      "FastAPI usa Pydantic [1].",
+    );
+    await expect(status).toHaveCount(0);
   });
 
   test(`CA-8: en /${t.lang} la respuesta queda ocupada hasta completarse y devuelve el foco a la caja`, async ({
@@ -110,6 +137,7 @@ test("CA-9: una segunda pregunta reemplaza la pregunta y la respuesta anteriores
     page.getByRole("heading", { level: 2, name: "Segunda pregunta" }),
   ).toBeVisible();
   await expect(answer).not.toContainText("Pydantic");
+  await expect(page.getByTestId("ask-status")).toBeVisible();
 
   hold.resolve();
   await expect(answer).toContainText("Pydantic");

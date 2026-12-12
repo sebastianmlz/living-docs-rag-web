@@ -31,7 +31,7 @@ Issue: #16
   - archivos: `src/components/ask/error-card.tsx` (nuevo), `src/components/ask/ask-panel.tsx`; tests: `e2e/ask-errors.spec.ts` (nuevo)
   - complejidad: baja
 
-- [ ] T4: Estado con `AiStatus` y paso de bienvenida a encabezado.
+- [x] T4: Estado con `AiStatus` y paso de bienvenida a encabezado.
   - Agrega `AiStatus` de RareUI, adaptado a la paleta, y con él `motion`.
   - Agrega `AskStatus` con `useElapsed`.
   - Agrega los `<ViewTransition>` `ask-brand` (`ask-morph`) y `ask-enter`, con su CSS, y la vuelta arriba al enviar.

@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useReducer, useRef } from "react";
+import {
+  addTransitionType,
+  startTransition,
+  useCallback,
+  useReducer,
+  useRef,
+} from "react";
 
 import { streamAsk } from "@/lib/ask/client";
 import { askReducer, initialAskState } from "@/lib/ask/state";
@@ -18,7 +24,10 @@ export function useAsk() {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
 
-    dispatch({ type: "submit", question, now: Date.now() });
+    startTransition(() => {
+      addTransitionType("ask-submit");
+      dispatch({ type: "submit", question, now: Date.now() });
+    });
 
     void (async () => {
       let gotDone = false;

@@ -48,3 +48,7 @@ pnpm dev
 Copy `.env.example` to `.env.local`. It points `NEXT_PUBLIC_API_URL` at production (`https://living-docs-rag-api.onrender.com`); use `http://127.0.0.1:8000` for a local backend.
 
 Setting up a new machine, agents included: [docs/setup.md](docs/setup.md) (Spanish).
+
+## Credits
+
+Selected UI components are adapted from [RareUI](https://rareui.com).

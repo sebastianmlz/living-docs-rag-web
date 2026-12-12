@@ -123,6 +123,17 @@
   }
 }
 
+@keyframes ask-enter-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 ::view-transition {
   pointer-events: none;
 }
@@ -158,6 +169,19 @@
 
 ::view-transition-new(lang-footer) {
   animation-delay: 180ms;
+}
+
+::view-transition-group(.ask-morph) {
+  animation-duration: var(--duration-reveal);
+  animation-timing-function: var(--ease-out);
+}
+
+::view-transition-new(.ask-enter) {
+  animation-name: ask-enter-in;
+  animation-duration: var(--duration-base);
+  animation-timing-function: var(--ease-out);
+  animation-delay: 120ms;
+  animation-fill-mode: both;
 }
 
 @media (prefers-reduced-motion: reduce) {

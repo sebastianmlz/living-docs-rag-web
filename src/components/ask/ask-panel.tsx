@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
+import { type ReactNode, useEffect, useRef, ViewTransition } from "react";
 
 import { isBusy } from "@/lib/ask/state";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
@@ -10,6 +11,21 @@ import { Answer } from "./answer";
 import { Composer } from "./composer";
 import { ErrorCard } from "./error-card";
 import { useAsk } from "./use-ask";
+
+// Carga diferida: evita incluir `motion` en la hidratación inicial de la portada.
+const loadAskStatus = () =>
+  import("./ask-status").then((mod) => mod.AskStatus);
+const AskStatus = dynamic(loadAskStatus);
+
+const ASK_BRAND_SHARE = {
+  "ask-submit": "ask-morph",
+  default: "none",
+} as const;
+
+const ASK_BLOCK_ENTER = {
+  "ask-submit": "ask-enter",
+  default: "none",
+} as const;
 
 type AskPanelProps = {
   texts: Dictionary["ask"];
@@ -24,6 +40,11 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
 
   const isIdle = state.phase === "idle";
   const busy = isBusy(state);
+
+  // Precarga el chunk de estado tras hidratar para que al enviar aparezca sin demora.
+  useEffect(() => {
+    void loadAskStatus();
+  }, []);
 
   // En T2 se completa apenas llega `done`; T7 lo reemplaza por el ritmo de escritura.
   useEffect(() => {
@@ -43,6 +64,15 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
     }
   }, [state.phase, state.id]);
 
+  // Al enviar una pregunta, vuelve arriba respetando la preferencia de movimiento reducido.
+  useEffect(() => {
+    if (state.id === 0) return;
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  }, [state.id]);
+
   return (
     <div
       className={cn(
@@ -51,26 +81,44 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
       )}
     >
       <div className="flex flex-1 flex-col pb-8">
-        {isIdle ? welcome : compactHeader}
+        <ViewTransition
+          key={isIdle ? "welcome" : "compact"}
+          name="ask-brand"
+          share={ASK_BRAND_SHARE}
+          default="none"
+        >
+          {isIdle ? welcome : compactHeader}
+        </ViewTransition>
 
         {!isIdle && (
-          <div
+          <ViewTransition
             key={state.id}
-            className="mt-8 flex w-full max-w-[68ch] flex-col gap-5"
+            enter={ASK_BLOCK_ENTER}
+            default="none"
           >
-            <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
-              {state.question}
-            </h2>
-            <div className="flex flex-col">
-              <Answer text={state.text} busy={busy} />
-              {state.phase === "failed" && (
-                <ErrorCard
+            <div className="mt-8 flex w-full max-w-[68ch] flex-col gap-5">
+              <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
+                {state.question}
+              </h2>
+              {(state.phase === "searching" ||
+                state.phase === "generating") && (
+                <AskStatus
+                  phase={state.phase}
+                  startedAt={state.startedAt}
                   texts={texts}
-                  className={state.text ? "mt-5" : undefined}
                 />
               )}
+              <div className="flex flex-col">
+                <Answer text={state.text} busy={busy} />
+                {state.phase === "failed" && (
+                  <ErrorCard
+                    texts={texts}
+                    className={state.text ? "mt-5" : undefined}
+                  />
+                )}
+              </div>
             </div>
-          </div>
+          </ViewTransition>
         )}
       </div>
 
