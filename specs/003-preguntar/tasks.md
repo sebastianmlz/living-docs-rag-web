@@ -40,7 +40,7 @@ Issue: #16
   - archivos: `src/components/ui/ai-status.tsx` (RareUI), `src/components/ask/ask-status.tsx` (nuevo), `src/components/ask/use-elapsed.ts` (nuevo), `src/components/ask/ask-panel.tsx`, `src/components/ask/use-ask.ts`, `src/app/globals.css`, `README.md`, `package.json` y `pnpm-lock.yaml` (por el CLI); tests: `e2e/ask-flow.spec.ts` (suma CA-5)
   - complejidad: media
 
-- [ ] T5: Respuesta en markdown.
+- [x] T5: Respuesta en markdown.
   - `Answer` pasa a usar `react-markdown` con `remark-gfm` y `markdownComponents`: links, imágenes como texto alternativo, títulos corridos dos niveles, tablas y código en línea.
   - `pnpm add remark-gfm` y `pnpm remove rehype-highlight`.
   - Los bloques de código se ven, por ahora, como `<pre>` simple: llegan con T6.

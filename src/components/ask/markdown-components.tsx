@@ -1,0 +1,122 @@
+import type { ComponentPropsWithoutRef } from "react";
+import type { Components } from "react-markdown";
+
+import { cn } from "@/lib/utils";
+
+type HeadingProps = Pick<ComponentPropsWithoutRef<"h4">, "children" | "className">;
+
+const H3_CLASS =
+  "mt-6 mb-2 text-xl font-semibold leading-[1.3] tracking-[-0.01em] text-foreground";
+const SUBHEADING_CLASS =
+  "mt-5 mb-1.5 text-base font-semibold leading-[1.4] text-foreground";
+const LIST_CLASS =
+  "my-3.5 space-y-1.5 pl-5 marker:text-muted-foreground [&_ol]:my-1.5 [&_ul]:my-1.5";
+const LINK_CLASS =
+  "rounded-[2px] text-primary underline decoration-1 underline-offset-[0.2em] transition-[text-decoration-thickness] duration-[var(--duration-fast)] hover:decoration-2";
+const PRE_CLASS =
+  "my-4 overflow-x-auto rounded-lg border border-border bg-muted p-4 font-mono text-[0.9375rem] leading-[1.55] text-foreground [&_code]:rounded-none [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-inherit";
+const INLINE_CODE_CLASS =
+  "rounded-[4px] bg-muted px-[0.25em] py-[0.0625em] font-mono text-[0.9375em] text-foreground";
+const CELL_CLASS = "border border-border px-3 py-2 text-foreground";
+
+function DeepHeading({ children, className }: HeadingProps) {
+  return <h6 className={cn(SUBHEADING_CLASS, className)}>{children}</h6>;
+}
+
+export const markdownComponents: Components = {
+  // Los títulos del markdown se corren dos niveles para quedar debajo del <h2> de la pregunta.
+  h1: ({ children, className }) => (
+    <h3 className={cn(H3_CLASS, className)}>{children}</h3>
+  ),
+  h2: ({ children, className }) => (
+    <h4 className={cn(SUBHEADING_CLASS, className)}>{children}</h4>
+  ),
+  h3: ({ children, className }) => (
+    <h5 className={cn(SUBHEADING_CLASS, className)}>{children}</h5>
+  ),
+  h4: DeepHeading,
+  h5: DeepHeading,
+  h6: DeepHeading,
+  p: ({ children, className }) => (
+    <p className={cn("my-3.5 leading-[1.6]", className)}>{children}</p>
+  ),
+  strong: ({ children, className }) => (
+    <strong className={cn("font-semibold text-foreground", className)}>
+      {children}
+    </strong>
+  ),
+  ul: ({ children, className }) => (
+    <ul className={cn("list-disc", LIST_CLASS, className)}>{children}</ul>
+  ),
+  ol: ({ children, className, start }) => (
+    <ol start={start} className={cn("list-decimal", LIST_CLASS, className)}>
+      {children}
+    </ol>
+  ),
+  li: ({ children, className }) => (
+    <li className={cn("leading-[1.6] [&>p]:my-1.5", className)}>{children}</li>
+  ),
+  blockquote: ({ children, className }) => (
+    <blockquote
+      className={cn(
+        "my-4 border-l-[3px] border-border pl-4 text-muted-foreground [&>p]:my-2",
+        className,
+      )}
+    >
+      {children}
+    </blockquote>
+  ),
+  hr: ({ className }) => (
+    <hr className={cn("my-6 border-0 border-t border-border", className)} />
+  ),
+  a: ({ href, title, children, className }) => (
+    <a
+      href={href || undefined}
+      title={title}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(LINK_CLASS, className)}
+    >
+      {children}
+    </a>
+  ),
+  // No carga imágenes externas; solo muestra su texto alternativo.
+  img: ({ alt }) =>
+    alt ? <span className="text-muted-foreground">{alt}</span> : null,
+  // Bloques simples hasta T6, cuando se reemplazan por CodeBlock.
+  pre: ({ children, className }) => (
+    <pre className={cn(PRE_CLASS, className)}>{children}</pre>
+  ),
+  code: ({ children, className }) => (
+    <code className={cn(INLINE_CODE_CLASS, className)}>{children}</code>
+  ),
+  table: ({ children, className }) => (
+    <div className="my-4 overflow-x-auto">
+      <table
+        className={cn(
+          "w-full border-collapse border border-border text-sm leading-[1.5]",
+          className,
+        )}
+      >
+        {children}
+      </table>
+    </div>
+  ),
+  thead: ({ children, className }) => (
+    <thead className={cn("bg-muted", className)}>{children}</thead>
+  ),
+  th: ({ children, className, style, scope }) => (
+    <th
+      scope={scope ?? "col"}
+      style={style}
+      className={cn(CELL_CLASS, "text-left font-semibold", className)}
+    >
+      {children}
+    </th>
+  ),
+  td: ({ children, className, style }) => (
+    <td style={style} className={cn(CELL_CLASS, "align-top", className)}>
+      {children}
+    </td>
+  ),
+};
