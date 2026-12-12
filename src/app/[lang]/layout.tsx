@@ -66,7 +66,8 @@ export default async function RootLayout({
       suppressHydrationWarning
       className={`${atkinsonSans.variable} ${atkinsonMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      {/* relative: el encabezado compacto de AskPanel se ubica sobre la fila del encabezado. */}
+      <body className="relative min-h-full flex flex-col">
         <ThemeScript />
         <SiteHeader lang={lang} dict={dict} />
         {children}

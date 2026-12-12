@@ -45,6 +45,12 @@ const ASK_BLOCK_ENTER = {
   default: "none",
 } as const;
 
+// En pantallas anchas la caja pasa del borde de la bienvenida al centro: que se deslice.
+const ASK_COMPOSER_MOVE = {
+  "ask-submit": "auto",
+  default: "none",
+} as const;
+
 type AskPanelProps = {
   texts: Dictionary["ask"];
   welcome: ReactNode;
@@ -142,6 +148,18 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
     }
   }, [state, texts.complete, texts.dismiss, toasterId]);
 
+  // Marca <html> mientras hay una pregunta en pantalla: debajo de 1280px, el encabezado del sitio
+  // oculta su nombre para dejarle lugar al compacto. Si la página queda oculta (Cache Components),
+  // la limpieza quita la marca.
+  useEffect(() => {
+    if (isIdle) return;
+    const root = document.documentElement;
+    root.dataset.askActive = "";
+    return () => {
+      delete root.dataset.askActive;
+    };
+  }, [isIdle]);
+
   // Al enviar una pregunta, cierra avisos previos y vuelve arriba respetando movimiento reducido.
   useEffect(() => {
     currentIdRef.current = state.id;
@@ -162,18 +180,37 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
       ref={panelRef}
       className={cn(
         "flex flex-1 flex-col",
-        isIdle ? "pt-[clamp(3.5rem,18svh,10.5rem)]" : "pt-6",
+        isIdle ? "pt-[clamp(3.5rem,18svh,10.5rem)]" : "pt-4 sm:pt-6",
       )}
     >
       <div className="flex flex-1 flex-col pb-8">
-        <ViewTransition
-          key={isIdle ? "welcome" : "compact"}
-          name="ask-brand"
-          share={ASK_BRAND_SHARE}
-          default="none"
-        >
-          {isIdle ? welcome : compactHeader}
-        </ViewTransition>
+        {isIdle ? (
+          <ViewTransition
+            key="welcome"
+            name="ask-brand"
+            share={ASK_BRAND_SHARE}
+            default="none"
+          >
+            {welcome}
+          </ViewTransition>
+        ) : (
+          // El compacto sube a la fila del encabezado del sitio (mismo alto y mismo contenedor):
+          // en el lugar del nombre debajo de 1280px, y centrado desde ahí.
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex h-19 items-center px-4 sm:h-21 sm:px-6">
+            <div className="mx-auto flex w-full max-w-[68ch] items-center xl:max-w-[calc(68ch+21rem)] xl:justify-center">
+              <div className="pointer-events-auto max-w-[calc(100%-8.5rem)] xl:max-w-none">
+                <ViewTransition
+                  key="compact"
+                  name="ask-brand"
+                  share={ASK_BRAND_SHARE}
+                  default="none"
+                >
+                  {compactHeader}
+                </ViewTransition>
+              </div>
+            </div>
+          </div>
+        )}
 
         {!isIdle && (
           <ViewTransition
@@ -181,7 +218,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
             enter={ASK_BLOCK_ENTER}
             default="none"
           >
-            <div className="mt-8 flex w-full max-w-[68ch] flex-col gap-5">
+            <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-5">
               <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
                 {state.question}
               </h2>
@@ -207,17 +244,27 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
         )}
       </div>
 
-      <div
-        ref={composerWrapRef}
-        className="sticky bottom-0 mt-auto w-full max-w-[68ch] bg-background pt-4 pb-2"
-      >
-        <Composer
-          texts={texts}
-          busy={busy}
-          onSubmit={submit}
-          textareaRef={textareaRef}
-        />
-      </div>
+      <ViewTransition update={ASK_COMPOSER_MOVE} default="none">
+        <div
+          ref={composerWrapRef}
+          className={cn(
+            "sticky bottom-0 mt-auto w-full max-w-[68ch] bg-background pt-4 pb-2",
+            !isIdle && "mx-auto",
+          )}
+        >
+          <Composer
+            texts={texts}
+            busy={busy}
+            onSubmit={submit}
+            textareaRef={textareaRef}
+            restore={
+              state.phase === "failed"
+                ? { id: state.id, text: state.question }
+                : null
+            }
+          />
+        </div>
+      </ViewTransition>
 
       <Toaster
         id={toasterId}

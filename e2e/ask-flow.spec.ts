@@ -103,8 +103,10 @@ for (const t of languages) {
     await expect(answer).toContainText("FastAPI usa Pydantic [1].");
     await expect(answer).toHaveAttribute("aria-busy", "false");
     await expect(box).toBeEnabled();
-    await expect(button).toBeEnabled();
     await expect(box).toBeFocused();
+    // #22: la caja queda vacía para la próxima pregunta, así que el botón espera texto (CA-1).
+    await expect(box).toHaveValue("");
+    await expect(button).toBeDisabled();
     await expect(page.getByText(t.complete)).toBeVisible();
   });
 

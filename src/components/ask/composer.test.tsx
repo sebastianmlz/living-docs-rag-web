@@ -44,3 +44,43 @@ test("#18: lo escrito antes de hidratar llega al estado, habilita el botón y se
   await act(async () => button.click());
   expect(onSubmit).toHaveBeenCalledWith("¿Qué es Depends?");
 });
+
+test("#22: la caja se vacía al enviar y recupera la pregunta si la respuesta falla", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const onSubmit = vi.fn();
+  container = document.createElement("div");
+  document.body.append(container);
+  const { createRoot } = await import("react-dom/client");
+  root = createRoot(container);
+  const render = (restore: { id: number; text: string } | null) =>
+    act(async () => {
+      root!.render(
+        <Composer texts={texts} busy={false} onSubmit={onSubmit} restore={restore} />,
+      );
+    });
+
+  await render(null);
+  const textarea = container.querySelector("textarea")!;
+  const button = container.querySelector<HTMLButtonElement>("button[type=submit]")!;
+
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+    setter.call(textarea, "¿Qué es Depends?");
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => button.click());
+  expect(onSubmit).toHaveBeenCalledWith("¿Qué es Depends?");
+  expect(textarea.value).toBe("");
+
+  await render({ id: 1, text: "¿Qué es Depends?" });
+  expect(textarea.value).toBe("¿Qué es Depends?");
+
+  // Lo que se escriba después no se pisa al volver a renderizar con la misma falla.
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+    setter.call(textarea, "otra pregunta");
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await render({ id: 1, text: "¿Qué es Depends?" });
+  expect(textarea.value).toBe("otra pregunta");
+});
