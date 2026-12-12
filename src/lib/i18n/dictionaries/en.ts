@@ -34,6 +34,8 @@ export const en = {
     complete: "Answer complete in {seconds} s",
     copyCode: "Copy code",
     copied: "Copied",
+    notifications: "Notifications",
+    dismiss: "Dismiss",
     errorTitle: "The answer couldn't be completed",
     errorBody:
       "Something went wrong while querying the docs: it may be the connection or the server.",

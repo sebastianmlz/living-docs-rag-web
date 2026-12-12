@@ -54,6 +54,8 @@ export type ToastOptions = Omit<
 > & {
   description?: ReactNode;
   action?: ToastAction;
+  /** Nombre accesible del botón de cerrar; por defecto "Dismiss". */
+  dismissLabel?: string;
 };
 
 export type ToastPromiseMessages<T> = {
@@ -204,6 +206,7 @@ type ToastCardProps = Omit<ComponentProps<"div">, "title"> & {
   description?: ReactNode;
   action?: ToastAction;
   dismissible?: boolean;
+  dismissLabel?: string;
 };
 
 export function ToastCard({
@@ -213,6 +216,7 @@ export function ToastCard({
   description,
   action,
   dismissible = true,
+  dismissLabel = "Dismiss",
   className,
   ...props
 }: ToastCardProps) {
@@ -261,7 +265,7 @@ export function ToastCard({
       {dismissible && (
         <button
           type="button"
-          aria-label="Dismiss"
+          aria-label={dismissLabel}
           data-slot="toast-close"
           onClick={() => sonner.dismiss(toastId)}
           className="absolute -left-2 -top-2 grid size-6 cursor-pointer place-items-center rounded-lg border border-border bg-popover text-muted-foreground opacity-0 transition-[opacity,color] hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-hover/toast:opacity-100 motion-reduce:transition-none [@media(hover:none)]:hidden"
@@ -286,7 +290,7 @@ export function ToastCard({
 function show(
   type: ToastType,
   title: ReactNode,
-  { description, action, ...options }: ToastOptions = {},
+  { description, action, dismissLabel, ...options }: ToastOptions = {},
 ) {
   return sonner.custom(
     (id) => (
@@ -297,6 +301,7 @@ function show(
         description={description}
         action={action}
         dismissible={options.dismissible}
+        dismissLabel={dismissLabel}
       />
     ),
     // loading stays up until it is updated or dismissed

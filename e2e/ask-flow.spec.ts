@@ -14,6 +14,8 @@ const languages = [
     logo: "Logo de FastAPI",
     searching: "Buscando en la documentación…",
     complete: /^Respuesta completa en \d+ s$/,
+    notifications: /^Notificaciones\b/,
+    dismiss: "Cerrar aviso",
   },
   {
     lang: "en",
@@ -24,6 +26,8 @@ const languages = [
     logo: "FastAPI logo",
     searching: "Searching the docs…",
     complete: /^Answer complete in \d+ s$/,
+    notifications: /^Notifications\b/,
+    dismiss: "Dismiss",
   },
 ] as const;
 
@@ -102,6 +106,24 @@ for (const t of languages) {
     await expect(button).toBeEnabled();
     await expect(box).toBeFocused();
     await expect(page.getByText(t.complete)).toBeVisible();
+  });
+
+  test(`#17: en /${t.lang} el área de avisos y su botón de cerrar están en el idioma de la página`, async ({
+    page,
+  }) => {
+    await mockAsk(page, (route) => fulfillSse(route, happyBody));
+    await page.goto(`/${t.lang}`);
+
+    await page.getByRole("textbox", { name: t.label }).fill("¿Qué es Depends?");
+    await page.getByRole("button", { name: t.button }).click();
+    await expect(page.getByText(t.complete)).toBeVisible();
+
+    await expect(
+      page.getByRole("region", { name: t.notifications }),
+    ).toBeAttached();
+    await expect(
+      page.getByRole("button", { name: t.dismiss, exact: true }),
+    ).toBeAttached();
   });
 }
 
