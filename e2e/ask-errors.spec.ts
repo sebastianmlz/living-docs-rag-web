@@ -187,6 +187,8 @@ test("CA-10: tras una falla se puede preguntar de nuevo", async ({ page }) => {
   await box.fill("¿Qué es Depends?");
   await page.getByRole("button", { name: "Preguntar" }).click();
   await expect(page.getByTestId("ask-error")).toBeVisible();
+  // #22: al fallar, la pregunta vuelve a la caja para reintentar con un clic.
+  await expect(box).toHaveValue("¿Qué es Depends?");
 
   await page.getByRole("button", { name: "Preguntar" }).click();
   await expect(page.getByTestId("answer")).toContainText("Pydantic");

@@ -60,7 +60,7 @@ test("CA-2: Shift+Enter agrega un salto de línea sin enviar, y Enter envía", a
   await expect.poll(() => requests.length).toBe(1);
 });
 
-test("CA-3: envía un solo POST con la pregunta sin espacios y bloquea la caja", async ({
+test("CA-3: envía un solo POST con la pregunta sin espacios, vacía la caja y la bloquea", async ({
   page,
 }) => {
   const hold = deferred();
@@ -80,9 +80,10 @@ test("CA-3: envía un solo POST con la pregunta sin espacios y bloquea la caja",
   expect(requests[0]).toEqual({ question: "¿Qué es Depends?" });
   await expect(box).toBeDisabled();
   await expect(button).toBeDisabled();
-  await expect(box).toHaveValue("  ¿Qué es Depends?  ");
+  await expect(box).toHaveValue("");
 
   hold.resolve();
   await expect(box).toBeEnabled();
+  await expect(box).toHaveValue("");
   expect(requests).toHaveLength(1);
 });

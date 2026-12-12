@@ -49,7 +49,7 @@ Una sola familia con dos cortes: **Atkinson Hyperlegible Next** para la interfaz
 
 ## Layout
 
-Una columna de lectura de 68ch como máximo, alineada a la izquierda. En pantallas de 1280px o más, la columna deja a su derecha un margen de unos 18rem, reservado para las fuentes como notas al margen (desde la 004). En móvil, todo en una columna con 16px de margen lateral.
+Una columna de lectura de 68ch como máximo. En la portada va alineada a la izquierda, con el nombre del sitio. Con una pregunta en pantalla, la columna va centrada en la pantalla, y desde 1280px el margen a su derecha (unos 18rem como mínimo) queda reservado para las fuentes como notas al margen (desde la 004). En móvil, todo en una columna con 16px de margen lateral.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -66,7 +66,7 @@ Una columna de lectura de 68ch como máximo, alineada a la izquierda. En pantall
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-- **La bienvenida** arranca en el tercio superior, no centrada en la pantalla, y alineada con la columna.
+- **La bienvenida** arranca en el tercio superior, no centrada en la pantalla, y alineada con el nombre del sitio.
 - **El encabezado y el pie** usan el mismo contenedor que la columna, sin bordes ni sombras: los separa el espacio.
 - **Radios:** 6px en controles e inputs, nada de tarjetas redondeadas en serie. Sin sombras decorativas y sin degradados.
 
@@ -74,23 +74,24 @@ Una columna de lectura de 68ch como máximo, alineada a la izquierda. En pantall
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│ living-docs-rag                                     ES  EN    ☾       │
-│                 ⚡ Búsqueda en la documentación de FastAPI             │  encabezado compacto, centrado
-│     ¿Cómo declaro un parámetro de query opcional?                     │  la pregunta (h2)
-│     ◌ Buscando en la documentación…  3 s                              │  estado (hasta el primer texto)
-│     Para declararlo, usa un valor por defecto [1]…▍                   │  respuesta + cursor
-│     ┌ python ───────────────────────────── Copiar ┐                    │
-│     │ 1  def read(q: str | None = None): ...      │                    │  CodeBlock
-│     └─────────────────────────────────────────────┘                    │
-│     ┌──────────────────────────────────────────────┐ ┌───────────┐    │
-│     │ Pregunta algo sobre FastAPI…                 │ │ Preguntar │    │  caja fija al pie
-│     └──────────────────────────────────────────────┘ └───────────┘    │
+│ living-docs-rag     ⚡ Búsqueda en la documentación de FastAPI   ES EN ☾ │  encabezado, con el compacto al centro
+│                                                                       │
+│          ¿Cómo declaro un parámetro de query opcional?                │  la pregunta (h2), columna centrada
+│          ◌ Buscando en la documentación…  3 s                         │  estado (hasta el primer texto)
+│          Para declararlo, usa un valor por defecto [1]…▍              │  respuesta + cursor
+│          ┌ python ───────────────────────────── Copiar ┐              │
+│          │ 1  def read(q: str | None = None): ...      │   ┊ fuentes  │  CodeBlock; fuentes al margen (004)
+│          └─────────────────────────────────────────────┘              │
+│          ┌──────────────────────────────────────┐ ┌───────────┐       │
+│          │ Pregunta algo sobre FastAPI…         │ │ Preguntar │       │  caja fija al pie, vacía
+│          └──────────────────────────────────────┘ └───────────┘       │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Encabezado compacto:** al enviar la primera pregunta, la bienvenida se encoge hasta una fila centrada con el logo (28px) y el título en 1.25rem/600. Es el único elemento centrado de la página: marca que se pasó de "portada" a "lectura".
+- **Encabezado compacto:** al enviar la primera pregunta, la bienvenida se encoge y sube hasta la fila del encabezado del sitio: el logo (28px) y el título en 1.25rem/600, centrados entre el nombre del sitio y los botones de idioma y tema. Debajo de 1280px no entran los dos: el nombre del sitio se oculta mientras hay una pregunta en pantalla, y el compacto ocupa su lugar a la izquierda, con el logo de 24px y el título en 1rem (0.9375rem en móvil), en hasta dos líneas.
+- **La conversación** (pregunta, estado, respuesta y caja) va en la columna centrada. El paso de "portada" a "lectura" se nota en que todo se centra.
 - **La pregunta** es un título de sección (h2), alineada con la columna.
-- **La caja** queda fija al pie de la pantalla, sobre el papel, sin sombra ni vidrio. El `textarea` lleva borde de regla, radio de 6px y anillo teal con el foco, y crece hasta 6 líneas. El botón tiene texto ("Preguntar"), es teal y se hunde 1px al presionarlo. Sin íconos de flecha.
+- **La caja** queda fija al pie de la pantalla, sobre el papel, sin sombra ni vidrio. Se vacía al enviar, porque la pregunta ya se ve arriba; si la respuesta falla, la pregunta vuelve a la caja para reintentar con un Enter. El `textarea` lleva borde de regla, radio de 6px y anillo teal con el foco, y crece hasta 6 líneas. El botón tiene texto ("Preguntar"), es teal y se hunde 1px al presionarlo. Sin íconos de flecha.
 - **La respuesta:**
   - texto en 1rem/1.6;
   - títulos de la respuesta en 1.25rem/600 y 1rem/600;
@@ -121,7 +122,7 @@ Una columna de lectura de 68ch como máximo, alineada a la izquierda. En pantall
 
 - **Cambio de tema:** el tema nuevo se expande en un círculo desde el botón. El ícono rota y escala entre sol y luna.
 - **Cambio de idioma:** los textos que cambian se reemplazan en cascada, de arriba hacia abajo. El viejo se desvanece y el nuevo baja 8px mientras aparece, con 60ms de diferencia entre bloques.
-- **Primera pregunta (desde la 003):** la bienvenida se encoge hasta el encabezado compacto en `--duration-reveal`, y la pregunta entra subiendo 8px.
+- **Primera pregunta (desde la 003):** la bienvenida se encoge y sube hasta el encabezado compacto en `--duration-reveal`, la caja se desliza de la izquierda al centro y la pregunta entra subiendo 8px.
 - **Mientras espera:** el estado (`AiStatus` de RareUI) muestra un ícono por fase y un shimmer en tinta y grafito, con los segundos desde el envío.
 - **Mientras escribe:** cada palabra aparece con un fundido de `--duration-base`, a un ritmo que se acelera si se acumula texto. Al final del texto parpadea un cursor teal de 2px.
 - **Al terminar:** el aviso de "respuesta completa" entra con un check animado.

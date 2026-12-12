@@ -7,12 +7,15 @@ type CompactHeaderProps = {
 
 export function CompactHeader({ dict }: CompactHeaderProps) {
   return (
-    <div className="flex w-full max-w-[68ch] items-center justify-center gap-2.5 text-center">
+    <div
+      data-slot="compact-header"
+      className="flex min-w-0 items-center gap-2 xl:gap-2.5"
+    >
       <FastApiLogo
         label={dict.welcome.logoLabel}
-        className="size-7 shrink-0"
+        className="size-6 shrink-0 xl:size-7"
       />
-      <h1 className="text-xl font-semibold leading-[1.25] tracking-[-0.01em] text-foreground">
+      <h1 className="text-[0.9375rem] font-semibold leading-[1.25] tracking-[-0.01em] text-foreground text-balance sm:text-base xl:text-xl">
         {dict.compact.title}
       </h1>
     </div>
