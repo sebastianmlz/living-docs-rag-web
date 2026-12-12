@@ -1,0 +1,48 @@
+"use client";
+
+import { useCallback, useReducer, useRef } from "react";
+
+import { streamAsk } from "@/lib/ask/client";
+import { askReducer, initialAskState } from "@/lib/ask/state";
+
+export function useAsk() {
+  const [state, dispatch] = useReducer(askReducer, initialAskState);
+  const inFlightRef = useRef(false);
+
+  const markRevealed = useCallback(() => {
+    inFlightRef.current = false;
+    dispatch({ type: "revealed", now: Date.now() });
+  }, []);
+
+  const submit = useCallback((question: string) => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+
+    dispatch({ type: "submit", question, now: Date.now() });
+
+    void (async () => {
+      let gotDone = false;
+      try {
+        for await (const event of streamAsk(question)) {
+          if (event.type === "sources") {
+            dispatch({ type: "sources" });
+          } else if (event.type === "delta") {
+            dispatch({ type: "delta", text: event.data.text });
+          } else if (event.type === "done") {
+            gotDone = true;
+            dispatch({ type: "done" });
+          }
+        }
+      } catch {
+        inFlightRef.current = false;
+        dispatch({ type: "fail", now: Date.now() });
+      } finally {
+        if (!gotDone) {
+          inFlightRef.current = false;
+        }
+      }
+    })();
+  }, []);
+
+  return { state, submit, markRevealed };
+}

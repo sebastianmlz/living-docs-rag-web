@@ -9,7 +9,7 @@ Issue: #16
   - archivos: `src/lib/ask/events.ts` (nuevo), `src/lib/ask/client.ts` (nuevo); tests: `src/lib/ask/events.test.ts` (nuevo), `src/lib/ask/client.test.ts` (nuevo)
   - complejidad: media
 
-- [ ] T2: Caja, envío y vista de la pregunta.
+- [x] T2: Caja, envío y vista de la pregunta.
   - Agrega:
     - `question.ts`, el reducer (`state.ts`) y `fill`;
     - todas las claves nuevas de los diccionarios (la tabla completa de `design.md`);
