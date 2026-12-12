@@ -18,7 +18,7 @@ Feature: `specs/$ARGUMENTS/`.
    - Si ya existe `feat/$ARGUMENTS`, cámbiate a ella y sigue con la primera tarea sin marcar.
    - Si no existe, lo normal es que lo único sin commitear sea la spec que dejó el planificador, y `DESIGN.md` si la feature lo crea o lo cambia. Entonces, en orden:
      1. `main` al día: `git switch main` y `git pull --ff-only`.
-     2. El issue de la feature (`docs/git.md`, Issues): muéstrale al usuario título y cuerpo en inglés, sacados del objetivo y los criterios de `requirements.md`, con la ruta de la spec. Solo con su sí: `gh issue create --type Feature --milestone "<milestone abierto de la próxima versión>" --title "..." --body-file -`. Anota el número en la línea `Issue:` de `tasks.md`.
+     2. El issue de la feature (`docs/git.md`, Issues): muéstrale al usuario título y cuerpo en inglés. El cuerpo: un párrafo propio de esta feature (por qué va ahora, qué se decidió al planificarla, qué deja para después; sin copiar el objetivo), la ruta de la spec y los criterios de `requirements.md` como checklist `- [ ] CA-n: ...`. Solo con su sí: `gh issue create --type Feature --milestone "<milestone abierto de la próxima versión>" --title "..." --body-file -`. Anota el número en la línea `Issue:` de `tasks.md`.
      3. La rama, con `git switch -c feat/$ARGUMENTS` (la spec viaja con el cambio de rama), y el commit de la spec: `git add specs/$ARGUMENTS` (y `DESIGN.md` si cambió) y `git commit -m "docs($ARGUMENTS): add the spec"`.
    - Si hay cambios sin commitear fuera de `specs/$ARGUMENTS/` y `DESIGN.md`, detente y pregunta al usuario.
 3. Que `pnpm lint`, `pnpm typecheck` y `pnpm test` pasen antes de tocar nada.
@@ -71,7 +71,7 @@ Feature: `specs/$ARGUMENTS/`.
    - Si devuelve `rechazado` (por ejemplo, cree que un test está mal), detente y avisa al usuario.
 3. **Evaluador.** Lanza el subagente `evaluador` con: `tarea Tn de specs/$ARGUMENTS/tasks.md`.
 4. **Resultado.**
-   - `aprobado`: marca la tarea `[x]` en `tasks.md` y commitea todo con `git add -A` y `git commit -m "feat($ARGUMENTS): Tn <descripción> [CA-n]"` (o `fix`/`test`/`chore` según la tarea; sin `Co-Authored-By`). Sigue con la próxima tarea.
+   - `aprobado`: marca la tarea `[x]` en `tasks.md` y commitea todo con `git add -A` y `git commit -m "feat($ARGUMENTS): Tn <descripción> [CA-n]"` (o `fix`/`test`/`chore` según la tarea; sin `Co-Authored-By`). Después marca en el issue los criterios que ya se cumplen: los que cubre esta tarea y ninguna tarea sin marcar. Baja el cuerpo con `gh issue view <N> --json body --jq .body` a un archivo, cambia esas casillas a `- [x]` y súbelo con `gh issue edit <N> --body-file <archivo>`. Sigue con la próxima tarea.
    - `rechazado`: vuelve al paso 2 con el motivo. Primer rechazo: reintento con el mismo modelo. Segundo rechazo: escala a Carbon. Si Carbon también es rechazado, detente y pregunta al usuario. Nunca más intentos que esos: los bucles son lo que más cuota gasta.
 
 ## Al terminar la feature

@@ -23,7 +23,8 @@ Todo trabajo empieza con un issue y termina en un PR que lo cierra: así el hist
 - **Milestone:** los Features y Bugs van al de la próxima versión (hoy `1.0.0 (MVP)`), que muestra cuánto falta para ella.
 - **Sub-issues:** solo cuando una idea se parte en varias features (el planificador lo propone si `requirements.md` pasa de una página): la idea es el issue padre y cada feature, un sub-issue. No uno por tarea: eso ya lo lleva `tasks.md`.
 - **Seguimiento:** los límites conocidos de un PR y los bugs que aparecen después de aprobar se vuelven issues propios, para que no se pierdan.
-- **Features:** el issue lo abre el orquestador al arrancar `/flujo-sdd`, con el objetivo de `requirements.md`, y anota su número en `tasks.md`.
+- **Features:** el issue lo abre el orquestador al arrancar `/flujo-sdd` y anota su número en `tasks.md`. El cuerpo tiene dos partes fijas: la ruta de la spec y los criterios de aceptación como checklist (`- [ ] CA-n: ...`), uno por criterio, sin relleno. El párrafo de arriba se escribe para cada feature: por qué va ahora, qué se decidió al planificarla y qué deja para después. No copia el objetivo de `requirements.md`: si no, todos los issues dicen lo mismo con otras palabras.
+- **Avance:** cada vez que se aprueba una tarea, el orquestador marca en el issue los criterios que ya se cumplen. Un criterio que cubren varias tareas se marca con la última. Así la lista de issues muestra cuánto falta ("4 of 9"), y un issue cerrado nunca queda con casillas vacías.
 - **Bugs que reporta otra persona:** llegan por el formulario `.github/ISSUE_TEMPLATE/bug.yml`, que ya pone el tipo Bug.
 - **Cierre:** el cuerpo del PR lleva `Closes #N`. Al mergear, GitHub cierra el issue y los deja enlazados.
 
