@@ -4,7 +4,14 @@ import { useId } from "react";
 
 import { safeUrl, splitSection } from "@/lib/ask/citations";
 import type { AskSource } from "@/lib/ask/events";
+import { isSourceMarked, type MarkTarget } from "@/lib/ask/marking";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
+import { cn } from "@/lib/utils";
+
+import { useCitations } from "./citations-context";
+
+const MARKER_TEXT =
+  "transition-colors duration-[var(--duration-fast)] group-data-[marked=true]:text-foreground motion-reduce:transition-none";
 
 type SourceListProps = {
   sources: AskSource[];
@@ -40,13 +47,30 @@ export function SourceList({ sources, texts }: SourceListProps) {
 }
 
 function SourceItem({ source }: { source: AskSource }) {
+  const { target, flashed, point, unpoint, focus, blur, registerSource } =
+    useCitations();
+  const { id } = source;
   const { title, trail } = splitSection(source.section, source.path);
   const href = safeUrl(source.url);
+  const item: MarkTarget = { kind: "source", id };
+  const marked = isSourceMarked(target, flashed, id);
 
   return (
-    <li data-testid={`source-${source.id}`} className="flex items-start gap-2">
-      <span className="mt-2.5 flex h-[1.4em] min-w-[1.4em] shrink-0 items-center justify-center rounded-[4px] bg-muted px-1 text-[0.75em] font-semibold text-primary tabular-nums">
-        {source.id}
+    <li
+      data-testid={`source-${id}`}
+      data-marked={marked ? "true" : undefined}
+      ref={(el) => registerSource(id, el)}
+      onPointerEnter={() => point(item)}
+      onPointerLeave={() => unpoint(item)}
+      className="group flex scroll-mt-6 scroll-mb-[calc(var(--composer-space,8rem)+1rem)] items-start gap-2 rounded-[4px] p-1 transition-colors duration-[var(--duration-fast)] data-[marked=true]:bg-highlight motion-reduce:transition-none"
+    >
+      <span
+        className={cn(
+          "mt-2.5 flex h-[1.4em] min-w-[1.4em] shrink-0 items-center justify-center rounded-[4px] bg-muted px-1 text-[0.75em] font-semibold text-primary tabular-nums group-data-[marked=true]:bg-transparent",
+          MARKER_TEXT,
+        )}
+      >
+        {id}
       </span>
       <div className="min-w-0 wrap-anywhere">
         {href ? (
@@ -54,7 +78,14 @@ function SourceItem({ source }: { source: AskSource }) {
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="block w-fit min-w-9 rounded-[2px] py-1.5 text-primary underline underline-offset-[0.2em] hover:decoration-2"
+            onFocus={(event) => {
+              if (event.currentTarget.matches(":focus-visible")) focus(item);
+            }}
+            onBlur={() => blur(item)}
+            className={cn(
+              "block w-fit min-w-9 rounded-[2px] py-1.5 text-primary underline underline-offset-[0.2em] hover:decoration-2",
+              MARKER_TEXT,
+            )}
           >
             {title}
           </a>
@@ -64,7 +95,7 @@ function SourceItem({ source }: { source: AskSource }) {
         {trail && (
           <p
             data-testid="source-trail"
-            className="text-sm leading-[1.4] text-muted-foreground"
+            className={cn("text-sm leading-[1.4] text-muted-foreground", MARKER_TEXT)}
           >
             {trail}
           </p>

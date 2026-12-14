@@ -1,6 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { answerBody, fulfillSse, mockAsk, sampleSources, citedDeltas } from "./support/ask";
+import { answerBody, citedDeltas, fulfillSse, longDeltas, mockAsk, sampleSources } from "./support/ask";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -82,4 +82,125 @@ test("CA-4: en /en el nombre accesible de la cita está en inglés", async ({ pa
   await page.setViewportSize({ width: 1360, height: 768 });
   const answer = await ask(page, answerBody(sampleSources, citedDeltas), "en");
   await expect(answer.getByRole("button", { name: "Source 1: Optional parameters" })).toHaveCount(2);
+});
+
+async function askAndWait(page: Page, body: string, last: string) {
+  await mockAsk(page, (route) => fulfillSse(route, body));
+  await page.goto("/es");
+  await page.getByRole("textbox", { name: "Tu pregunta" }).fill("¿Qué es Depends?");
+  await page.getByRole("button", { name: "Preguntar" }).click();
+  const answer = page.getByTestId("answer");
+  await expect(answer).toHaveAttribute("aria-busy", "false");
+  await expect(answer).toContainText(last);
+  return answer;
+}
+
+test("CA-5: el marcado une cada cita con su fuente", async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 768 });
+  const answer = await askAndWait(page, answerBody(sampleSources, citedDeltas), "items = [1]");
+  const cites = answer.getByTestId("citation");
+  await expect(cites).toHaveCount(5);
+  const src = (id: number) => page.getByTestId(`source-${id}`);
+  const on = (loc: Locator) => expect(loc).toHaveAttribute("data-marked", "true");
+  const off = (loc: Locator) => expect(loc).not.toHaveAttribute("data-marked");
+
+  // Una cita sola.
+  await cites.nth(0).hover();
+  await on(cites.nth(0));
+  await on(src(1));
+  await off(cites.nth(3));
+  await off(src(2));
+  await page.mouse.move(0, 0);
+  await off(cites.nth(0));
+  await off(src(1));
+
+  // Desde la lista.
+  await src(2).hover();
+  await on(cites.nth(1));
+  await on(cites.nth(4));
+  await off(cites.nth(0));
+  await src(1).hover();
+  await on(cites.nth(0));
+  await on(cites.nth(3));
+  await page.mouse.move(0, 0);
+
+  // Teclado.
+  await page.getByRole("heading", { level: 2, name: "¿Qué es Depends?" }).click();
+  await page.keyboard.press("Tab");
+  await expect(cites.nth(0)).toBeFocused();
+  await on(cites.nth(0));
+  await on(src(1));
+  await off(cites.nth(3));
+  await page.keyboard.press("Tab");
+  await expect(cites.nth(1)).toBeFocused();
+  await on(cites.nth(1));
+  await off(cites.nth(0));
+
+  // El puntero manda sobre el foco.
+  await cites.nth(2).hover();
+  await on(cites.nth(2));
+  await on(src(3));
+  await off(cites.nth(1));
+  await off(src(2));
+  await page.mouse.move(0, 0);
+  await on(cites.nth(1));
+  await on(src(2));
+});
+
+test("CA-5: el foco en el link de una fuente marca la fuente y todas sus citas", async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 768 });
+  const answer = await askAndWait(page, answerBody(sampleSources, citedDeltas), "items = [1]");
+  const sources = page.getByTestId("sources");
+  await sources.getByRole("heading", { level: 3, name: "Fuentes" }).click();
+  await page.keyboard.press("Tab");
+  await expect(page.getByTestId("source-1").getByRole("link")).toBeFocused();
+  await expect(page.getByTestId("source-1")).toHaveAttribute("data-marked", "true");
+  await expect(answer.getByTestId("citation").nth(0)).toHaveAttribute("data-marked", "true");
+  await expect(answer.getByTestId("citation").nth(3)).toHaveAttribute("data-marked", "true");
+  await expect(answer.getByTestId("citation").nth(1)).not.toHaveAttribute("data-marked");
+});
+
+test("CA-6: el clic en una cita baja hasta su fuente, la marca 2 s y cierra el aviso", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const answer = await askAndWait(page, answerBody(sampleSources, longDeltas), "Final");
+  await expect(page.getByText(/^Respuesta completa en \d+ s$/)).toBeVisible();
+  const url = page.url();
+
+  const box = page.getByRole("textbox", { name: "Tu pregunta" });
+  await box.fill("1\n2\n3\n4\n5\n6\n7\n8");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await answer.getByTestId("citation").first().click();
+
+  await expect(page.getByText(/^Respuesta completa en \d+ s$/)).toBeHidden();
+  const source = page.getByTestId("source-1");
+  await expect(source).toBeInViewport();
+  await expect(source).toHaveAttribute("data-marked", "true");
+  const sBox = (await source.boundingBox())!;
+  const bBox = (await box.boundingBox())!;
+  expect(sBox.y + sBox.height).toBeLessThanOrEqual(bBox.y);
+
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await expect(source).toHaveAttribute("data-marked", "true");
+  await expect(source).not.toHaveAttribute("data-marked", { timeout: 3000 });
+  expect(page.url()).toBe(url);
+  expect(page.context().pages()).toHaveLength(1);
+});
+
+test("CA-6: el clic cae en la cita que se toca, también entre citas seguidas", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const answer = await askAndWait(page, answerBody(sampleSources, citedDeltas), "items = [1]");
+  const cites = answer.getByTestId("citation");
+
+  const b1 = (await cites.nth(1).boundingBox())!;
+  await page.mouse.click(b1.x + b1.width / 2, b1.y + b1.height / 2);
+  await expect(page.getByTestId("source-2")).toHaveAttribute("data-marked", "true");
+  await expect(page.getByTestId("source-3")).not.toHaveAttribute("data-marked");
+
+  const b2 = (await cites.nth(2).boundingBox())!;
+  await page.mouse.click(b2.x + b2.width / 2, b2.y + b2.height / 2);
+  await expect(page.getByTestId("source-3")).toHaveAttribute("data-marked", "true");
+  await expect(page.getByTestId("source-2")).not.toHaveAttribute("data-marked");
 });

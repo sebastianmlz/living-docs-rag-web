@@ -35,7 +35,7 @@ Issue: #27
   - complejidad: alta
   - implementador: astra
 
-- [ ] T4: Marcado y salto a la fuente.
+- [x] T4: Marcado y salto a la fuente.
   - Agrega `marking.ts`.
   - `CitationsProvider` suma lo de T4 del contrato: puntero y foco por separado (manda el puntero), `flashed`, `jumpTo` y `registerSource`.
   - `Citation` marca solo su aparición, y `SourceList` marca la fuente y todas sus citas. Las dos responden al puntero y al foco visible, ponen `data-marked` y llevan los estilos del marcador.

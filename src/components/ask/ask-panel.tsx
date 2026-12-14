@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import {
   type CSSProperties,
   type ReactNode,
+  useCallback,
   useEffect,
   useId,
   useRef,
@@ -80,18 +81,19 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
     instant: state.phase === "failed",
   });
 
+  const dismissLastToast = useCallback(() => {
+    const id = lastToastIdRef.current;
+    if (id === null) return;
+    lastToastIdRef.current = null;
+    void loadToast().then(({ toast }) => toast.dismiss(id));
+  }, []);
+
   // Precarga el estado y los avisos tras hidratar para que aparezcan sin demora.
   useEffect(() => {
     void loadAskStatus();
     void loadToast();
-    return () => {
-      if (lastToastIdRef.current !== null) {
-        const prevId = lastToastIdRef.current;
-        lastToastIdRef.current = null;
-        void loadToast().then(({ toast }) => toast.dismiss(prevId));
-      }
-    };
-  }, []);
+    return dismissLastToast;
+  }, [dismissLastToast]);
 
   // La lista de fuentes y el aviso reservan la altura de la caja y el espacio hasta el pie.
   useEffect(() => {
@@ -168,16 +170,12 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   useEffect(() => {
     currentIdRef.current = state.id;
     if (state.id === 0) return;
-    if (lastToastIdRef.current !== null) {
-      const prevId = lastToastIdRef.current;
-      lastToastIdRef.current = null;
-      void loadToast().then(({ toast }) => toast.dismiss(prevId));
-    }
+    dismissLastToast();
     const reduced =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
-  }, [state.id]);
+  }, [state.id, dismissLastToast]);
 
   return (
     <div
@@ -223,7 +221,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
             enter={ASK_BLOCK_ENTER}
             default="none"
           >
-            <CitationsProvider sources={sources} texts={texts}>
+            <CitationsProvider sources={sources} texts={texts} onJump={dismissLastToast}>
               <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-5">
                 <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
                   {state.question}
