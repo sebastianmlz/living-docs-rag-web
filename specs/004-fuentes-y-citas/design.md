@@ -243,7 +243,7 @@ type CitationsValue = {
 
 ```tsx
 <aside data-testid="sources" aria-labelledby={headingId} className="sources-in …">
-  <div className="xl:sticky xl:top-6 xl:flex xl:max-h-[calc(100svh-var(--composer-space,6rem)-9rem)] xl:flex-col">
+  <div className="xl:sticky xl:top-6 xl:flex xl:max-h-[min(calc(100svh-3rem),max(20rem,calc(100svh-13rem)))] xl:flex-col">
     <h3 id={headingId}>{texts.sourcesTitle}</h3>
     <ol data-testid="sources-list" className="xl:min-h-0 xl:overflow-y-auto …">
       <li
@@ -275,7 +275,7 @@ type CitationsValue = {
 - `marked` es `isSourceMarked(target, flashed, id)`.
 - **El foco del link** llama a `focus` y `blur` con `{ kind: "source", id }`, con la misma regla de foco visible (T4).
 - **Alto máximo en pantalla ancha (hallazgo 3 de la 2.ª auditoría):**
-  - el contenedor fijo no pasa de `100svh − --composer-space − 9rem`. Los 9rem cubren el `top-6` (1.5rem), el `pb-8` del bloque (2rem), el pie (~4.5rem) y 1rem de aire;
+  - el contenedor fijo mide como mucho `100svh − 13rem`, pero nunca menos de 20rem ni más que `100svh − 3rem`. No descuenta `--composer-space`: desde 1280px la caja y las fuentes van en columnas distintas, y descontarla dejaba la sección casi sin altura en pantallas bajas (hallazgo 1 de la auditoría de la rama, arreglado en T7);
   - si la lista no entra, el `ol` se desplaza por dentro y el título queda fijo arriba;
   - así, al llegar al final de la página, el contenedor fijo cabe entre el borde de arriba de la pantalla y el final de la fila, y el título y la primera fuente siguen a la vista;
   - debajo de 1280px no hay alto máximo: la lista va en el flujo.
@@ -302,7 +302,7 @@ type CitationsValue = {
   ```
 
 - **`cited` (T6):** `useCitedIds(state.text, ids, state.phase === "complete")`. En T2 no se pasa.
-- **Altura de la caja (T2):** el efecto que ya mide la caja para el aviso (`updateOffset`) también guarda en un estado `Math.round(rect.height + gapBelow)`. El `div` raíz lo expone como `style={{ "--composer-space": `${px}px` }}`. La usan el alto máximo de la lista (T2) y el margen al bajar hasta una fuente (T4).
+- **Altura de la caja (T2):** el efecto que ya mide la caja para el aviso (`updateOffset`) también guarda en un estado `Math.round(rect.height + gapBelow)`. El `div` raíz lo expone como `style={{ "--composer-space": `${px}px` }}`. La usa el margen al bajar hasta una fuente (T4). El alto máximo de la lista ya no la usa (T7).
 - **Cerrar el aviso al saltar (T4):** `AskPanel` le pasa a `CitationsProvider` un `onJump` que, si `lastToastIdRef.current` no es `null`, hace `loadToast().then(({ toast }) => toast.dismiss(id))` y lo vuelve a `null`. Es lo mismo que ya hace al enviar otra pregunta.
 - **Las fuentes se muestran en cualquier fase** apenas existen: mientras dice "Generando respuesta…", escribiendo, completa o con falla.
 

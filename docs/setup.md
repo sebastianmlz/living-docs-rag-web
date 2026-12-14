@@ -44,7 +44,7 @@ En la carpeta del repo:
 
 - Abre `agy` una vez y acepta el diálogo de confianza de la carpeta.
 - `agy agents` muestra `implementador`.
-- `agy --agent implementador -p "Lista solo los nombres de tus servidores MCP"` responde `context7` y `chrome-devtools`, sin `engram`: son los que declara el agente (`.agents/agents/implementador.md`). La primera vez tarda mientras `npx` los descarga.
+- `agy --agent implementador -p "Lista solo los nombres de tus servidores MCP"` responde solo `context7`, sin `engram` ni `chrome-devtools`: es el único que declara el agente (`.agents/agents/implementador.md`). La primera vez tarda mientras `npx` lo descarga.
 - `/skills`, dentro de `agy`, muestra `frontend-design`, `systematic-debugging` y `modern-web-guidance`.
 
 ## 6. Orca

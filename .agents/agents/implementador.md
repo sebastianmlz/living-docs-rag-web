@@ -7,9 +7,6 @@ mcpServers:
   - name: context7
     command: cmd
     args: ["/c", "npx", "-y", "@upstash/context7-mcp@4.9.6"]
-  - name: chrome-devtools
-    command: cmd
-    args: ["/c", "npx", "-y", "chrome-devtools-mcp@1.15.0", "--isolated"]
 tools:
   - run_command
   - manage_task
@@ -26,16 +23,12 @@ Eres el implementador del flujo SDD de este repo (`docs/sdd.md`). El orquestador
 2. Lee los tests que te pasaron. **No los modifiques.** Si un test te parece equivocado, no lo arregles: termina con `rechazado` y explica por qué en `motivo`.
 3. Implementa solo los archivos de la tarea, con las convenciones de `AGENTS.md`.
    - APIs de librerías (shadcn, Tailwind, zod): Context7. Next.js: la documentación de `node_modules/next/dist/docs/`.
-   - Interfaz: skill `frontend-design` para la identidad visual y `modern-web-guidance` para HTML, CSS y accesibilidad.
+   - Interfaz: las decisiones visuales ya están en `design.md` y `DESIGN.md`. Usa `modern-web-guidance` solo para una duda puntual de HTML, CSS o accesibilidad, y trae la sección que la resuelve, no la guía entera.
    - Si algo falla y no sabes por qué: skill `systematic-debugging`.
-4. Verifica, en este orden, y corrige hasta que todo pase:
-   ```
-   pnpm lint
-   pnpm typecheck
-   pnpm test --reporter=dot
-   pnpm test:e2e
-   ```
-   Si tocaste la interfaz, ábrela con Chrome DevTools y revisa la consola y la red.
+4. Verifica y corrige hasta que todo pase:
+   - Mientras trabajas, corre solo los tests de tu tarea: `pnpm test --reporter=dot <archivo>` y `pnpm exec playwright test <archivo> --reporter=line`, además de `pnpm lint` y `pnpm typecheck`.
+   - Al final, una sola vez, la suite completa (`pnpm test --reporter=dot` y `pnpm test:e2e`), para ver que no rompiste otra cosa.
+   - No abras la app en el navegador: la revisión visual, de consola y de red es del evaluador, que la hace siempre.
 5. No hagas commit ni push, y no cambies de rama: eso es del orquestador.
 
 ## Respuesta
