@@ -6,6 +6,8 @@ import type { Dictionary } from "@/lib/i18n/get-dictionary";
 import { codeText, languageOf } from "@/lib/markdown/code";
 import { cn } from "@/lib/utils";
 
+import { Citation } from "./citation";
+
 export type MarkdownCopyTexts = Pick<Dictionary["ask"], "copyCode" | "copied">;
 
 type HeadingProps = Pick<ComponentPropsWithoutRef<"h4">, "children" | "className">;
@@ -44,6 +46,13 @@ const BASE_COMPONENTS: Components = {
   p: ({ children, className }) => (
     <p className={cn("my-3.5 leading-[1.6]", className)}>{children}</p>
   ),
+  sup: ({ node, children }) => {
+    const { dataCitation, dataCitationKey } = node?.properties ?? {};
+    if (typeof dataCitation !== "string") return <sup>{children}</sup>;
+    return (
+      <Citation id={Number(dataCitation)} occurrence={Number(dataCitationKey)} />
+    );
+  },
   strong: ({ children, className }) => (
     <strong className={cn("font-semibold text-foreground", className)}>
       {children}

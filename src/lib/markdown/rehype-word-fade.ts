@@ -1,4 +1,4 @@
-type HastNode = {
+export type HastNode = {
   type: string;
   tagName?: string;
   value?: string;
@@ -32,6 +32,10 @@ function splitTextNode(value: string): HastNode[] {
   );
 }
 
+function isCitation(node?: HastNode): boolean {
+  return node?.properties?.dataCitation !== undefined;
+}
+
 function walk(node: HastNode): void {
   if (node.type === "element" && node.tagName && SKIP_TAGS.has(node.tagName)) {
     return;
@@ -41,8 +45,25 @@ function walk(node: HastNode): void {
   }
 
   const nextChildren: HastNode[] = [];
-  for (const child of node.children) {
-    if (child.type === "text" && typeof child.value === "string") {
+  for (let i = 0; i < node.children.length; i++) {
+    const child = node.children[i];
+    if (isCitation(child)) {
+      // Las citas contiguas saltan de línea juntas, salvo si exceden la columna.
+      const start = i;
+      while (isCitation(node.children[i + 1])) i++;
+      if (start === i) {
+        nextChildren.push(child);
+      } else {
+        nextChildren.push({
+          type: "element",
+          tagName: "span",
+          properties: {
+            className: ["inline-flex", "max-w-full", "flex-wrap", "align-middle"],
+          },
+          children: node.children.slice(start, i + 1),
+        });
+      }
+    } else if (child.type === "text" && typeof child.value === "string") {
       nextChildren.push(...splitTextNode(child.value));
     } else {
       walk(child);

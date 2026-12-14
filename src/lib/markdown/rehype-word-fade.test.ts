@@ -67,4 +67,15 @@ describe("rehypeWordFade", () => {
     const inline = tree.children![1].children![0];
     expect(inline.children).toEqual([text("Depends ok")]);
   });
+
+  test("CA-4: no entra en sup con dataCitation", () => {
+    const sup: Node = {
+      type: "element",
+      tagName: "sup",
+      properties: { dataCitation: "1", dataCitationKey: "0" },
+      children: [text("1")],
+    };
+    const tree = run([el("p", [sup])]);
+    expect(tree.children![0].children![0].children).toEqual([text("1")]);
+  });
 });

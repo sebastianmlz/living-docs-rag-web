@@ -17,6 +17,7 @@ import type { Dictionary } from "@/lib/i18n/get-dictionary";
 import { cn } from "@/lib/utils";
 
 import { Answer } from "./answer";
+import { CitationsProvider } from "./citations-context";
 import { Composer } from "./composer";
 import { ErrorCard } from "./error-card";
 import { SourceList } from "./source-list";
@@ -74,6 +75,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
 
   const isIdle = state.phase === "idle";
   const busy = isBusy(state);
+  const sources = state.sources ?? [];
   const { shown, caughtUp } = useReveal(state.text, {
     instant: state.phase === "failed",
   });
@@ -221,33 +223,40 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
             enter={ASK_BLOCK_ENTER}
             default="none"
           >
-            <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-5">
-              <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
-                {state.question}
-              </h2>
-              {(state.phase === "searching" ||
-                state.phase === "generating") && (
-                <AskStatus
-                  phase={state.phase}
-                  startedAt={state.startedAt}
-                  texts={texts}
-                />
-              )}
-              <div className="flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_0px]">
-                <div className="flex min-w-0 flex-col">
-                  <Answer text={shown} busy={busy} texts={texts} />
-                  {state.phase === "failed" && (
-                    <ErrorCard
+            <CitationsProvider sources={sources} texts={texts}>
+              <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-5">
+                <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
+                  {state.question}
+                </h2>
+                {(state.phase === "searching" ||
+                  state.phase === "generating") && (
+                  <AskStatus
+                    phase={state.phase}
+                    startedAt={state.startedAt}
+                    texts={texts}
+                  />
+                )}
+                <div className="flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_0px]">
+                  <div className="flex min-w-0 flex-col">
+                    <Answer
+                      text={shown}
+                      busy={busy}
                       texts={texts}
-                      className={shown ? "mt-5" : undefined}
+                      sources={sources}
                     />
+                    {state.phase === "failed" && (
+                      <ErrorCard
+                        texts={texts}
+                        className={shown ? "mt-5" : undefined}
+                      />
+                    )}
+                  </div>
+                  {sources.length > 0 && (
+                    <SourceList sources={sources} texts={texts} />
                   )}
                 </div>
-                {state.sources && state.sources.length > 0 && (
-                  <SourceList sources={state.sources} texts={texts} />
-                )}
               </div>
-            </div>
+            </CitationsProvider>
           </ViewTransition>
         )}
       </div>

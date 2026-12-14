@@ -24,7 +24,7 @@ Issue: #27
   - complejidad: media
   - implementador: astra
 
-- [ ] T3: Citas en el texto.
+- [x] T3: Citas en el texto.
   - Agrega el plugin `rehypeCitations`, con el número de aparición de cada cita, y hace que `rehypeWordFade` no entre en `sup[data-citation]`.
   - Agrega el componente `sup` de `markdownComponents` y `Citation`: un `<button>` de 36×36px como mínimo, con la pastilla arriba y centrada (la línea con cita crece hasta 36px), y con su `aria-label`, `data-testid`, `data-source-id` y `data-occurrence`. Todavía sin marcado, clic ni tooltip.
   - Agrega `CitationsProvider` con `sourceById` y `citationLabel`.
