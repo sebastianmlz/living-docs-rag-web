@@ -13,7 +13,7 @@ Issue: #27
   - complejidad: media
   - implementador: astra
 
-- [ ] T2: Sección "Fuentes".
+- [x] T2: Sección "Fuentes".
   - Agrega `SourceList` sin marcado ni atenuado: número, título como link seguro, ruta y el fundido `.sources-in`.
   - La envoltura de la respuesta en `AskPanel` pasa a ser la grilla de `design.md`. La lista va debajo de la respuesta, y desde 1280px en la columna de 0px del margen derecho, fija al bajar, con alto máximo y desplazamiento propio del `ol`.
   - `AskPanel` expone `--composer-space` con la altura medida de la caja.

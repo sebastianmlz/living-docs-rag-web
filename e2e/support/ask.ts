@@ -77,3 +77,72 @@ export async function mockAsk(
   });
   return { requests };
 }
+
+export const DONE = {
+  retrieval_ms: 40,
+  llm_called: true,
+  model: "m",
+  first_token_ms: 300,
+  total_ms: 900,
+  input_tokens: 10,
+  output_tokens: 5,
+};
+
+export const sampleSources = [
+  {
+    id: 1,
+    section: "Query Parameters > Optional parameters",
+    url: "https://fastapi.tiangolo.com/tutorial/query-params/#optional-parameters",
+    path: "tutorial/query-params.md",
+  },
+  {
+    id: 2,
+    section: "Tutorial - User Guide > Dependencies > First Steps",
+    url: "https://fastapi.tiangolo.com/tutorial/dependencies/#first-steps",
+    path: "tutorial/dependencies/index.md",
+  },
+  {
+    id: 3,
+    section: "Features",
+    url: "https://fastapi.tiangolo.com/features/",
+    path: "features.md",
+  },
+  {
+    id: 4,
+    section: "Deployment > Docker",
+    url: "https://fastapi.tiangolo.com/deployment/docker/",
+    path: "deployment/docker.md",
+  },
+];
+
+// 5 fuentes con rutas y títulos largos: una lista alta para una respuesta corta.
+export const longSources = Array.from({ length: 5 }, (_, i) => ({
+  id: i + 1,
+  section: `Tutorial - User Guide > Path Operation Configuration > Response description and deprecation of path operations in the generated OpenAPI schema, part ${i + 1}`,
+  url: `https://fastapi.tiangolo.com/tutorial/path-operation-configuration/#part-${i + 1}`,
+  path: "tutorial/path-operation-configuration.md",
+}));
+
+// Apariciones: 0 → fuente 1, 1 → 2, 2 → 3, 3 → 1, 4 → 2. Nunca cita la 4.
+// Tiene una cita partida entre dos deltas y casos que quedan como texto.
+export const citedDeltas = [
+  "Usa `None` como valor por defecto [",
+  "1]. Las dependencias se declaran con `Depends` [2][3], y se combinan [1, 2].\n\n",
+  "Sin fuente: [7], [1-3] y `[2]`.\n\n```python\nitems = [1]\n```",
+];
+
+// Una respuesta larga: una cita al principio y otra al final.
+export const longDeltas = [
+  "Primero [1].\n\n",
+  ...Array.from({ length: 60 }, () => "Párrafo de relleno para alargar la respuesta.\n\n"),
+  "Final [2].",
+];
+
+// sources + deltas + done (sin done si withDone es false).
+export function answerBody(sources: unknown[], deltas: string[], withDone = true): string {
+  return sse([
+    ["sources", sources],
+    ...deltas.map((text): SseEvent => ["delta", { text }]),
+    ...(withDone ? [["done", DONE] as SseEvent] : []),
+  ]);
+}

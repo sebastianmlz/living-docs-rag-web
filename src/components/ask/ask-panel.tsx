@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import {
+  type CSSProperties,
   type ReactNode,
   useEffect,
   useId,
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { Answer } from "./answer";
 import { Composer } from "./composer";
 import { ErrorCard } from "./error-card";
+import { SourceList } from "./source-list";
 import { useAsk } from "./use-ask";
 import { useReveal } from "./use-reveal";
 
@@ -33,7 +35,7 @@ const Toaster = dynamic(() => loadToast().then((mod) => mod.Toaster), {
 
 const TOAST_GAP = 12;
 const TOAST_DURATION_MS = 3000;
-const INITIAL_TOAST_OFFSET = 80;
+const INITIAL_COMPOSER_SPACE = 68;
 
 const ASK_BRAND_SHARE = {
   "ask-submit": "ask-morph",
@@ -67,7 +69,8 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   const focusedIdRef = useRef(0);
   const toastedIdRef = useRef(0);
   const lastToastIdRef = useRef<string | number | null>(null);
-  const [toastOffset, setToastOffset] = useState(INITIAL_TOAST_OFFSET);
+  const [composerSpace, setComposerSpace] = useState(INITIAL_COMPOSER_SPACE);
+  const toastOffset = composerSpace + TOAST_GAP;
 
   const isIdle = state.phase === "idle";
   const busy = isBusy(state);
@@ -88,7 +91,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
     };
   }, []);
 
-  // Mantiene el aviso 12px por encima de la caja cuando crece o cambia el espacio al pie.
+  // La lista de fuentes y el aviso reservan la altura de la caja y el espacio hasta el pie.
   useEffect(() => {
     const composerEl = composerWrapRef.current;
     const panelEl = panelRef.current;
@@ -98,8 +101,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
       const rect = composerEl.getBoundingClientRect();
       if (rect.height === 0) return;
       const gapBelow = Math.max(0, window.innerHeight - rect.bottom);
-      const next = Math.round(rect.height + gapBelow) + TOAST_GAP;
-      setToastOffset((prev) => (prev === next ? prev : next));
+      setComposerSpace(Math.round(rect.height + gapBelow));
     };
 
     updateOffset();
@@ -178,6 +180,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   return (
     <div
       ref={panelRef}
+      style={{ "--composer-space": `${composerSpace}px` } as CSSProperties}
       className={cn(
         "flex flex-1 flex-col",
         isIdle ? "pt-[clamp(3.5rem,18svh,10.5rem)]" : "pt-4 sm:pt-6",
@@ -230,13 +233,18 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                   texts={texts}
                 />
               )}
-              <div className="flex flex-col">
-                <Answer text={shown} busy={busy} texts={texts} />
-                {state.phase === "failed" && (
-                  <ErrorCard
-                    texts={texts}
-                    className={shown ? "mt-5" : undefined}
-                  />
+              <div className="flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_0px]">
+                <div className="flex min-w-0 flex-col">
+                  <Answer text={shown} busy={busy} texts={texts} />
+                  {state.phase === "failed" && (
+                    <ErrorCard
+                      texts={texts}
+                      className={shown ? "mt-5" : undefined}
+                    />
+                  )}
+                </div>
+                {state.sources && state.sources.length > 0 && (
+                  <SourceList sources={state.sources} texts={texts} />
                 )}
               </div>
             </div>

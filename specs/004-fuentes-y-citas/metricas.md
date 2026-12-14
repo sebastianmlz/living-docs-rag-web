@@ -6,8 +6,8 @@
 
 | Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
 | --- | --- | --- | --- | --- |
-| T1 | Astra xhigh | | | |
-| T2 | Astra xhigh | | | |
+| T1 | Astra xhigh | 0 | No | |
+| T2 | Astra xhigh | 0 | No | el evaluador rechazó una vez por un test del tester que fallaba a veces (toast cargado después del teardown de jsdom); lo arregló el tester, no cuenta como rechazo del implementador |
 | T3 | Astra xhigh | | | complejidad alta |
 | T4 | Astra xhigh | | | |
 | T5 | Neon xhigh | | | |
