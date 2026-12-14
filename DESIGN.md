@@ -103,6 +103,39 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 - **Error:** un bloque sobre la superficie, con borde izquierdo de 3px en `--destructive`, ícono de alerta, título, explicación y qué hacer. Va en el lugar de la respuesta, debajo del texto parcial si lo hay.
 - **Aviso final:** abajo al centro, por encima de la caja, sobre `--popover`, con borde de regla y check teal. Se va solo a los 3 s.
 
+### Fuentes y citas (desde la 004)
+
+```
+          Para declararlo, usa un valor por defecto ¹ y …          Fuentes
+          …con Depends ² ³.                                        ¹ Optional parameters
+                                                                     Query Parameters
+                                                                   ² First Steps
+                                                                     Tutorial - User Guide › Dependencies
+```
+
+- **Las fuentes son notas al margen**, no tarjetas:
+  - desde 1280px, una columna de 16rem a 2rem a la derecha de la respuesta, alineada con su primera línea, que sigue a la vista al bajar;
+  - debajo de 1280px, después de la respuesta, separada por una regla arriba;
+  - título "Fuentes" en 1rem/600;
+  - cada entrada es una fila: el número en pastilla, el título de la sección como link teal subrayado, y debajo la ruta de títulos en grafito a 0.875rem, con los tramos separados por `›`;
+  - sin bordes por entrada, sin favicons y sin íconos de link externo.
+- **La cita** es una pastilla en superíndice:
+  - 0.75em, peso 600, cifras tabulares;
+  - fondo de superficie, número teal y radio de 4px;
+  - va arriba y centrada en un botón invisible de 36×36px, para que cada cita se pueda tocar sola: también en `[1][2]`, y con dos citas en líneas seguidas. Por eso queda un poco más de aire alrededor de la cita que un espacio, y una línea con cita queda un poco más alta que las demás.
+
+  La misma pastilla numera las fuentes: es lo que las une a la vista.
+- **El marcador** (`--highlight`, con texto en tinta) une una cita con su fuente:
+  - al señalar una cita con el puntero o el foco, pinta esa cita y su fuente, no las otras citas de la misma fuente;
+  - al señalar una fuente de la lista, pinta la fuente y todas sus citas;
+  - un clic en una cita deja su fuente pintada un momento.
+
+  No se usa para nada más.
+- **Una fuente no citada**, con la respuesta completa:
+  - la pastilla queda sin relleno, con borde de regla y el número en grafito;
+  - el título va en grafito, todavía subrayado, porque sigue siendo un link.
+- **El tooltip de la cita:** superficie `--popover`, borde de regla, radio de 6px y sin sombra. Muestra el título en 0.875rem/600 y la ruta en grafito.
+
 ## Principios
 
 1. **El texto primero.** Las respuestas son documentos cortos: columna angosta, interlineado generoso, código bien distinguible.
@@ -126,6 +159,7 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 - **Mientras espera:** el estado (`AiStatus` de RareUI) muestra un ícono por fase y un shimmer en tinta y grafito, con los segundos desde el envío.
 - **Mientras escribe:** cada palabra aparece con un fundido de `--duration-base`, a un ritmo que se acelera si se acumula texto. Al final del texto parpadea un cursor teal de 2px.
 - **Al terminar:** el aviso de "respuesta completa" entra con un check animado.
+- **Fuentes (desde la 004):** la lista entra con un fundido de `--duration-base`. El marcador aparece y se va en `--duration-fast`. El clic en una cita baja suave hasta su fuente.
 
 ## Marcas ajenas y piezas externas
 
