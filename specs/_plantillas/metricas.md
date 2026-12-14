@@ -1,16 +1,23 @@
 # Métricas: <Feature>
 
-<!-- Se completa al cerrar la feature. El orquestador anota rechazos y escalamientos; el resto, el usuario. -->
+<!-- Se completa al cerrar la feature. El orquestador anota implementador, rechazos, escalamientos y auditorías; el resto, el usuario. -->
 
 ## Por tarea
 
-| Tarea | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
+| Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
+| --- | --- | --- | --- | --- |
+| T1 | Neon xhigh | 0 | no | |
+
+## Auditor (GPT-6.3 Astra)
+
+| Auditoría | Hallazgos | Tomados | Notas |
 | --- | --- | --- | --- |
-| T1 | 0 | no | |
+| Spec | | | |
+| Rama | | | |
 
 ## Feature
 
-- Consumo de cuota por agente (`/usage` en Claude Code, `agy usage` en Antigravity):
+- Consumo de cuota por agente (`/usage` en Claude Code, `agy usage` en Antigravity, `/usage` en Codex):
 - Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra):
 - Bugs encontrados después de aprobar:
 - Tiempo total, comparado con hacerlo solo con Opus:
