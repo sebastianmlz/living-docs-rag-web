@@ -73,9 +73,9 @@ for (const t of languages) {
 
     hold.resolve();
 
-    await expect(page.getByTestId("answer")).toContainText(
-      "FastAPI usa Pydantic [1].",
-    );
+    const answer = page.getByTestId("answer");
+    await expect(answer).toContainText("FastAPI usa Pydantic 1.");
+    await expect(answer.getByTestId("citation")).toHaveCount(1);
     await expect(status).toHaveCount(0);
   });
 
@@ -100,7 +100,8 @@ for (const t of languages) {
 
     hold.resolve();
 
-    await expect(answer).toContainText("FastAPI usa Pydantic [1].");
+    await expect(answer).toContainText("FastAPI usa Pydantic 1.");
+    await expect(answer.getByTestId("citation")).toHaveCount(1);
     await expect(answer).toHaveAttribute("aria-busy", "false");
     await expect(box).toBeEnabled();
     await expect(box).toBeFocused();

@@ -2,8 +2,11 @@
 
 import dynamic from "next/dynamic";
 import { useMemo } from "react";
+import type { Options } from "react-markdown";
 
+import type { AskSource } from "@/lib/ask/events";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
+import { rehypeCitations } from "@/lib/markdown/rehype-citations";
 import { rehypeWordFade } from "@/lib/markdown/rehype-word-fade";
 
 type AnswerTexts = Pick<Dictionary["ask"], "copyCode" | "copied">;
@@ -11,6 +14,7 @@ type AnswerTexts = Pick<Dictionary["ask"], "copyCode" | "copied">;
 type MarkdownAnswerProps = {
   text: string;
   texts: AnswerTexts;
+  sources: AskSource[];
 };
 
 // Carga diferida: evita incluir `react-markdown`, `remark-gfm` y `prism-react-renderer` en la hidratación inicial de la portada.
@@ -26,9 +30,13 @@ const MarkdownAnswer = dynamic(
       import("./markdown-components"),
     ]);
     const remarkPlugins = [remarkGfm];
-    const rehypePlugins = [rehypeWordFade];
 
-    return function MarkdownAnswer({ text, texts }: MarkdownAnswerProps) {
+    return function MarkdownAnswer({ text, texts, sources }: MarkdownAnswerProps) {
+      const sourceIds = sources.map((source) => source.id).join(",");
+      const rehypePlugins = useMemo<Options["rehypePlugins"]>(() => {
+        const ids = sourceIds ? sourceIds.split(",").map(Number) : [];
+        return [[rehypeCitations, { ids: new Set(ids) }], rehypeWordFade];
+      }, [sourceIds]);
       const components = useMemo(
         () =>
           createMarkdownComponents({
@@ -52,20 +60,18 @@ const MarkdownAnswer = dynamic(
   { loading: () => null },
 );
 
-type AnswerProps = {
-  text: string;
+type AnswerProps = MarkdownAnswerProps & {
   busy: boolean;
-  texts: AnswerTexts;
 };
 
-export function Answer({ text, busy, texts }: AnswerProps) {
+export function Answer({ text, busy, texts, sources }: AnswerProps) {
   return (
     <section
       data-testid="answer"
       aria-busy={busy}
       className="answer min-w-0 break-words text-base leading-[1.6] text-foreground [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
     >
-      <MarkdownAnswer text={text} texts={texts} />
+      <MarkdownAnswer text={text} texts={texts} sources={sources} />
     </section>
   );
 }

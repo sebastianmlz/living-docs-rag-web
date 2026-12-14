@@ -1,4 +1,4 @@
-type HastNode = {
+export type HastNode = {
   type: string;
   tagName?: string;
   value?: string;
@@ -32,8 +32,15 @@ function splitTextNode(value: string): HastNode[] {
   );
 }
 
+function isCitation(node?: HastNode): boolean {
+  return node?.properties?.dataCitation !== undefined;
+}
+
 function walk(node: HastNode): void {
-  if (node.type === "element" && node.tagName && SKIP_TAGS.has(node.tagName)) {
+  if (
+    (node.type === "element" && node.tagName && SKIP_TAGS.has(node.tagName)) ||
+    isCitation(node)
+  ) {
     return;
   }
   if (!Array.isArray(node.children)) {

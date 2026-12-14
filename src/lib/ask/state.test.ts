@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
-import { askReducer, completedSeconds, isBusy } from "./state";
+import type { AskSource } from "./events";
+import { askReducer, completedSeconds, initialAskState, isBusy } from "./state";
 
 type State = Parameters<typeof askReducer>[0];
 
@@ -9,10 +10,26 @@ const initial: State = {
   id: 0,
   question: "",
   text: "",
+  sources: null,
   doneReceived: false,
   startedAt: 0,
   finishedAt: null,
 };
+
+const sources: AskSource[] = [
+  {
+    id: 1,
+    section: "Query Parameters > Optional parameters",
+    url: "https://fastapi.tiangolo.com/tutorial/query-params/#optional-parameters",
+    path: "tutorial/query-params.md",
+  },
+  {
+    id: 2,
+    section: "Features",
+    url: "https://fastapi.tiangolo.com/features/",
+    path: "features.md",
+  },
+];
 
 const searching = askReducer(initial, {
   type: "submit",
@@ -27,6 +44,7 @@ describe("askReducer", () => {
       id: 1,
       question: "¿Qué es Depends?",
       text: "",
+      sources: null,
       doneReceived: false,
       startedAt: 1000,
       finishedAt: null,
@@ -34,12 +52,51 @@ describe("askReducer", () => {
   });
 
   test("CA-5: sources lleva de searching a generating", () => {
-    const s = askReducer(searching, { type: "sources" });
+    const s = askReducer(searching, { type: "sources", sources });
     expect(s.phase).toBe("generating");
   });
 
+  test("CA-1: sources en searching guarda la lista y pasa a generating", () => {
+    const s = askReducer(searching, { type: "sources", sources });
+    expect(s.phase).toBe("generating");
+    expect(s.sources).toEqual(sources);
+  });
+
+  test("CA-1: sources fuera de searching no guarda nada", () => {
+    const w = askReducer(searching, { type: "delta", text: "x" });
+    expect(askReducer(w, { type: "sources", sources }).sources).toBeNull();
+  });
+
+  test("CA-1: el estado inicial tiene sources en null", () => {
+    expect(initialAskState.sources).toBeNull();
+  });
+
+  test("CA-8: fail conserva las fuentes", () => {
+    const g = askReducer(searching, { type: "sources", sources });
+    const w = askReducer(g, { type: "delta", text: "parcial" });
+    const f = askReducer(w, { type: "fail", now: 3000 });
+    expect(f.phase).toBe("failed");
+    expect(f.sources).toEqual(sources);
+  });
+
+  test("CA-8: delta, done y revealed no tocan las fuentes", () => {
+    const g = askReducer(searching, { type: "sources", sources });
+    const w = askReducer(g, { type: "delta", text: "x" });
+    const d = askReducer(w, { type: "done" });
+    const c = askReducer(d, { type: "revealed", now: 5000 });
+    expect(w.sources).toEqual(sources);
+    expect(d.sources).toEqual(sources);
+    expect(c.sources).toEqual(sources);
+  });
+
+  test("CA-8: submit borra las fuentes anteriores", () => {
+    const g = askReducer(searching, { type: "sources", sources });
+    const s = askReducer(g, { type: "submit", question: "otra", now: 2000 });
+    expect(s.sources).toBeNull();
+  });
+
   test("CA-5: el primer delta lleva a writing y agrega el texto", () => {
-    const g = askReducer(searching, { type: "sources" });
+    const g = askReducer(searching, { type: "sources", sources });
     const w = askReducer(g, { type: "delta", text: "Hola " });
     expect(w.phase).toBe("writing");
     expect(w.text).toBe("Hola ");
@@ -55,8 +112,8 @@ describe("askReducer", () => {
 
   test("CA-5: sources fuera de searching no cambia nada", () => {
     const w = askReducer(searching, { type: "delta", text: "x" });
-    expect(askReducer(w, { type: "sources" })).toBe(w);
-    expect(askReducer(initial, { type: "sources" })).toBe(initial);
+    expect(askReducer(w, { type: "sources", sources })).toBe(w);
+    expect(askReducer(initial, { type: "sources", sources })).toBe(initial);
   });
 
   test("CA-8: done solo marca doneReceived y no cambia la fase", () => {
@@ -117,6 +174,7 @@ describe("askReducer", () => {
       id: 2,
       question: "otra",
       text: "",
+      sources: null,
       doneReceived: false,
       startedAt: 7000,
       finishedAt: null,
@@ -124,7 +182,7 @@ describe("askReducer", () => {
   });
 
   test("CA-8: isBusy es true solo en searching, generating y writing", () => {
-    const g = askReducer(searching, { type: "sources" });
+    const g = askReducer(searching, { type: "sources", sources });
     const w = askReducer(g, { type: "delta", text: "x" });
     const c = askReducer(askReducer(w, { type: "done" }), {
       type: "revealed",
