@@ -1,3 +1,5 @@
+import type { AskSource } from "./events";
+
 export type AskPhase =
   | "idle"
   | "searching"
@@ -11,6 +13,7 @@ export type AskState = {
   id: number;
   question: string;
   text: string;
+  sources: AskSource[] | null;
   doneReceived: boolean;
   startedAt: number;
   finishedAt: number | null;
@@ -18,7 +21,7 @@ export type AskState = {
 
 export type AskAction =
   | { type: "submit"; question: string; now: number }
-  | { type: "sources" }
+  | { type: "sources"; sources: AskSource[] }
   | { type: "delta"; text: string }
   | { type: "done" }
   | { type: "revealed"; now: number }
@@ -29,6 +32,7 @@ export const initialAskState: AskState = {
   id: 0,
   question: "",
   text: "",
+  sources: null,
   doneReceived: false,
   startedAt: 0,
   finishedAt: null,
@@ -55,13 +59,14 @@ export function askReducer(state: AskState, action: AskAction): AskState {
         id: state.id + 1,
         question: action.question,
         text: "",
+        sources: null,
         doneReceived: false,
         startedAt: action.now,
         finishedAt: null,
       };
     case "sources":
       if (state.phase !== "searching") return state;
-      return { ...state, phase: "generating" };
+      return { ...state, phase: "generating", sources: action.sources };
     case "delta":
       if (!isBusy(state)) return state;
       return {

@@ -34,7 +34,7 @@ export function useAsk() {
       try {
         for await (const event of streamAsk(question)) {
           if (event.type === "sources") {
-            dispatch({ type: "sources" });
+            dispatch({ type: "sources", sources: event.data });
           } else if (event.type === "delta") {
             dispatch({ type: "delta", text: event.data.text });
           } else if (event.type === "done") {

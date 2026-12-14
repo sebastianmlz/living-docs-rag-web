@@ -4,7 +4,7 @@
 
 Issue: #27
 
-- [ ] T1: Lógica de citas y fuentes en el estado.
+- [x] T1: Lógica de citas y fuentes en el estado.
   - Agrega `citations.ts` (`splitSection`, `safeUrl`, `CITATION_GROUP` y `splitCitations`), según el contrato de `design.md`.
   - `AskState` suma `sources`, y la acción `sources` lleva la lista. `useAsk` la despacha.
   - Solo lógica y tests unitarios: todavía no hay interfaz. El tester actualiza las llamadas existentes de `state.test.ts` a la acción nueva.
