@@ -16,7 +16,7 @@ Seis roles: Claude planifica, testea y evalúa; Gemini implementa; GPT audita. A
 
 | Rol | Modelo | Recibe | Entrega |
 | --- | --- | --- | --- |
-| Orquestador | Orca | Mi pedido | Coordina el flujo; no escribe código |
+| Orquestador | Claude en Orca: una sesión que arranca y cierra la feature, y un worker (Sonnet) por tarea | Mi pedido | Coordina el flujo; no escribe código |
 | Planificador | Claude Opus 5.5 | Mi idea + memorias relevantes de Engram | `requirements.md`, `design.md`, `tasks.md` |
 | Auditor | GPT-6.3 Astra (Codex), esfuerzo high, solo lectura | Ruta a la spec, o la rama terminada | Hallazgos ordenados por gravedad; no bloquea |
 | Tester | Claude Sonnet 5.5 | Ruta a los criterios de aceptación | Tests que fallan hasta que la tarea esté hecha |
@@ -118,6 +118,21 @@ El orquestador es una sesión normal de Claude Code: carga todos los MCPs, pero 
 
 Sin MCP de GitHub ni de Docker: las CLIs `gh` y `docker` gastan menos contexto.
 
+## Quién decide qué
+
+Yo decido qué se construye y qué entra a `main`; los agentes hacen todo lo que queda en medio, sin pedirme permiso paso a paso, porque nada de eso toca `main`.
+
+| Paso | Quién |
+| --- | --- |
+| La idea, y aprobar la spec y el diseño | Yo |
+| Qué hallazgos de las auditorías se toman (spec y rama) | Yo |
+| El issue de la feature, la rama, el commit de cada tarea aprobada y las casillas del issue | El orquestador |
+| Detenerse por un test en disputa, una spec que no alcanza o un tercer rechazo | El orquestador se detiene; decido yo |
+| El push y el PR | El orquestador: abrir un PR es pedir revisión, no aprobar |
+| Revisar el PR y mergear | Yo, o el orquestador si se lo pido |
+| Los issues de seguimiento | El orquestador propone; elijo yo |
+| Cambios al proceso | Se proponen con datos; decido yo |
+
 ## El flujo
 
 Yo apruebo la spec antes de que se escriba código, y los tests se escriben antes que la implementación.
@@ -139,14 +154,17 @@ flowchart TD
     eval -- aprobado --> commit[Commit de la tarea]
     commit -- quedan tareas --> test
     commit -- no quedan --> aud2[Auditor: revisa la rama]
-    aud2 --> pr([Rama lista: push y PR])
+    aud2 --> ok4{¿Tomo algún hallazgo?}
+    ok4 -- sí --> test
+    ok4 -- no --> pr[Push y PR]
+    pr --> merge([Reviso el PR y mergeo])
     eval -- 1.er rechazo --> impl
     eval -- 2.º rechazo --> carbon[Implementador: Gemini Carbon]
     carbon --> eval
     eval -- 3.er rechazo --> stop([Orca se detiene y me pregunta])
 ```
 
-El planificador repite hasta que apruebo la spec; después cada tarea de `tasks.md` recorre tester → implementador → evaluador. Un rechazo vuelve al implementador; el segundo escala a Carbon.
+El planificador repite hasta que apruebo la spec; después cada tarea de `tasks.md` recorre tester → implementador → evaluador, en su propio worker de Orca. Un rechazo vuelve al implementador; el segundo escala a Carbon. Si tomo hallazgos de la auditoría de la rama, se vuelven una tarea más.
 
 Mi segunda aprobación es el diseño: reviso `design.md` y `tasks.md` antes de que empiece el tester. Revisar una página toma 5 minutos; corregir código hecho sobre una spec mal escrita toma la tarde.
 
@@ -237,13 +255,14 @@ motivo: máximo 3 líneas
 archivos: lista de rutas tocadas
 ```
 
-4. **Una tarea, una sesión.** Al cerrar cada tarea: commit, resumen en Engram (lo escribe el evaluador), y la siguiente arranca limpia.
+4. **Una tarea, una sesión.** Al cerrar cada tarea: commit, resumen en Engram (lo escribe el evaluador), y la siguiente arranca limpia. Vale también para el orquestador: cada tarea la coordina un worker de Orca nuevo, y la sesión principal solo recibe su contrato. En la 004, con una sola sesión para toda la feature, el orquestador hizo 180 llamadas que reenviaban un historial de hasta 150k tokens: fue lo que más gastó de Claude.
 5. **Menos ruido de herramientas.** Tests en modo silencioso mostrando solo fallos (`vitest run --reporter=dot`, `playwright test --reporter=line`), grep antes que leer archivos completos, nunca `node_modules`, lockfiles ni logs grandes.
 6. **Herramientas mínimas por agente.** El campo `tools:` del frontmatter filtra; un agente que no usa Engram ni el navegador no los recibe (ver las tablas de skills y MCPs en Estructura).
 7. **Archivos base cortos y estables.** Lo que no cambia se cachea y sale más barato (ver Caché).
 
 | Agente | Límite |
 | --- | --- |
+| Orquestador | Una sesión principal por feature (arranque y cierre) y un worker por tarea |
 | Planificador | Una sesión por feature |
 | Auditor | Una sesión por auditoría: dos por feature (spec y rama) |
 | Tester | Una sesión por tarea |
