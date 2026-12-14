@@ -33,7 +33,7 @@ Feature: `specs/$ARGUMENTS/`.
 
 1. **Tester.** Lanza el subagente `tester` con: `tarea Tn de specs/$ARGUMENTS/tasks.md`. Si devuelve `rechazado`, la spec no alcanza: detente y avisa al usuario.
 2. **Implementador.** El agente `implementador` de Antigravity (`.agents/agents/implementador.md`), como worker de Orca. Si la tarea dice `implementador: astra` y es su primer o segundo intento, usa en cambio Codex (ver "Implementador en Codex", abajo); el escalamiento a Carbon es igual para las dos.
-   - Modelo `gemini-4-neon-xhigh` (Neon con esfuerzo xhigh). Usa `gemini-4-carbon-high` (Carbon no tiene xhigh) si la tarea dice `complejidad: alta` o si es el segundo intento después de un rechazo (ver paso 4).
+   - Modelo `gemini-4-neon-high` (Neon con esfuerzo high: xhigh no agrega calidad en tareas chicas y alarga el trabajo). Usa `gemini-4-carbon-high` si la tarea dice `complejidad: alta` o si es el segundo intento después de un rechazo (ver paso 4).
    - Escribe el pedido en `.sdd/pedido.md` (está en `.gitignore`). Siempre con la misma forma, para que el caché sirva; solo cambian estas líneas:
      ```
      Tarea: Tn de specs/$ARGUMENTS/tasks.md
@@ -81,7 +81,7 @@ Feature: `specs/$ARGUMENTS/`.
 
 ## Implementador en Codex (a prueba)
 
-Para las tareas con `implementador: astra`: GPT-6.3 Astra en Codex, con el mismo rol que el de agy. Codex lee `AGENTS.md`, las skills de `.agents/skills/` y sus MCPs de `.codex/config.toml` (Context7 y Chrome DevTools; ahí también queda apagado Engram).
+Para las tareas con `implementador: astra`: GPT-6.3 Astra en Codex, con el mismo rol que el de agy. Codex lee `AGENTS.md`, las skills de `.agents/skills/` y sus MCPs de `.codex/config.toml` (Context7; ahí también queda apagado Engram).
 
 - El pedido, en `.sdd/pedido.md`, lleva una línea más al principio, porque Codex no tiene agentes propios como agy:
   ```
@@ -92,7 +92,7 @@ Para las tareas con `implementador: astra`: GPT-6.3 Astra en Codex, con el mismo
   ```
 - Abre la terminal tú, como con agy. Va sin sandbox ni permisos, igual que agy: dentro del sandbox de Windows los e2e tardan 20 veces más. Los `.env` quedan protegidos por la regla de `AGENTS.md`, como en agy.
   ```
-  orca terminal create --worktree current --title implementador-Tn --command "codex -m gpt-6.3-astra -c model_reasoning_effort=xhigh --dangerously-bypass-approvals-and-sandbox" --json
+  orca terminal create --worktree current --title implementador-Tn --command "codex -m gpt-6.3-astra -c model_reasoning_effort=high --dangerously-bypass-approvals-and-sandbox" --json
   orca terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
   ```
   Si `wait` devuelve un bloqueo (un aviso o el diálogo de confianza de Codex), no lo contestes: pídele al usuario que lo resuelva en esa pestaña y vuelve a esperar.

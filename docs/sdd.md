@@ -20,7 +20,7 @@ Seis roles: Claude planifica, testea y evalúa; Gemini implementa; GPT audita. A
 | Planificador | Claude Opus 5.5 | Mi idea + memorias relevantes de Engram | `requirements.md`, `design.md`, `tasks.md` |
 | Auditor | GPT-6.3 Astra (Codex), esfuerzo high, solo lectura | Ruta a la spec, o la rama terminada | Hallazgos ordenados por gravedad; no bloquea |
 | Tester | Claude Sonnet 5.5 | Ruta a los criterios de aceptación | Tests que fallan hasta que la tarea esté hecha |
-| Implementador | Gemini 4 Neon, esfuerzo xhigh (Carbon high si falla dos veces). A prueba: GPT-6.3 Astra xhigh en las tareas con `implementador: astra` | Ruta a una tarea + ruta a sus tests | Código que pasa los tests |
+| Implementador | Gemini 4 Neon, esfuerzo high (Carbon high si falla dos veces). A prueba: GPT-6.3 Astra high en las tareas con `implementador: astra` | Ruta a una tarea + ruta a sus tests | Código que pasa los tests |
 | Evaluador | Claude Opus 5.5 | Diff + ruta a la spec | Aprobado o rechazado + motivo |
 
 Por qué cada modelo:
@@ -28,6 +28,7 @@ Por qué cada modelo:
 - **Opus en planificación y evaluación:** son los dos puntos donde un error cuesta más. Uno lo introduce en todo lo que sigue; el otro es la última barrera.
 - **Sonnet en tests:** escribir tests desde criterios claros es mecánico, y Sonnet es fuerte en código. Además es de otro provider que el implementador, así no comparten puntos ciegos.
 - **Neon con escalamiento a Carbon:** la implementación es el rol que más tokens consume. Carbon se usa solo en tareas marcadas `complejidad: alta` o tras dos rechazos.
+- **Esfuerzo high, no xhigh, y sin repetir al evaluador (desde la 004):** lo que gasta no es el razonamiento sino la cantidad de llamadas, porque cada una reenvía todo el contexto. En la 004, las tareas más caras hicieron 65 a 73 llamadas, y cerca de un tercio fue revisar la app en Chrome y esperar la suite e2e, dos cosas que el evaluador vuelve a hacer. Por eso el implementador corre solo los tests de su tarea mientras trabaja y la suite completa una vez al final, y no abre el navegador: la revisión visual es solo del evaluador. Las tareas ya llegan chicas y con su contexto, así que xhigh no agrega calidad. Los números están en `specs/004-fuentes-y-citas/metricas.md`.
 - **Astra como auditor:** en las features 002 y 003 el evaluador no rechazó ninguna tarea, y lo que se escapó vino de huecos de la spec. Un modelo de otro provider mira la spec antes de que yo la apruebe y la rama antes del PR, donde Claude no ve sus propios puntos ciegos. Su informe no bloquea: yo decido qué tomar.
 - **Astra como implementador, a prueba:** solo en las tareas que marco con `implementador: astra`, para compararlo con Neon con las métricas de `metricas.md`. Si un reintento falla, escala a Carbon igual que Neon.
 
@@ -70,7 +71,7 @@ proyecto/
 
 El implementador es un agente de Antigravity, como los de Claude Code: un rol con su identidad, sus herramientas y sus MCPs. Orca lanza `agy` con un modelo pero sin poder elegir el agente, así que el orquestador abre él mismo la terminal con `agy --agent implementador --model <modelo>` y le pasa la tarea con `worker-start --terminal` (ver `flujo-sdd`). Corre sin pedir permisos (`--dangerously-skip-permissions`, como Claude Code en modo bypass) y con `--settings .sdd\agy-settings.json`, que marca el worktree como de confianza solo para esa sesión (así no aparece el diálogo de confianza en cada worktree nuevo) y le bloquea los `.env` a sus herramientas de archivos. Ese bloqueo no alcanza a su terminal: en Windows agy no tiene sandbox que lo aplique ahí, así que para la terminal queda la regla de `AGENTS.md`. Sus MCPs van en su propio frontmatter (`mcpServers`): así quedan versionados sin depender de la configuración global de cada compu.
 
-Codex no tiene agentes que se puedan lanzar como sesión propia: sus roles de `.codex/agents/` son solo para los subagentes que abre una sesión de Codex. Por eso el rol va en un archivo y el pedido empieza por "lee tu rol en ...". Codex lee solo `AGENTS.md`, las skills de `.agents/skills/` y `.codex/config.toml` (este último, si el proyecto es de confianza en su configuración de usuario). Ese archivo le carga Context7 y Chrome DevTools, y le apaga Engram, que viene de la configuración de usuario.
+Codex no tiene agentes que se puedan lanzar como sesión propia: sus roles de `.codex/agents/` son solo para los subagentes que abre una sesión de Codex. Por eso el rol va en un archivo y el pedido empieza por "lee tu rol en ...". Codex lee solo `AGENTS.md`, las skills de `.agents/skills/` y `.codex/config.toml` (este último, si el proyecto es de confianza en su configuración de usuario). Ese archivo le carga Context7 y le apaga Engram, que viene de la configuración de usuario.
 
 - **Auditor:** `codex exec` con sandbox de solo lectura (`-s read-only`), lanzado por el orquestador. Deja el informe en `.sdd/`.
 - **Implementador a prueba:** usa el mismo rol que agy (`.agents/agents/implementador.md`, sin el frontmatter). Corre sin sandbox, como agy: en el sandbox de Windows los e2e tardaron 9,8 minutos contra 28 segundos fuera de él. El sandbox tampoco puede bloquear los `.env`, porque Vite y Next los leen al arrancar, y un bloqueo deja un permiso `DENY` persistente en el archivo. Para los dos queda la regla de `AGENTS.md`.
@@ -92,9 +93,9 @@ Son dos capas distintas. La **carpeta** separa por herramienta. La **lista de ca
 | `flujo-sdd` (el flujo por tarea; solo a mano, `/flujo-sdd`) | `.claude/skills/` | ✓ | | | | |
 | `orchestration` y `orca-cli` (comandos de Orca) | config de usuario (Orca) | ✓ | | | | |
 | `grilling` (interroga antes de cerrar la spec; `grill-me` la llama) | `.claude/skills/` | | ✓ | | | |
-| `frontend-design` (dirección visual: el planificador la define en `DESIGN.md`, el implementador la aplica) | las dos | | ✓ | | ✓ | |
+| `frontend-design` (dirección visual: el planificador la define en `DESIGN.md`; el implementador la aplica desde `design.md` y no la vuelve a leer) | las dos | | ✓ | | | |
 | `systematic-debugging` | `.agents/skills/` | | | | ✓ | |
-| `modern-web-guidance` (accesibilidad, rendimiento) | las dos | | | | ✓ | ✓ |
+| `modern-web-guidance` (accesibilidad, rendimiento; el implementador, solo para una duda puntual) | las dos | | | | ✓ | ✓ |
 | `web-design-guidelines` (Vercel) | `.claude/skills/` | | | | | ✓ |
 
 El tester no lleva skills: escribe tests desde la spec y `AGENTS.md`.
@@ -105,12 +106,12 @@ El tester no lleva skills: escribe tests desde la spec y `AGENTS.md`.
 
 ### MCPs: dónde se instalan y quién usa cada uno
 
-Mismas dos capas. **Dónde:** `.mcp.json` del repo para Claude Code, el frontmatter del implementador (`mcpServers`) para Gemini, `.codex/config.toml` para Codex (los mismos que Gemini, y Engram apagado), y Engram en la configuración de usuario. **Quién:** en los dos lados, el campo `tools:` de cada agente es una lista permitida; lo que no está ahí, no lo puede usar. En agy, además, `inheritMcp: false` hace que el implementador no herede ningún MCP, tampoco los globales (ahí queda Engram si lo usas en otros proyectos): solo tiene los dos que declara. Su `tools:` tiene que ser explícito: sin esa lista, agy no le da la terminal a un agente propio.
+Mismas dos capas. **Dónde:** `.mcp.json` del repo para Claude Code, el frontmatter del implementador (`mcpServers`) para Gemini, `.codex/config.toml` para Codex (los mismos que Gemini, y Engram apagado), y Engram en la configuración de usuario. **Quién:** en los dos lados, el campo `tools:` de cada agente es una lista permitida; lo que no está ahí, no lo puede usar. En agy, además, `inheritMcp: false` hace que el implementador no herede ningún MCP, tampoco los globales (ahí queda Engram si lo usas en otros proyectos): solo tiene el que declara (Context7). Su `tools:` tiene que ser explícito: sin esa lista, agy no le da la terminal a un agente propio.
 
 | MCP | Planificador | Tester | Implementador (Gemini) | Evaluador |
 | --- | :-: | :-: | :-: | :-: |
 | Context7 (docs al día de shadcn, Tailwind, zod…; Next.js trae las suyas en `node_modules`) | ✓ | | ✓ | |
-| Chrome DevTools (abrir la app, consola, red) | | | ✓ | ✓ |
+| Chrome DevTools (abrir la app, consola, red; desde la 004, solo el evaluador) | | | | ✓ |
 | Engram | ✓ (lee) | | ✗ (no lo usa) | ✓ (escribe) |
 
 El orquestador es una sesión normal de Claude Code: carga todos los MCPs, pero solo usa la CLI de Orca y git.

@@ -6,7 +6,7 @@
 
 | Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
 | --- | --- | --- | --- | --- |
-| T1 | Neon xhigh | 0 | no | |
+| T1 | Neon high | 0 | no | |
 
 ## Auditor (GPT-6.3 Astra)
 

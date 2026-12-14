@@ -13,7 +13,3 @@ enabled = false
 [mcp_servers.context7]
 command = "cmd"
 args = ["/c", "npx", "-y", "@upstash/context7-mcp@4.9.6"]
-
-[mcp_servers.chrome-devtools]
-command = "cmd"
-args = ["/c", "npx", "-y", "chrome-devtools-mcp@1.15.0", "--isolated"]
