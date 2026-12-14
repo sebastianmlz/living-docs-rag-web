@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import {
   answerBody,
+  citedDeltas,
   deferred,
   fulfillSse,
   happyBody,
@@ -232,3 +233,53 @@ test("CA-8: si la respuesta falla las fuentes siguen y al enviar otra pregunta d
   await expect(sources.getByRole("link", { name: "OAuth2" })).toBeVisible();
 });
 
+
+for (const t of languages) {
+  const uncited = t.lang === "es" ? "no citada" : "not cited";
+
+  test(`CA-7: en /${t.lang} las fuentes no citadas se marcan al completarse`, async ({
+    page,
+  }) => {
+    await mockAsk(page, (route) =>
+      fulfillSse(route, answerBody(sampleSources, citedDeltas)),
+    );
+    await ask(page, t.lang);
+
+    await expect(page.getByTestId("answer")).toHaveAttribute("aria-busy", "false");
+    for (const id of [1, 2, 3]) {
+      const source = page.getByTestId(`source-${id}`);
+      await expect(source).toHaveAttribute("data-cited", "true");
+      await expect(source.getByRole("link")).toHaveAccessibleDescription("");
+    }
+    const fourth = page.getByTestId("source-4");
+    await expect(fourth).toHaveAttribute("data-cited", "false");
+    await expect(fourth.getByRole("link")).toHaveAccessibleDescription(uncited);
+  });
+}
+
+test("CA-7: una cita dentro de un link no cuenta como cita", async ({ page }) => {
+  await mockAsk(page, (route) =>
+    fulfillSse(
+      route,
+      answerBody(sampleSources.slice(0, 2), [
+        "Ver [la guía [2]](https://fastapi.tiangolo.com/) y [1].",
+      ]),
+    ),
+  );
+  await ask(page);
+
+  await expect(page.getByTestId("answer")).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByTestId("answer").getByTestId("citation")).toHaveCount(1);
+  await expect(page.getByTestId("source-1")).toHaveAttribute("data-cited", "true");
+  await expect(page.getByTestId("source-2")).toHaveAttribute("data-cited", "false");
+});
+
+test("CA-7: si la respuesta falla ninguna fuente se atenúa", async ({ page }) => {
+  await mockAsk(page, (route) =>
+    fulfillSse(route, answerBody(sampleSources, citedDeltas, false)),
+  );
+  await ask(page);
+
+  await expect(page.getByTestId("ask-error")).toBeVisible();
+  await expect(page.getByTestId("sources").locator("[data-cited]")).toHaveCount(0);
+});

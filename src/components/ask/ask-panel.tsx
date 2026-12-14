@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   ViewTransition,
@@ -24,6 +25,7 @@ import { Composer } from "./composer";
 import { ErrorCard } from "./error-card";
 import { SourceList } from "./source-list";
 import { useAsk } from "./use-ask";
+import { useCitedIds } from "./use-cited-ids";
 import { useReveal } from "./use-reveal";
 
 // Carga diferida: evita incluir `motion` ni `sonner` en la hidratación inicial de la portada.
@@ -78,6 +80,11 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   const isIdle = state.phase === "idle";
   const busy = isBusy(state);
   const sources = state.sources ?? [];
+  const ids = useMemo(
+    () => state.sources?.map((source) => source.id) ?? [],
+    [state.sources],
+  );
+  const cited = useCitedIds(state.text, ids, state.phase === "complete");
   const { shown, caughtUp } = useReveal(state.text, {
     instant: state.phase === "failed",
   });
@@ -252,7 +259,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                       )}
                     </div>
                     {sources.length > 0 && (
-                      <SourceList sources={sources} texts={texts} />
+                      <SourceList sources={sources} texts={texts} cited={cited} />
                     )}
                   </div>
                 </div>

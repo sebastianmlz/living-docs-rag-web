@@ -11,7 +11,7 @@
 | T3 | Astra xhigh | 0 | No | complejidad alta. Fuera del contrato, `rehype-word-fade.ts` agrupa las citas contiguas en un span inline-flex; se aceptó, pero no tiene test |
 | T4 | Astra xhigh | 0 | No | |
 | T5 | Neon xhigh | 0 | No | el evaluador guardó la memoria 167 en Engram, que repite en parte la 153, y quedó un conflicto pendiente porque no tiene `mem_judge` |
-| T6 | Astra xhigh | | | |
+| T6 | Astra xhigh | 0 | No | |
 
 ## Auditor (GPT-6.3 Astra)
 

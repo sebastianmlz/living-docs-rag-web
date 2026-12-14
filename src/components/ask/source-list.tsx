@@ -16,9 +16,10 @@ const MARKER_TEXT =
 type SourceListProps = {
   sources: AskSource[];
   texts: Pick<Dictionary["ask"], "sourcesTitle" | "uncited">;
+  cited: ReadonlySet<number> | null;
 };
 
-export function SourceList({ sources, texts }: SourceListProps) {
+export function SourceList({ sources, texts, cited }: SourceListProps) {
   const headingId = useId();
 
   // Al margen derecho (50vw − 34ch) le restamos 2rem de separación y 1.5rem de borde exterior.
@@ -38,7 +39,12 @@ export function SourceList({ sources, texts }: SourceListProps) {
           className="mt-2 space-y-3 leading-6 xl:min-h-0 xl:overflow-y-auto xl:py-1 xl:pr-1"
         >
           {sources.map((source) => (
-            <SourceItem key={source.id} source={source} />
+            <SourceItem
+              key={source.id}
+              source={source}
+              cited={cited?.has(source.id)}
+              uncitedLabel={texts.uncited}
+            />
           ))}
         </ol>
       </div>
@@ -46,7 +52,15 @@ export function SourceList({ sources, texts }: SourceListProps) {
   );
 }
 
-function SourceItem({ source }: { source: AskSource }) {
+type SourceItemProps = {
+  source: AskSource;
+  cited: boolean | undefined;
+  uncitedLabel: string;
+};
+
+function SourceItem({ source, cited, uncitedLabel }: SourceItemProps) {
+  const descId = useId();
+  const uncited = cited === false;
   const { target, flashed, point, unpoint, focus, blur, registerSource } =
     useCitations();
   const { id } = source;
@@ -59,6 +73,7 @@ function SourceItem({ source }: { source: AskSource }) {
     <li
       data-testid={`source-${id}`}
       data-marked={marked ? "true" : undefined}
+      data-cited={cited}
       ref={(el) => registerSource(id, el)}
       onPointerEnter={() => point(item)}
       onPointerLeave={() => unpoint(item)}
@@ -66,7 +81,10 @@ function SourceItem({ source }: { source: AskSource }) {
     >
       <span
         className={cn(
-          "mt-2.5 flex h-[1.4em] min-w-[1.4em] shrink-0 items-center justify-center rounded-[4px] bg-muted px-1 text-[0.75em] font-semibold text-primary tabular-nums group-data-[marked=true]:bg-transparent",
+          "mt-2.5 flex h-[1.4em] min-w-[1.4em] shrink-0 items-center justify-center rounded-[4px] text-[0.75em] font-semibold tabular-nums group-data-[marked=true]:bg-transparent",
+          uncited
+            ? "border border-border px-0.75 text-muted-foreground"
+            : "bg-muted px-1 text-primary",
           MARKER_TEXT,
         )}
       >
@@ -78,19 +96,26 @@ function SourceItem({ source }: { source: AskSource }) {
             href={href}
             target="_blank"
             rel="noopener noreferrer"
+            aria-describedby={uncited ? descId : undefined}
             onFocus={(event) => {
               if (event.currentTarget.matches(":focus-visible")) focus(item);
             }}
             onBlur={() => blur(item)}
             className={cn(
-              "block w-fit min-w-9 rounded-[2px] py-1.5 text-primary underline underline-offset-[0.2em] hover:decoration-2",
+              "block w-fit min-w-9 rounded-[2px] py-1.5 underline underline-offset-[0.2em] hover:decoration-2",
+              uncited ? "text-muted-foreground" : "text-primary",
               MARKER_TEXT,
             )}
           >
             {title}
           </a>
         ) : (
-          <span className="block py-1.5">{title}</span>
+          <span
+            aria-describedby={uncited ? descId : undefined}
+            className={cn("block py-1.5", uncited && "text-muted-foreground", MARKER_TEXT)}
+          >
+            {title}
+          </span>
         )}
         {trail && (
           <p
@@ -100,6 +125,7 @@ function SourceItem({ source }: { source: AskSource }) {
             {trail}
           </p>
         )}
+        {uncited && <span id={descId} hidden>{uncitedLabel}</span>}
       </div>
     </li>
   );

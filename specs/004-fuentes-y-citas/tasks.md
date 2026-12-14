@@ -54,7 +54,7 @@ Issue: #27
   - archivos: `src/components/ui/tooltip.tsx` (shadcn), `src/components/ask/citation.tsx`, `src/components/ask/ask-panel.tsx`, y `package.json` y `pnpm-lock.yaml` si el CLI los cambia; tests: `e2e/ask-citations.spec.ts` (suma CA-5 tooltip)
   - complejidad: baja
 
-- [ ] T6: Fuentes no citadas.
+- [x] T6: Fuentes no citadas.
   - `pnpm add unified remark-parse remark-rehype`.
   - Agrega `cited-ids.ts`, que cuenta las citas con el mismo árbol que el markdown, y `useCitedIds`, que lo carga con `import()` al completarse la respuesta.
   - `AskPanel` pasa `cited` a `SourceList`. Mientras la respuesta no esté completa, o el cálculo no haya terminado, pasa `null`.
