@@ -29,7 +29,8 @@ export function SourceList({ sources, texts, cited }: SourceListProps) {
       aria-labelledby={headingId}
       className="sources-in mt-8 border-t border-border pt-6 xl:col-start-2 xl:row-start-1 xl:mt-0 xl:ml-8 xl:w-64 xl:max-w-[calc(50vw-34ch-3.5rem)] xl:border-0 xl:pt-0"
     >
-      <div className="xl:sticky xl:top-6 xl:flex xl:max-h-[calc(100svh-var(--composer-space,6rem)-9rem)] xl:flex-col">
+      {/* Desde 1280px la caja y las fuentes van en columnas distintas: no se descuenta la caja; se reserva el pie y se mantiene al menos 20rem (hasta 100svh − 3rem). */}
+      <div className="xl:sticky xl:top-6 xl:flex xl:max-h-[min(calc(100svh-3rem),max(20rem,calc(100svh-13rem)))] xl:flex-col">
         <h3 id={headingId} className="text-base font-semibold leading-[1.6]">
           {texts.sourcesTitle}
         </h3>

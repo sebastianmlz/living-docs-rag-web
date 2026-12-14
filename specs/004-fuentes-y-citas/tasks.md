@@ -63,3 +63,16 @@ Issue: #27
   - archivos: `src/lib/markdown/cited-ids.ts` (nuevo), `src/components/ask/use-cited-ids.ts` (nuevo), `src/components/ask/source-list.tsx`, `src/components/ask/ask-panel.tsx`, `package.json`, `pnpm-lock.yaml`; tests: `src/lib/markdown/cited-ids.test.ts` (nuevo), `e2e/ask-sources.spec.ts` (suma CA-7)
   - complejidad: media
   - implementador: astra
+
+- [x] T7: Arreglos de la auditoría de la rama.
+  - Corrige los 6 hallazgos de `.sdd/auditoria-rama.md`, como dice la propuesta de cada uno (el usuario los tomó todos antes del merge):
+    1. Desde 1280px, con una ventana baja (1280×360) y la caja crecida a seis líneas, la sección "Fuentes" tiene una altura útil: al bajar por la respuesta, el título y la primera fuente se ven, y la lista se desplaza por dentro. Desde 1280px la caja y las fuentes van en columnas distintas, así que la altura de la lista no descuenta la de la caja, y el test no compara su posición con la de la caja.
+    2. Las citas que llegan en deltas distintos (`[1]` y después `[2]`) no desmontan la que ya estaba: la estructura de la cita no cambia desde su primera aparición, así que el foco se conserva y no queda una marca vieja.
+    3. Un clic en una cita antes de `done` deja la fuente a la vista y marcada los 2 s, aunque sigan llegando deltas, y el aviso de respuesta completa que aparece después no la tapa en móvil.
+    4. Con `prefers-reduced-motion`, el tooltip no se anima: las animaciones de abrir y cerrar van solo con `motion-safe:`.
+    5. El e2e de clics consecutivos retira el puntero después de cada clic y comprueba que la segunda marca reemplaza a la primera y reinicia los 2 s.
+    6. El test del estado inicial importa `initialAskState` de `state.ts` y comprueba su `sources: null`.
+  - cubre: CA-3, CA-5, CA-6 y la revisión visual de movimiento reducido
+  - archivos: `src/components/ask/source-list.tsx`, `src/lib/markdown/rehype-word-fade.ts`, `src/components/ask/citations-context.tsx`, `src/components/ask/ask-panel.tsx`, `src/components/ui/tooltip.tsx`; tests: `e2e/ask-sources.spec.ts`, `e2e/ask-citations.spec.ts`, `src/lib/markdown/rehype-word-fade.test.ts`, `src/lib/ask/state.test.ts`
+  - complejidad: media
+  - implementador: neon high (lo pidió el usuario)

@@ -146,3 +146,45 @@ export function answerBody(sources: unknown[], deltas: string[], withDone = true
     ...(withDone ? [["done", DONE] as SseEvent] : []),
   ]);
 }
+
+// Un stream que el test alimenta a mano. `route.fulfill` entrega el cuerpo entero de una vez, así que
+// para probar lo que pasa mientras llegan los deltas se reemplaza `fetch` de `POST ${API_URL}/ask`.
+export async function streamAskByHand(page: Page) {
+  await page.addInitScript((apiUrl) => {
+    type Hand = {
+      __askController?: ReadableStreamDefaultController<string>;
+      __askPush?: (chunk: string) => void;
+      __askClose?: () => void;
+    };
+    const w = window as unknown as Hand;
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
+      if (url !== `${apiUrl}/ask`) return realFetch(input, init);
+      const body = new ReadableStream<string>({
+        start(controller) {
+          w.__askController = controller;
+        },
+      }).pipeThrough(new TextEncoderStream());
+      return Promise.resolve(
+        new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } }),
+      );
+    };
+    w.__askPush = (chunk) => w.__askController?.enqueue(chunk);
+    w.__askClose = () => {
+      // Tras `done` el cliente cancela el lector y el stream ya no se puede cerrar.
+      try {
+        w.__askController?.close();
+      } catch {
+        // ya estaba cerrado
+      }
+    };
+  }, API_URL);
+
+  return {
+    push: (chunk: string) =>
+      page.evaluate((c) => (window as unknown as { __askPush: (c: string) => void }).__askPush(c), chunk),
+    close: () =>
+      page.evaluate(() => (window as unknown as { __askClose: () => void }).__askClose()),
+  };
+}

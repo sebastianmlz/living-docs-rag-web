@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import type { AskSource } from "./events";
-import { askReducer, completedSeconds, isBusy } from "./state";
+import { askReducer, completedSeconds, initialAskState, isBusy } from "./state";
 
 type State = Parameters<typeof askReducer>[0];
 
@@ -68,7 +68,7 @@ describe("askReducer", () => {
   });
 
   test("CA-1: el estado inicial tiene sources en null", () => {
-    expect(initial.sources).toBeNull();
+    expect(initialAskState.sources).toBeNull();
   });
 
   test("CA-8: fail conserva las fuentes", () => {

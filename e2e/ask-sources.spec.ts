@@ -165,6 +165,40 @@ test.describe("pantalla ancha", () => {
   });
 });
 
+test.describe("pantalla ancha y baja", () => {
+  test.use({ viewport: { width: 1280, height: 360 } });
+
+  test("CA-3: con la ventana baja y la caja crecida, el título y la primera fuente siguen alcanzables", async ({
+    page,
+  }) => {
+    await mockAsk(page, (route) =>
+      fulfillSse(route, answerBody(longSources, longDeltas)),
+    );
+    await ask(page);
+
+    await expect(page.getByTestId("answer")).toContainText("Final");
+    const textbox = page.getByRole("textbox", { name: "Tu pregunta" });
+    await textbox.fill("1\n2\n3\n4\n5\n6\n7\n8");
+    // Se baja por la respuesta, no hasta el fondo de la página.
+    await page.evaluate(() => window.scrollTo(0, 600));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+    const title = page.getByTestId("sources").getByRole("heading", { level: 3, name: "Fuentes" });
+    const first = page.getByTestId("source-1");
+    await expect(title).toBeInViewport({ ratio: 1 });
+    await expect(first).toBeInViewport({ ratio: 1 });
+
+    // La lista se desplaza por dentro y el título se queda a la vista.
+    const list = page.getByTestId("sources-list");
+    expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    await list.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await expect(page.getByTestId("source-5")).toBeInViewport();
+    await expect(title).toBeInViewport({ ratio: 1 });
+  });
+});
+
 test.describe("pantalla chica", () => {
   test.use({ viewport: { width: 1024, height: 768 } });
 

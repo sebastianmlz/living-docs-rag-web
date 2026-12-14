@@ -37,7 +37,10 @@ function isCitation(node?: HastNode): boolean {
 }
 
 function walk(node: HastNode): void {
-  if (node.type === "element" && node.tagName && SKIP_TAGS.has(node.tagName)) {
+  if (
+    (node.type === "element" && node.tagName && SKIP_TAGS.has(node.tagName)) ||
+    isCitation(node)
+  ) {
     return;
   }
   if (!Array.isArray(node.children)) {
@@ -45,25 +48,8 @@ function walk(node: HastNode): void {
   }
 
   const nextChildren: HastNode[] = [];
-  for (let i = 0; i < node.children.length; i++) {
-    const child = node.children[i];
-    if (isCitation(child)) {
-      // Las citas contiguas saltan de línea juntas, salvo si exceden la columna.
-      const start = i;
-      while (isCitation(node.children[i + 1])) i++;
-      if (start === i) {
-        nextChildren.push(child);
-      } else {
-        nextChildren.push({
-          type: "element",
-          tagName: "span",
-          properties: {
-            className: ["inline-flex", "max-w-full", "flex-wrap", "align-middle"],
-          },
-          children: node.children.slice(start, i + 1),
-        });
-      }
-    } else if (child.type === "text" && typeof child.value === "string") {
+  for (const child of node.children) {
+    if (child.type === "text" && typeof child.value === "string") {
       nextChildren.push(...splitTextNode(child.value));
     } else {
       walk(child);

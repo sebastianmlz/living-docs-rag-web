@@ -74,6 +74,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   const focusedIdRef = useRef(0);
   const toastedIdRef = useRef(0);
   const lastToastIdRef = useRef<string | number | null>(null);
+  const sourceFlashedRef = useRef(false);
   const [composerSpace, setComposerSpace] = useState(INITIAL_COMPOSER_SPACE);
   const toastOffset = composerSpace + TOAST_GAP;
 
@@ -94,6 +95,10 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
     if (id === null) return;
     lastToastIdRef.current = null;
     void loadToast().then(({ toast }) => toast.dismiss(id));
+  }, []);
+
+  const handleFlashChange = useCallback((active: boolean) => {
+    sourceFlashedRef.current = active;
   }, []);
 
   // Precarga el estado y los avisos tras hidratar para que aparezcan sin demora.
@@ -143,22 +148,24 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
       focusedIdRef.current !== state.id
     ) {
       focusedIdRef.current = state.id;
-      textareaRef.current?.focus();
+      textareaRef.current?.focus({ preventScroll: sourceFlashedRef.current });
     }
     if (state.phase === "complete" && toastedIdRef.current !== state.id) {
       toastedIdRef.current = state.id;
-      const id = state.id;
-      const message = fill(texts.complete, {
-        seconds: completedSeconds(state),
-      });
-      void loadToast().then(({ toast }) => {
-        if (currentIdRef.current !== id) return;
-        lastToastIdRef.current = toast.success(message, {
-          duration: TOAST_DURATION_MS,
-          toasterId,
-          dismissLabel: texts.dismiss,
+      if (!sourceFlashedRef.current) {
+        const id = state.id;
+        const message = fill(texts.complete, {
+          seconds: completedSeconds(state),
         });
-      });
+        void loadToast().then(({ toast }) => {
+          if (currentIdRef.current !== id || sourceFlashedRef.current) return;
+          lastToastIdRef.current = toast.success(message, {
+            duration: TOAST_DURATION_MS,
+            toasterId,
+            dismissLabel: texts.dismiss,
+          });
+        });
+      }
     }
   }, [state, texts.complete, texts.dismiss, toasterId]);
 
@@ -177,6 +184,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   // Al enviar una pregunta, cierra avisos previos y vuelve arriba respetando movimiento reducido.
   useEffect(() => {
     currentIdRef.current = state.id;
+    sourceFlashedRef.current = false;
     if (state.id === 0) return;
     dismissLastToast();
     const reduced =
@@ -230,7 +238,12 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
             default="none"
           >
             <TooltipProvider delay={300}>
-              <CitationsProvider sources={sources} texts={texts} onJump={dismissLastToast}>
+              <CitationsProvider
+                sources={sources}
+                texts={texts}
+                onJump={dismissLastToast}
+                onFlashChange={handleFlashChange}
+              >
                 <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-5">
                   <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
                     {state.question}

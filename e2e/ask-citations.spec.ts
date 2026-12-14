@@ -1,6 +1,16 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { answerBody, citedDeltas, fulfillSse, longDeltas, mockAsk, sampleSources } from "./support/ask";
+import {
+  answerBody,
+  citedDeltas,
+  DONE,
+  fulfillSse,
+  longDeltas,
+  mockAsk,
+  sampleSources,
+  sse,
+  streamAskByHand,
+} from "./support/ask";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -54,7 +64,13 @@ test("CA-4: cada cita mide 36px o más y no se pisa con la de al lado", async ({
     expect(box.width).toBeGreaterThanOrEqual(36);
     expect(box.height).toBeGreaterThanOrEqual(36);
   }
-  expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x + 0.5);
+  // Pueden quedar en la misma línea o en líneas seguidas, pero sus áreas no se superponen.
+  const apart =
+    a!.x + a!.width <= b!.x + 0.5 ||
+    b!.x + b!.width <= a!.x + 0.5 ||
+    a!.y + a!.height <= b!.y + 0.5 ||
+    b!.y + b!.height <= a!.y + 0.5;
+  expect(apart).toBe(true);
 });
 
 test("CA-4: citas en líneas seguidas no se pisan en vertical", async ({ page }) => {
@@ -193,16 +209,74 @@ test("CA-6: el clic cae en la cita que se toca, también entre citas seguidas", 
   await page.setViewportSize({ width: 390, height: 844 });
   const answer = await askAndWait(page, answerBody(sampleSources, citedDeltas), "items = [1]");
   const cites = answer.getByTestId("citation");
+  const source2 = page.getByTestId("source-2");
+  const source3 = page.getByTestId("source-3");
 
-  const b1 = (await cites.nth(1).boundingBox())!;
-  await page.mouse.click(b1.x + b1.width / 2, b1.y + b1.height / 2);
-  await expect(page.getByTestId("source-2")).toHaveAttribute("data-marked", "true");
-  await expect(page.getByTestId("source-3")).not.toHaveAttribute("data-marked");
+  const clickCenter = async (index: number) => {
+    await cites.nth(index).scrollIntoViewIfNeeded();
+    const b = (await cites.nth(index).boundingBox())!;
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    // Sin el puntero encima, solo el clic puede marcar la fuente.
+    await page.mouse.move(0, 0);
+  };
 
-  const b2 = (await cites.nth(2).boundingBox())!;
-  await page.mouse.click(b2.x + b2.width / 2, b2.y + b2.height / 2);
-  await expect(page.getByTestId("source-3")).toHaveAttribute("data-marked", "true");
-  await expect(page.getByTestId("source-2")).not.toHaveAttribute("data-marked");
+  await clickCenter(1);
+  await expect(source2).toHaveAttribute("data-marked", "true");
+  await expect(source3).not.toHaveAttribute("data-marked");
+
+  await page.waitForTimeout(1200);
+  await clickCenter(2);
+  await expect(source3).toHaveAttribute("data-marked", "true");
+  await expect(source2).not.toHaveAttribute("data-marked");
+
+  // Pasaron más de 2 s desde el primer clic: la marca nueva sigue porque el temporizador se reinició.
+  await page.waitForTimeout(1200);
+  await expect(source3).toHaveAttribute("data-marked", "true");
+  await expect(source3).not.toHaveAttribute("data-marked", { timeout: 3000 });
+});
+
+test("CA-6: un clic antes de done deja la fuente a la vista aunque sigan llegando deltas", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const stream = await streamAskByHand(page);
+  await page.goto("/es");
+  const textbox = page.getByRole("textbox", { name: "Tu pregunta" });
+  await textbox.fill("¿Qué es Depends?");
+  await page.getByRole("button", { name: "Preguntar" }).click();
+
+  const filler = "Párrafo de relleno para alargar la respuesta.\n\n";
+  const delta = (text: string) => sse([["delta", { text }]]);
+  await stream.push(sse([["sources", sampleSources]]));
+  await stream.push(delta("Primero [1].\n\n" + filler.repeat(40)));
+  const answer = page.getByTestId("answer");
+  await expect(answer.getByTestId("citation")).toHaveCount(1);
+  await expect(answer).toContainText("relleno");
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await answer.getByTestId("citation").first().click();
+  await page.mouse.move(0, 0);
+
+  const source = page.getByTestId("source-1");
+  await expect(source).toBeInViewport();
+  await expect(source).toHaveAttribute("data-marked", "true");
+
+  // Siguen llegando deltas, y luego done, dentro de los 2 s de la marca.
+  await stream.push(delta(filler.repeat(40) + "Final."));
+  await expect(answer).toContainText("Final");
+  await expect(source).toBeInViewport();
+  await expect(source).toHaveAttribute("data-marked", "true");
+  await stream.push(sse([["done", DONE]]));
+  await stream.close();
+  await expect(answer).toHaveAttribute("aria-busy", "false");
+
+  await expect(source).toBeInViewport();
+  const toast = page.getByText(/^Respuesta completa en \d+ s$/);
+  if (await toast.isVisible()) {
+    const t = (await toast.boundingBox())!;
+    const s = (await source.boundingBox())!;
+    expect(s.y + s.height <= t.y || t.y + t.height <= s.y).toBe(true);
+  }
 });
 
 test("CA-5: el tooltip de la cita muestra el título y la ruta de su fuente", async ({ page }) => {
@@ -227,4 +301,17 @@ test("CA-5: el tooltip de la cita muestra el título y la ruta de su fuente", as
 
   await cites.nth(2).hover();
   await expect(tooltip).toContainText("Features");
+});
+
+test("CA-5: con movimiento reducido el tooltip no se anima, ni la primera vez", async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 768 });
+  const answer = await askAndWait(page, answerBody(sampleSources, citedDeltas), "items = [1]");
+  const tooltip = page.getByTestId("citation-tooltip");
+
+  await answer.getByTestId("citation").nth(0).hover();
+  await expect(tooltip).toBeVisible();
+  expect(await tooltip.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toBeHidden();
 });

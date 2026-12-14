@@ -78,4 +78,24 @@ describe("rehypeWordFade", () => {
     const tree = run([el("p", [sup])]);
     expect(tree.children![0].children![0].children).toEqual([text("1")]);
   });
+
+  test("CA-5: las citas seguidas no se envuelven y la primera conserva su lugar al llegar otra", () => {
+    const cite = (id: string, key: string): Node => ({
+      type: "element",
+      tagName: "sup",
+      properties: { dataCitation: id, dataCitationKey: key },
+      children: [text(id)],
+    });
+    const one = run([el("p", [text("Dice "), cite("1", "0")])]);
+    const two = run([el("p", [text("Dice "), cite("1", "0"), cite("2", "1")])]);
+
+    const withOne = one.children![0].children!;
+    const withTwo = two.children![0].children!;
+    const tags = (kids: Node[]) => kids.map((k) => k.tagName ?? k.type);
+    expect(tags(withTwo).slice(-2)).toEqual(["sup", "sup"]);
+    // La primera cita queda en el mismo lugar y con el mismo padre en las dos pasadas.
+    const idx = withOne.findIndex((k) => k.tagName === "sup");
+    expect(withTwo[idx].tagName).toBe("sup");
+    expect(withTwo[idx].properties?.dataCitationKey).toBe("0");
+  });
 });
