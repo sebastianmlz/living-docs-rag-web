@@ -204,3 +204,27 @@ test("CA-6: el clic cae en la cita que se toca, también entre citas seguidas", 
   await expect(page.getByTestId("source-3")).toHaveAttribute("data-marked", "true");
   await expect(page.getByTestId("source-2")).not.toHaveAttribute("data-marked");
 });
+
+test("CA-5: el tooltip de la cita muestra el título y la ruta de su fuente", async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 768 });
+  const answer = await askAndWait(page, answerBody(sampleSources, citedDeltas), "items = [1]");
+  const cites = answer.getByTestId("citation");
+  const tooltip = page.getByTestId("citation-tooltip");
+  await expect(cites).toHaveCount(5);
+
+  await cites.nth(0).hover();
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText("Optional parameters");
+  await expect(tooltip).toContainText("Query Parameters");
+
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toBeHidden();
+
+  await page.getByRole("heading", { level: 2, name: "¿Qué es Depends?" }).click();
+  await page.keyboard.press("Tab");
+  await expect(cites.nth(0)).toBeFocused();
+  await expect(tooltip).toBeVisible();
+
+  await cites.nth(2).hover();
+  await expect(tooltip).toContainText("Features");
+});

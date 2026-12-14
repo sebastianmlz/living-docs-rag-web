@@ -12,6 +12,7 @@ import {
   ViewTransition,
 } from "react";
 
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { completedSeconds, isBusy } from "@/lib/ask/state";
 import { fill } from "@/lib/i18n/format";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
@@ -221,40 +222,42 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
             enter={ASK_BLOCK_ENTER}
             default="none"
           >
-            <CitationsProvider sources={sources} texts={texts} onJump={dismissLastToast}>
-              <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-5">
-                <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
-                  {state.question}
-                </h2>
-                {(state.phase === "searching" ||
-                  state.phase === "generating") && (
-                  <AskStatus
-                    phase={state.phase}
-                    startedAt={state.startedAt}
-                    texts={texts}
-                  />
-                )}
-                <div className="flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_0px]">
-                  <div className="flex min-w-0 flex-col">
-                    <Answer
-                      text={shown}
-                      busy={busy}
+            <TooltipProvider delay={300}>
+              <CitationsProvider sources={sources} texts={texts} onJump={dismissLastToast}>
+                <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-5">
+                  <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
+                    {state.question}
+                  </h2>
+                  {(state.phase === "searching" ||
+                    state.phase === "generating") && (
+                    <AskStatus
+                      phase={state.phase}
+                      startedAt={state.startedAt}
                       texts={texts}
-                      sources={sources}
                     />
-                    {state.phase === "failed" && (
-                      <ErrorCard
+                  )}
+                  <div className="flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_0px]">
+                    <div className="flex min-w-0 flex-col">
+                      <Answer
+                        text={shown}
+                        busy={busy}
                         texts={texts}
-                        className={shown ? "mt-5" : undefined}
+                        sources={sources}
                       />
+                      {state.phase === "failed" && (
+                        <ErrorCard
+                          texts={texts}
+                          className={shown ? "mt-5" : undefined}
+                        />
+                      )}
+                    </div>
+                    {sources.length > 0 && (
+                      <SourceList sources={sources} texts={texts} />
                     )}
                   </div>
-                  {sources.length > 0 && (
-                    <SourceList sources={sources} texts={texts} />
-                  )}
                 </div>
-              </div>
-            </CitationsProvider>
+              </CitationsProvider>
+            </TooltipProvider>
           </ViewTransition>
         )}
       </div>

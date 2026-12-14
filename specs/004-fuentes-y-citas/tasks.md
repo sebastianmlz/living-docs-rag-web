@@ -46,7 +46,7 @@ Issue: #27
   - complejidad: media
   - implementador: astra
 
-- [ ] T5: Tooltip de la cita.
+- [x] T5: Tooltip de la cita.
   - `pnpm dlx shadcn@latest add tooltip`, adaptado a la paleta: `--popover`, borde de regla, radio de 6px y sin sombra.
   - El botón de `Citation` pasa a ser el `TooltipTrigger`, con los mismos atributos y eventos, y con `TooltipContent` (`data-testid="citation-tooltip"`) que muestra el título y la ruta.
   - `TooltipProvider delay={300}` en el bloque de la pregunta.

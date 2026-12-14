@@ -10,7 +10,7 @@
 | T2 | Astra xhigh | 0 | No | el evaluador rechazó una vez por un test del tester que fallaba a veces (toast cargado después del teardown de jsdom); lo arregló el tester, no cuenta como rechazo del implementador |
 | T3 | Astra xhigh | 0 | No | complejidad alta. Fuera del contrato, `rehype-word-fade.ts` agrupa las citas contiguas en un span inline-flex; se aceptó, pero no tiene test |
 | T4 | Astra xhigh | 0 | No | |
-| T5 | Neon xhigh | | | |
+| T5 | Neon xhigh | 0 | No | el evaluador guardó la memoria 167 en Engram, que repite en parte la 153, y quedó un conflicto pendiente porque no tiene `mem_judge` |
 | T6 | Astra xhigh | | | |
 
 ## Auditor (GPT-6.3 Astra)
