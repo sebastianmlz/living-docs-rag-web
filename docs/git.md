@@ -13,7 +13,7 @@ Modelo: GitHub Flow. `main` está siempre verde y lista para desplegar, y todo c
 | `release/<x.y.z>` | Subir la versión y el CHANGELOG antes de etiquetar | `release/1.0.0` | Tú | Task |
 | `dependabot/…` | Actualizaciones automáticas | | Dependabot | Ninguno |
 
-El prefijo de la rama es el tipo del commit principal, y el título del PR usa la misma forma: `feat(001-api-version): show the API version in the footer`. Los demás tipos de commit (`test`, `refactor`, `ci`, `build`) no llevan prefijo de rama propio: van dentro de la rama de lo que estés haciendo, o en una `chore/` si van solos. Los nombres de rama van en inglés y en minúsculas con guiones, como los commits.
+El prefijo de la rama es el tipo del commit principal, y el título del PR usa la misma forma: `feat(001-api-version): show the API version in the footer`. Los demás tipos de commit (`test`, `refactor`, `ci`, `build`) no llevan prefijo de rama propio: van dentro de la rama de lo que estés haciendo, o en una `chore/` si van solos. Los nombres de rama van en inglés y en minúsculas con guiones, como los commits; también los de las features, aunque la carpeta de la spec esté en español (`specs/004-fuentes-y-citas/` va en `feat/004-sources-and-citations`, y ese es el alcance de sus commits).
 
 ## Issues
 
@@ -50,7 +50,7 @@ En inglés, con Conventional Commits: `tipo(alcance): descripción`. En una feat
 
 ## PRs
 
-1. `git push -u origin <rama>` y `gh pr create`.
+1. `git push -u origin <rama>` y `gh pr create`. En una feature los hace el orquestador al terminar (`docs/sdd.md`, Quién decide qué).
 2. Título con la forma de un commit. Cuerpo: qué y por qué, link a la spec, criterios de aceptación cubiertos, cómo se probó y `Closes #N` con su issue.
 3. El CI (`check` y `e2e`) tiene que pasar: el ruleset no deja mergear sin eso.
 4. Revisas el diff tú. Si no lo podrías explicar en una entrevista, no lo mergees.
