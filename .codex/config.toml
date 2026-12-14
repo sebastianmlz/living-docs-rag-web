@@ -1,0 +1,19 @@
+# Codex en este repo: el auditor y, a prueba, el implementador del flujo SDD (docs/sdd.md).
+# Codex no lee .mcp.json ni el frontmatter de agy, así que sus MCPs van acá.
+# Solo se aplica si el proyecto es de confianza en la configuración de usuario de Codex.
+
+# Engram viene de la configuración de usuario. En este repo solo escribe el evaluador (Claude).
+[mcp_servers.engram]
+enabled = false
+
+[plugins."engram@engram"]
+enabled = false
+
+# Los mismos MCPs y versiones que el implementador de agy (.agents/agents/implementador.md).
+[mcp_servers.context7]
+command = "cmd"
+args = ["/c", "npx", "-y", "@upstash/context7-mcp@4.9.6"]
+
+[mcp_servers.chrome-devtools]
+command = "cmd"
+args = ["/c", "npx", "-y", "chrome-devtools-mcp@1.15.0", "--isolated"]

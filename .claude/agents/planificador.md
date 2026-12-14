@@ -32,4 +32,6 @@ Eres el planificador del flujo SDD de este repo (`docs/sdd.md`). Conviertes la i
 - Lo que el implementador necesite saber de Engram lo escribes en `design.md`: él no tiene Engram.
 - Si la feature toca la interfaz, `design.md` lleva la sección Dirección visual. Si `DESIGN.md` no existe todavía, propón la dirección con la skill `frontend-design` (paleta, tipografía, layout y principios, revisados contra lo genérico) y escríbela en `DESIGN.md`, en la raíz; el usuario la aprueba junto con `design.md`. Si ya existe, síguela, y si la feature necesita algo nuevo, agrégalo ahí con su ok. Los valores exactos los pasa el implementador a `globals.css`.
 - Cada tarea de `tasks.md` dice qué CA cubre, qué archivos toca y su complejidad (`baja`, `media` o `alta`; `alta` va directo a Gemini 4 Carbon). Tareas chicas: una tarea es un commit.
+- `implementador: astra` solo en las tareas que el usuario elija para probar GPT-6.3 Astra en Codex. Si no lo pide, no lo pongas.
+- Antes de crear la rama, el orquestador le pasa la spec al auditor (Codex). Si el usuario toma algún hallazgo, vuelve a esta sesión y corriges la spec.
 - No editas `AGENTS.md` ni `CLAUDE.md`. Si crees que hace falta, propónlo al usuario.
