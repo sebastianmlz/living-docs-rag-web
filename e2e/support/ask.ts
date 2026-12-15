@@ -182,6 +182,7 @@ export async function streamAskByHand(page: Page) {
       __askController?: ReadableStreamDefaultController<string>;
       __askPush?: (chunk: string) => void;
       __askClose?: () => void;
+      __askFail?: () => void;
     };
     const w = window as unknown as Hand;
     const realFetch = window.fetch.bind(window);
@@ -206,9 +207,13 @@ export async function streamAskByHand(page: Page) {
         // ya estaba cerrado
       }
     };
+    // Corta el stream a mitad de camino: la lectura siguiente rechaza.
+    w.__askFail = () => w.__askController?.error(new TypeError("network error"));
   }, API_URL);
 
   return {
+    fail: () =>
+      page.evaluate(() => (window as unknown as { __askFail: () => void }).__askFail()),
     push: (chunk: string) =>
       page.evaluate((c) => (window as unknown as { __askPush: (c: string) => void }).__askPush(c), chunk),
     close: () =>

@@ -29,6 +29,7 @@ type ComposerProps = {
   busy: boolean;
   onSubmit: (question: string) => void;
   textareaRef?: RefObject<HTMLTextAreaElement | null>;
+  clearId?: number;
   /** Pregunta que vuelve a la caja cuando su respuesta falla; `id` evita reponerla dos veces. */
   restore?: { id: number; text: string } | null;
   className?: string;
@@ -39,11 +40,18 @@ export function Composer({
   busy,
   onSubmit,
   textareaRef,
+  clearId,
   restore,
   className,
 }: ComposerProps) {
   const [value, setValue] = useState("");
+  const [clearedId, setClearedId] = useState(clearId);
   const [restoredId, setRestoredId] = useState<number | null>(null);
+  if (clearId !== clearedId) {
+    // Reintentar también inicia un envío, sin pasar por el formulario.
+    setClearedId(clearId);
+    setValue("");
+  }
   if (restore && restore.id !== restoredId) {
     // Ajuste durante el render (no en un efecto): repone la pregunta una sola vez por falla.
     setRestoredId(restore.id);

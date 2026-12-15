@@ -51,10 +51,34 @@ export const en = {
         "Try rephrasing the question with more specific terms, or read the reviewed sections.",
       sourcesTitle: "Reviewed sections",
     },
-    errorTitle: "The answer couldn't be completed",
-    errorBody:
-      "Something went wrong while querying the docs: it may be the connection or the server.",
-    errorHint: "Try again in a moment.",
+    retry: "Retry",
+    failures: {
+      rate_limited: {
+        title: "You've reached today's question limit",
+        body: "This demo has a daily question limit per visitor.",
+        hint: "Come back later.",
+      },
+      quota_exhausted: {
+        title: "The demo has used up today's questions",
+        body: "The model behind the answers has a daily limit shared by all visitors, and it has been reached.",
+        hint: "Come back tomorrow.",
+      },
+      unavailable: {
+        title: "The model isn't available right now",
+        body: "The server responded, but couldn't generate the answer.",
+        hint: "Try again in a moment.",
+      },
+      network: {
+        title: "Couldn't connect to the server",
+        body: "The question didn't reach the server: it may be your connection, or the server may be starting up.",
+        hint: "Try again in a moment.",
+      },
+      generic: {
+        title: "The answer couldn't be completed",
+        body: "Something went wrong while querying the docs: it may be the connection or the server.",
+        hint: "Try again in a moment.",
+      },
+    },
   },
   footer: {
     apiUnavailable: "unavailable",

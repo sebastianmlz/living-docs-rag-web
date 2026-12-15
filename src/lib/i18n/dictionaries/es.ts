@@ -49,10 +49,34 @@ export const es = {
         "Prueba reformulando la pregunta con términos más específicos, o lee las secciones revisadas.",
       sourcesTitle: "Secciones revisadas",
     },
-    errorTitle: "No se pudo completar la respuesta",
-    errorBody:
-      "Algo falló al consultar la documentación: puede ser la conexión o el servidor.",
-    errorHint: "Intenta de nuevo en un momento.",
+    retry: "Reintentar",
+    failures: {
+      rate_limited: {
+        title: "Llegaste al límite de preguntas de hoy",
+        body: "Esta demo tiene un límite diario de preguntas por visitante.",
+        hint: "Vuelve más tarde.",
+      },
+      quota_exhausted: {
+        title: "La demo agotó sus preguntas de hoy",
+        body: "El modelo que responde tiene un límite diario compartido por todos los visitantes, y ya se alcanzó.",
+        hint: "Vuelve mañana.",
+      },
+      unavailable: {
+        title: "El modelo no está disponible ahora",
+        body: "El servidor respondió, pero no pudo generar la respuesta.",
+        hint: "Intenta de nuevo en un momento.",
+      },
+      network: {
+        title: "No se pudo conectar con el servidor",
+        body: "La pregunta no llegó al servidor: puede ser tu conexión, o que el servidor esté arrancando.",
+        hint: "Intenta de nuevo en un momento.",
+      },
+      generic: {
+        title: "No se pudo completar la respuesta",
+        body: "Algo falló al consultar la documentación: puede ser la conexión o el servidor.",
+        hint: "Intenta de nuevo en un momento.",
+      },
+    },
   },
   footer: {
     apiUnavailable: "no disponible",

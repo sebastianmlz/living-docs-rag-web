@@ -36,7 +36,7 @@ Rama: feat/005-response-states
   - archivos: `src/lib/ask/client.ts`, `src/lib/ask/failure.ts` (nuevo), `src/lib/ask/countdown.ts` (nuevo), `src/lib/ask/state.ts`, `src/components/ask/use-ask.ts`; tests: `src/lib/ask/client.test.ts`, `src/lib/ask/failure.test.ts` (nuevo), `src/lib/ask/countdown.test.ts` (nuevo), `src/lib/ask/state.test.ts`
   - complejidad: media
 
-- [ ] T4: Tarjetas por tipo de error y "Reintentar".
+- [x] T4: Tarjetas por tipo de error y "Reintentar".
   - `ErrorCard` pasa a `Alert` (`destructive`), con `data-kind` y los textos de `ask.failures[kind]`. Lleva "Reintentar" (`Button` `outline`, `size="lg"`, 36px) en `unavailable`, `network` y `generic`. `rate_limited` muestra todavía solo su sugerencia, sin cuenta.
   - `AskPanel` le pasa `error` y `onRetry`, y le pasa `clearId={state.id}` a `Composer`, que vacía la caja cuando cambia.
   - Diccionarios: agrega `ask.failures` y `ask.retry`, y quita `errorTitle`, `errorBody` y `errorHint`.

@@ -272,7 +272,9 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                       )}
                       {state.phase === "failed" && (
                         <ErrorCard
+                          error={state.error}
                           texts={texts}
+                          onRetry={() => submit(state.question)}
                           className={shown ? "mt-5" : undefined}
                         />
                       )}
@@ -306,6 +308,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
             busy={busy}
             onSubmit={submit}
             textareaRef={textareaRef}
+            clearId={state.id}
             restore={
               restoreQuestion
                 ? { id: state.id, text: state.question }
