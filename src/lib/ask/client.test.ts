@@ -291,4 +291,13 @@ describe("parseRetryAfter", () => {
       expect(parseRetryAfter(value)).toBeNull();
     }
   });
+
+  it("CA-5: da null si el número no es un entero seguro", () => {
+    expect(parseRetryAfter("99999999999999999")).toBeNull();
+    expect(parseRetryAfter("9".repeat(400))).toBeNull();
+  });
+
+  it("CA-5: un entero seguro todavía se acepta", () => {
+    expect(parseRetryAfter("10000000000000")).toBe(10_000_000_000_000);
+  });
 });

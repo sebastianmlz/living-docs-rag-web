@@ -154,6 +154,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   useEffect(() => {
     if (
       (state.phase === "complete" || restoreQuestion) &&
+      !locked &&
       focusedIdRef.current !== state.id
     ) {
       focusedIdRef.current = state.id;
@@ -176,7 +177,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
         });
       }
     }
-  }, [state, restoreQuestion, texts.complete, texts.dismiss, toasterId]);
+  }, [state, restoreQuestion, locked, texts.complete, texts.dismiss, toasterId]);
 
   // Marca <html> mientras hay una pregunta en pantalla: debajo de 1280px, el encabezado del sitio
   // oculta su nombre para dejarle lugar al compacto. Si la página queda oculta (Cache Components),
@@ -280,7 +281,10 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                           error={state.error}
                           remaining={remaining}
                           texts={texts}
-                          onRetry={() => submit(state.question)}
+                          onRetry={() => {
+                            composerWrapRef.current?.focus({ preventScroll: true });
+                            submit(state.question);
+                          }}
                           className={shown ? "mt-5" : undefined}
                         />
                       )}
@@ -304,6 +308,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
       <ViewTransition update={ASK_COMPOSER_MOVE} default="none">
         <div
           ref={composerWrapRef}
+          tabIndex={-1}
           className={cn(
             "sticky bottom-0 mt-auto w-full max-w-[68ch] bg-background pt-4 pb-2",
             !isIdle && "mx-auto",

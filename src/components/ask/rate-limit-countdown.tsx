@@ -53,6 +53,9 @@ export function RateLimitCountdown({
       <span data-testid="rate-limit-countdown" className="sr-only" aria-live="off">
         {text}
       </span>
+      <span role="status" className="sr-only">
+        {parts.kind === "expired" ? texts.expired : null}
+      </span>
       <span
         data-testid="rate-limit-visible"
         aria-hidden="true"

@@ -55,3 +55,13 @@ Rama: feat/005-response-states
   - archivos: `src/components/ui/animated-counter.tsx` (RareUI), `src/components/ask/use-countdown.ts` (nuevo), `src/components/ask/rate-limit-countdown.tsx` (nuevo), `src/components/ask/error-card.tsx`, `src/components/ask/ask-panel.tsx`, `src/lib/ask/countdown.ts`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`, y `package.json` y `pnpm-lock.yaml` si el CLI los cambia; tests: `e2e/ask-rate-limit.spec.ts` (nuevo)
   - complejidad: media
   - implementador: astra
+
+- [x] T6: Arreglos de la auditoría de la rama (los hallazgos que repitieron los dos auditores: A2 = S3 y A4 ≈ S1 + S2, en `.sdd/auditoria-rama.md` y `.sdd/auditoria-rama-sonnet.md`).
+  - `Retry-After` que no da una fecha válida (A2, S3): `parseRetryAfter` devuelve `null` si el número no es un entero seguro (`Number.isSafeInteger`), y `classifyFailure` da `retryAt: null` si `now + segundos * 1000` no es una fecha válida. Así vale CA-5: la tarjeta sale sin cuenta y la caja queda habilitada, nunca `NaN:NaN`. Casos: `"99999999999999999"`, un valor de 400 dígitos y `"10000000000000"` (entero seguro, pero fuera del rango de `Date`).
+  - Aviso del desbloqueo (A4, S1): cuando la cuenta llega a cero, "Ya puedes preguntar de nuevo" (o su texto en `/en`) se anuncia una sola vez, por una región `role="status"` que ya está montada, vacía, desde que aparece la tarjeta con cuenta. Los cambios de minuto no se anuncian, y la frase oculta `rate-limit-countdown` sigue como está.
+  - Foco al desbloquear (A4, S2): cuando la cuenta llega a cero y la caja se habilita, el foco pasa a la caja.
+  - Foco al reintentar (S2): después de tocar "Reintentar", el foco no queda en `body` mientras corre la respuesta, y al terminar vuelve a la caja, como en cualquier envío.
+  - cubre: CA-5, CA-9
+  - archivos: `src/lib/ask/client.ts`, `src/lib/ask/failure.ts`, `src/components/ask/rate-limit-countdown.tsx`, `src/components/ask/error-card.tsx`, `src/components/ask/ask-panel.tsx`; tests: `src/lib/ask/client.test.ts`, `src/lib/ask/failure.test.ts`, `e2e/ask-rate-limit.spec.ts`, `e2e/ask-errors.spec.ts`
+  - complejidad: media
+  - implementador: astra

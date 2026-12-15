@@ -38,7 +38,8 @@ export class AskFailure extends Error {
 
 export function parseRetryAfter(value: string | null): number | null {
   if (value === null || !/^\d+$/.test(value)) return null;
-  return Number(value);
+  const seconds = Number(value);
+  return Number.isSafeInteger(seconds) ? seconds : null;
 }
 
 export type AskStreamEvent = Extract<

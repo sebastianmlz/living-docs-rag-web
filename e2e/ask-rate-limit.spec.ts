@@ -132,9 +132,46 @@ test.describe("cuenta en hora local", () => {
   });
 });
 
+test.describe("aviso y foco al desbloquear", () => {
+  test.use({ timezoneId: "UTC" });
+
+  test("CA-5: al llegar a cero se anuncia una sola vez y el foco pasa a la caja", async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-12-15T09:00:00Z") });
+    await mockRateLimit(page, "150");
+    await page.goto("/es");
+    const box = await ask(page, "es");
+    const t = texts.es;
+
+    const card = page.getByTestId("ask-error");
+    await expect(page.getByTestId("rate-limit-countdown")).toHaveText(t.resetsAt("09:02", "2 min"));
+
+    // La región ya está montada y vacía mientras corre la cuenta.
+    const region = card.getByRole("status");
+    await expect(region).toHaveCount(1);
+    await expect(region).toHaveText("");
+
+    // Un cambio de minuto no se anuncia.
+    await page.clock.runFor(60_000);
+    await expect(page.getByTestId("rate-limit-countdown")).toHaveText(t.resetsAt("09:02", "1 min"));
+    await expect(region).toHaveText("");
+    await expect(box).toBeDisabled();
+
+    await page.clock.runFor(95_000);
+    await expect(page.getByTestId("rate-limit-countdown")).toHaveText(t.expired);
+    await expect(region).toHaveText(t.expired);
+    await expect(page.getByRole("status").filter({ hasText: t.expired })).toHaveCount(1);
+    await expect(box).toBeEnabled();
+    await expect(box).toBeFocused();
+    await expect(box).toHaveValue(QUESTION);
+  });
+});
+
 for (const [name, header] of [
   ["sin Retry-After", null],
   ["con Retry-After inválido", "abc"],
+  ["con Retry-After que no es entero seguro", "99999999999999999"],
+  ["con Retry-After de 400 dígitos", "9".repeat(400)],
+  ["con Retry-After fuera del rango de fechas", "10000000000000"],
 ] as const) {
   test(`CA-5: ${name} la tarjeta sale sin cuenta y la caja queda habilitada`, async ({ page }) => {
     await mockRateLimit(page, header);
@@ -146,6 +183,7 @@ for (const [name, header] of [
     await expect(card).toHaveAttribute("data-kind", "rate_limited");
     await expect(card).toContainText(texts.es.hint);
     await expect(page.getByTestId("rate-limit-countdown")).toHaveCount(0);
+    await expect(card).not.toContainText("NaN");
     await expect(box).toBeEnabled();
     await expect(page.getByRole("button", { name: texts.es.button })).toBeEnabled();
   });

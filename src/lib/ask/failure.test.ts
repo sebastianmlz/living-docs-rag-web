@@ -46,6 +46,34 @@ describe("classifyFailure", () => {
     });
   });
 
+  test("CA-5: un retryAfter fuera del rango de Date da retryAt null", () => {
+    for (const retryAfter of [10_000_000_000_000, Number.MAX_SAFE_INTEGER]) {
+      const error = new AskFailure({
+        kind: "http",
+        status: 429,
+        code: "rate_limited",
+        retryAfter,
+      });
+      expect(classifyFailure(error, NOW)).toEqual({
+        kind: "rate_limited",
+        retryAt: null,
+      });
+    }
+  });
+
+  test("CA-4: un retryAfter de un día sigue dando retryAt", () => {
+    const error = new AskFailure({
+      kind: "http",
+      status: 429,
+      code: "rate_limited",
+      retryAfter: 86_400,
+    });
+    expect(classifyFailure(error, NOW)).toEqual({
+      kind: "rate_limited",
+      retryAt: NOW + 86_400_000,
+    });
+  });
+
   test("CA-6: quota_exhausted por HTTP y por api_error", () => {
     const http = new AskFailure({
       kind: "http",

@@ -185,6 +185,35 @@ test("CA-9: Reintentar manda un solo POST más, con la misma pregunta", async ({
   expect(requests).toHaveLength(2);
 });
 
+test("CA-9: tras Reintentar el foco no queda en body y al terminar vuelve a la caja", async ({ page }) => {
+  const gate = deferred();
+  let calls = 0;
+  await mockAsk(page, async (route) => {
+    calls += 1;
+    if (calls === 1) return fulfillSse(route, errorEvent("unavailable"));
+    await gate.promise;
+    return fulfillSse(route, happyBody);
+  });
+  await page.goto("/es");
+
+  const box = page.getByRole("textbox", { name: "Tu pregunta" });
+  await box.fill("¿Qué es Depends?");
+  await page.getByRole("button", { name: "Preguntar" }).click();
+
+  const card = page.getByTestId("ask-error");
+  await expect(card).toBeVisible();
+  await card.getByRole("button", { name: "Reintentar" }).click();
+
+  await expect(card).toHaveCount(0);
+  await expect(page.getByTestId("ask-status")).toContainText("Buscando en la documentación…");
+  await expect(page.locator("body")).not.toBeFocused();
+
+  gate.resolve();
+  await expect(page.getByTestId("answer")).toContainText("Pydantic");
+  await expect(box).toBeEnabled();
+  await expect(box).toBeFocused();
+});
+
 test("CA-11: un evento de nombre desconocido se ignora y la respuesta termina", async ({
   page,
 }) => {

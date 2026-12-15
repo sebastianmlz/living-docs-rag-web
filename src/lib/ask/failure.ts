@@ -22,10 +22,13 @@ export function classifyFailure(error: unknown, now: number): AskError {
     return { kind: "network", retryAt: null };
   }
   if (error.code === "rate_limited" || error.status === 429) {
+    if (error.retryAfter === undefined) {
+      return { kind: "rate_limited", retryAt: null };
+    }
+    const retryAt = new Date(now + error.retryAfter * 1000).getTime();
     return {
       kind: "rate_limited",
-      retryAt:
-        error.retryAfter !== undefined ? now + error.retryAfter * 1000 : null,
+      retryAt: Number.isNaN(retryAt) ? null : retryAt,
     };
   }
   if (error.code === "quota_exhausted") {
