@@ -66,7 +66,7 @@ Rama: feat/005-response-states
   - complejidad: media
   - implementador: astra
 
-- [ ] T7: La frase de "no encontrado" con cualquier énfasis de Markdown.
+- [x] T7: La frase de "no encontrado" con cualquier énfasis de Markdown.
   - issue: #35
   - `isNoAnswer` y `couldBeNoAnswer` reconocen también la frase en cursiva o negrita con guion bajo (`_frase_`, `__frase__`) y entre backticks, y retienen todos sus prefijos mientras llega, como hoy con `**`.
   - Las formas que ya se reconocen (sin énfasis, con comillas, con `**`) siguen igual.

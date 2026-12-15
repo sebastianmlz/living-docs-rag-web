@@ -14,6 +14,9 @@ const accepted: Record<string, string> = {
   "con el punto después de la comilla": `"${NO_ANSWER}".`,
   "en negrita y entre comillas": `**"${NO_ANSWER}"**`,
   "sin el punto final": WITHOUT_DOT,
+  "en cursiva con guion bajo": `_${NO_ANSWER}_`,
+  "en negrita con guion bajo": `__${NO_ANSWER}__`,
+  "entre backticks": `\`${NO_ANSWER}\``,
 };
 
 describe("NO_ANSWER", () => {
@@ -51,6 +54,15 @@ describe("isNoAnswer y couldBeNoAnswer", () => {
     `${NO_ANSWER} Sin embargo, Depends [1] sirve.`,
     "I couldn't find this in the FastAPI docs.",
   ])("CA-3: %j se aparta de la frase", (text) => {
+    expect(isNoAnswer(text)).toBe(false);
+    expect(couldBeNoAnswer(text)).toBe(false);
+  });
+
+  test.each([
+    `_${NO_ANSWER}_ Sin embargo, Depends [1] sirve.`,
+    `__${NO_ANSWER}__ Sin embargo, Depends [1] sirve.`,
+    `\`${NO_ANSWER}\` Sin embargo, Depends [1] sirve.`,
+  ])("CA-3: %j con énfasis y una respuesta se aparta de la frase", (text) => {
     expect(isNoAnswer(text)).toBe(false);
     expect(couldBeNoAnswer(text)).toBe(false);
   });
