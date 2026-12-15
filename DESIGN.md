@@ -100,7 +100,7 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
   - links en teal con subrayado.
 - **Código en línea:** una pastilla sobre la superficie, en la mono a 0.9375em, con radio de 4px.
 - **Bloques de código:** `CodeBlock` de RareUI con el acento `#009688`, el teal de FastAPI. Los colores de sintaxis salen de ese acento, en los dos temas.
-- **Error:** un bloque sobre la superficie, con borde izquierdo de 3px en `--destructive`, ícono de alerta, título, explicación y qué hacer. Va en el lugar de la respuesta, debajo del texto parcial si lo hay.
+- **Error:** un bloque sobre la superficie, con borde izquierdo de 3px en `--destructive`, ícono de alerta, título, explicación y qué hacer. Va en el lugar de la respuesta, debajo del texto parcial si lo hay. Desde la 005 es el `Alert` de shadcn (ver "Estados de la respuesta").
 - **Aviso final:** abajo al centro, por encima de la caja, sobre `--popover`, con borde de regla y check teal. Se va solo a los 3 s.
 
 ### Fuentes y citas (desde la 004)
@@ -136,6 +136,26 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
   - el título va en grafito, todavía subrayado, porque sigue siendo un link.
 - **El tooltip de la cita:** superficie `--popover`, borde de regla, radio de 6px y sin sombra. Muestra el título en 0.875rem/600 y la ruta en grafito.
 
+### Estados de la respuesta (desde la 005)
+
+```
+          ▍ ⊘ No encontré esto en la documentación                 Secciones revisadas
+          ▍   Revisé 4 secciones de la documentación, pero…        ¹ Optional parameters
+          ▍   Prueba reformulando la pregunta…                       Query Parameters
+
+          ▍ ⚠ Llegaste al límite de preguntas de hoy
+          ▍   Esta demo tiene un límite diario de preguntas por visitante.
+          ▍   Se renueva a las 14:12 (en 5 h 12 min).
+```
+
+- **Una sola pieza para el error y el "no encontrado":** el `Alert` de shadcn sobre la superficie, con borde izquierdo de 3px, radio de 6px y sin sombra.
+  - **Error:** borde e ícono de alerta en `--destructive`.
+  - **No encontrado:** borde e ícono de búsqueda en grafito. No es una falla: no lleva rojo.
+- **El texto del backend no se muestra:** título y explicación salen del diccionario, según el tipo de error o el "no encontrado".
+- **"Reintentar":** botón `outline`, de 36px de alto, con borde de regla y texto en tinta, debajo del texto de la tarjeta. No es teal: el teal queda para "Preguntar".
+- **La cuenta del límite:** una frase en tinta con la hora local de renovación y lo que falta. Las horas y los minutos ruedan como un odómetro (`animated-counter` de RareUI), con cifras tabulares. No es un reloj grande ni una barra de progreso.
+- **Las fuentes de un "no encontrado"** son la misma lista con el título "Secciones revisadas", sin atenuar.
+
 ## Principios
 
 1. **El texto primero.** Las respuestas son documentos cortos: columna angosta, interlineado generoso, código bien distinguible.
@@ -160,11 +180,12 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 - **Mientras escribe:** cada palabra aparece con un fundido de `--duration-base`, a un ritmo que se acelera si se acumula texto. Al final del texto parpadea un cursor teal de 2px.
 - **Al terminar:** el aviso de "respuesta completa" entra con un check animado.
 - **Fuentes (desde la 004):** la lista entra con un fundido de `--duration-base`. El marcador aparece y se va en `--duration-fast`. El clic en una cita baja suave hasta su fuente.
+- **Cuenta del límite (desde la 005):** los números ruedan en `--duration-base` cuando cambia el minuto. Es la única animación que no responde a una acción, y se acepta porque cuenta un tiempo real. Con movimiento reducido, el número cambia sin rodar.
 
 ## Marcas ajenas y piezas externas
 
 - **Logo de FastAPI:** el de simple-icons (CC0), en teal, como referencia al tema del producto. El pie aclara que el proyecto es independiente y no está afiliado a FastAPI. Sin logo de Python.
-- **RareUI:** piezas puntuales, solo cuando un `design.md` las pide. Desde la 003 se usan `AiStatus`, `CodeBlock` y `toast`, teñidas con la paleta de acá y no con sus grises por defecto. El link a https://rareui.com que exige su licencia va en el README (sección Credits).
+- **RareUI:** piezas puntuales, solo cuando un `design.md` las pide. Desde la 003 se usan `AiStatus`, `CodeBlock` y `toast`, y desde la 005 `AnimatedCounter`, teñidas con la paleta de acá y no con sus grises por defecto. El link a https://rareui.com que exige su licencia va en el README (sección Credits).
 
 ## Foco y accesibilidad
 

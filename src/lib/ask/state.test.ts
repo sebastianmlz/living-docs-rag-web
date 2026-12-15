@@ -1,9 +1,18 @@
 import { describe, expect, test } from "vitest";
 
 import type { AskSource } from "./events";
-import { askReducer, completedSeconds, initialAskState, isBusy } from "./state";
+import { NO_ANSWER } from "./no-answer";
+import {
+  askReducer,
+  completedSeconds,
+  initialAskState,
+  isBusy,
+  visibleText,
+} from "./state";
 
 type State = Parameters<typeof askReducer>[0];
+
+const GENERIC = { kind: "generic", retryAt: null } as const;
 
 const initial: State = {
   phase: "idle",
@@ -14,6 +23,8 @@ const initial: State = {
   doneReceived: false,
   startedAt: 0,
   finishedAt: null,
+  notFound: false,
+  error: null,
 };
 
 const sources: AskSource[] = [
@@ -48,6 +59,8 @@ describe("askReducer", () => {
       doneReceived: false,
       startedAt: 1000,
       finishedAt: null,
+      notFound: false,
+      error: null,
     });
   });
 
@@ -74,7 +87,7 @@ describe("askReducer", () => {
   test("CA-8: fail conserva las fuentes", () => {
     const g = askReducer(searching, { type: "sources", sources });
     const w = askReducer(g, { type: "delta", text: "parcial" });
-    const f = askReducer(w, { type: "fail", now: 3000 });
+    const f = askReducer(w, { type: "fail", now: 3000, error: GENERIC });
     expect(f.phase).toBe("failed");
     expect(f.sources).toEqual(sources);
   });
@@ -82,7 +95,7 @@ describe("askReducer", () => {
   test("CA-8: delta, done y revealed no tocan las fuentes", () => {
     const g = askReducer(searching, { type: "sources", sources });
     const w = askReducer(g, { type: "delta", text: "x" });
-    const d = askReducer(w, { type: "done" });
+    const d = askReducer(w, { type: "done", llmCalled: true });
     const c = askReducer(d, { type: "revealed", now: 5000 });
     expect(w.sources).toEqual(sources);
     expect(d.sources).toEqual(sources);
@@ -118,7 +131,7 @@ describe("askReducer", () => {
 
   test("CA-8: done solo marca doneReceived y no cambia la fase", () => {
     const w = askReducer(searching, { type: "delta", text: "x" });
-    const d = askReducer(w, { type: "done" });
+    const d = askReducer(w, { type: "done", llmCalled: true });
     expect(d.doneReceived).toBe(true);
     expect(d.phase).toBe("writing");
   });
@@ -132,7 +145,7 @@ describe("askReducer", () => {
 
   test("CA-8: done y revealed completan con finishedAt", () => {
     const w = askReducer(searching, { type: "delta", text: "x" });
-    const d = askReducer(w, { type: "done" });
+    const d = askReducer(w, { type: "done", llmCalled: true });
     const c = askReducer(d, { type: "revealed", now: 5000 });
     expect(c.phase).toBe("complete");
     expect(c.finishedAt).toBe(5000);
@@ -143,6 +156,7 @@ describe("askReducer", () => {
     const c = askReducer(
       askReducer(askReducer(searching, { type: "delta", text: "x" }), {
         type: "done",
+        llmCalled: true,
       }),
       { type: "revealed", now: 5000 },
     );
@@ -151,20 +165,21 @@ describe("askReducer", () => {
 
   test("CA-10: fail conserva el texto y pasa a failed", () => {
     const w = askReducer(searching, { type: "delta", text: "Texto parcial" });
-    const f = askReducer(w, { type: "fail", now: 3000 });
+    const f = askReducer(w, { type: "fail", now: 3000, error: GENERIC });
     expect(f.phase).toBe("failed");
     expect(f.text).toBe("Texto parcial");
     expect(f.finishedAt).toBe(3000);
   });
 
   test("CA-10: fail fuera de una pregunta en curso no cambia nada", () => {
-    expect(askReducer(initial, { type: "fail", now: 1 })).toEqual(initial);
+    expect(askReducer(initial, { type: "fail", now: 1, error: GENERIC })).toEqual(initial);
   });
 
   test("CA-9: submit después de complete limpia todo y suma el id", () => {
     const c = askReducer(
       askReducer(askReducer(searching, { type: "delta", text: "viejo" }), {
         type: "done",
+        llmCalled: true,
       }),
       { type: "revealed", now: 5000 },
     );
@@ -178,17 +193,19 @@ describe("askReducer", () => {
       doneReceived: false,
       startedAt: 7000,
       finishedAt: null,
+      notFound: false,
+      error: null,
     });
   });
 
   test("CA-8: isBusy es true solo en searching, generating y writing", () => {
     const g = askReducer(searching, { type: "sources", sources });
     const w = askReducer(g, { type: "delta", text: "x" });
-    const c = askReducer(askReducer(w, { type: "done" }), {
+    const c = askReducer(askReducer(w, { type: "done", llmCalled: true }), {
       type: "revealed",
       now: 2000,
     });
-    const f = askReducer(w, { type: "fail", now: 2000 });
+    const f = askReducer(w, { type: "fail", now: 2000, error: GENERIC });
     expect(isBusy(initial)).toBe(false);
     expect(isBusy(searching)).toBe(true);
     expect(isBusy(g)).toBe(true);
@@ -202,5 +219,123 @@ describe("askReducer", () => {
     expect(completedSeconds(base)).toBe(4);
     expect(completedSeconds({ ...base, finishedAt: 1000 + 4600 })).toBe(5);
     expect(completedSeconds({ ...base, finishedAt: 1000 + 100 })).toBe(1);
+  });
+});
+
+describe("not_found", () => {
+  const withText = (text: string) =>
+    askReducer(searching, { type: "delta", text });
+
+  test("CA-1: done con llmCalled false y revealed pasa a not_found", () => {
+    const d = askReducer(withText(NO_ANSWER), {
+      type: "done",
+      llmCalled: false,
+    });
+    expect(d.notFound).toBe(true);
+    const r = askReducer(d, { type: "revealed", now: 5000 });
+    expect(r.phase).toBe("not_found");
+    expect(r.finishedAt).toBe(5000);
+  });
+
+  test("CA-2: done con llmCalled true y el texto igual a la frase pasa a not_found", () => {
+    const d = askReducer(withText(`"${NO_ANSWER}"`), {
+      type: "done",
+      llmCalled: true,
+    });
+    const r = askReducer(d, { type: "revealed", now: 5000 });
+    expect(r.phase).toBe("not_found");
+  });
+
+  test("CA-3: done con otro texto pasa a complete", () => {
+    const d = askReducer(withText(`${NO_ANSWER} Sin embargo, Depends sirve.`), {
+      type: "done",
+      llmCalled: true,
+    });
+    expect(d.notFound).toBe(false);
+    expect(askReducer(d, { type: "revealed", now: 5000 }).phase).toBe(
+      "complete",
+    );
+  });
+
+  test("CA-1: isBusy es false en not_found", () => {
+    const d = askReducer(withText(NO_ANSWER), {
+      type: "done",
+      llmCalled: false,
+    });
+    expect(isBusy(askReducer(d, { type: "revealed", now: 5000 }))).toBe(false);
+  });
+
+  test("CA-1: submit vuelve notFound a false", () => {
+    const d = askReducer(withText(NO_ANSWER), {
+      type: "done",
+      llmCalled: false,
+    });
+    const r = askReducer(d, { type: "revealed", now: 5000 });
+    expect(
+      askReducer(r, { type: "submit", question: "otra", now: 9000 }).notFound,
+    ).toBe(false);
+  });
+});
+
+describe("visibleText", () => {
+  test("CA-1: es vacío con notFound", () => {
+    const d = askReducer(
+      askReducer(searching, { type: "delta", text: NO_ANSWER }),
+      { type: "done", llmCalled: false },
+    );
+    expect(visibleText(d)).toBe("");
+  });
+
+  test("CA-3: retiene el comienzo de la frase mientras no hay done", () => {
+    const w = askReducer(searching, { type: "delta", text: "No enc" });
+    expect(visibleText(w)).toBe("");
+  });
+
+  test("CA-3: muestra el texto apenas se aparta de la frase", () => {
+    const w = askReducer(searching, { type: "delta", text: "Para" });
+    expect(visibleText(w)).toBe("Para");
+  });
+
+  test("CA-3: con done muestra el texto aunque empiece como la frase", () => {
+    const d = askReducer(
+      askReducer(searching, { type: "delta", text: "No enc" }),
+      { type: "done", llmCalled: true },
+    );
+    expect(visibleText(d)).toBe("No enc");
+  });
+
+  test("CA-3: en failed lo retenido no aparece", () => {
+    const f = askReducer(
+      askReducer(searching, { type: "delta", text: "No enc" }),
+      { type: "fail", now: 3000, error: GENERIC },
+    );
+    expect(f.phase).toBe("failed");
+    expect(visibleText(f)).toBe("");
+  });
+});
+
+describe("error", () => {
+  const writing = askReducer(searching, { type: "delta", text: "parcial" });
+
+  test("CA-8: el estado inicial tiene error en null", () => {
+    expect(initialAskState.error).toBeNull();
+  });
+
+  test("CA-4: fail guarda el error con su retryAt", () => {
+    const error = { kind: "rate_limited", retryAt: 61_000 } as const;
+    const f = askReducer(writing, { type: "fail", now: 3000, error });
+    expect(f.phase).toBe("failed");
+    expect(f.error).toEqual(error);
+  });
+
+  test("CA-9: submit vuelve error a null", () => {
+    const f = askReducer(writing, {
+      type: "fail",
+      now: 3000,
+      error: { kind: "unavailable", retryAt: null },
+    });
+    expect(
+      askReducer(f, { type: "submit", question: "otra", now: 9000 }).error,
+    ).toBeNull();
   });
 });

@@ -14,7 +14,7 @@ import {
 } from "react";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { completedSeconds, isBusy } from "@/lib/ask/state";
+import { completedSeconds, isBusy, visibleText } from "@/lib/ask/state";
 import { fill } from "@/lib/i18n/format";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
 import { cn } from "@/lib/utils";
@@ -23,9 +23,11 @@ import { Answer } from "./answer";
 import { CitationsProvider } from "./citations-context";
 import { Composer } from "./composer";
 import { ErrorCard } from "./error-card";
+import { NotFoundCard } from "./not-found-card";
 import { SourceList } from "./source-list";
 import { useAsk } from "./use-ask";
 import { useCitedIds } from "./use-cited-ids";
+import { useCountdown } from "./use-countdown";
 import { useReveal } from "./use-reveal";
 
 // Carga diferida: evita incluir `motion` ni `sonner` en la hidratación inicial de la portada.
@@ -79,14 +81,21 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   const toastOffset = composerSpace + TOAST_GAP;
 
   const isIdle = state.phase === "idle";
+  const notFound = state.phase === "not_found";
+  const restoreQuestion = state.phase === "failed" || notFound;
   const busy = isBusy(state);
+  const remaining = useCountdown(
+    state.phase === "failed" ? state.error?.retryAt ?? null : null,
+  );
+  const locked = remaining !== null && remaining > 0;
   const sources = state.sources ?? [];
   const ids = useMemo(
     () => state.sources?.map((source) => source.id) ?? [],
     [state.sources],
   );
   const cited = useCitedIds(state.text, ids, state.phase === "complete");
-  const { shown, caughtUp } = useReveal(state.text, {
+  const visible = visibleText(state);
+  const { shown, caughtUp } = useReveal(visible, {
     instant: state.phase === "failed",
   });
 
@@ -144,7 +153,8 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   // Devuelve el foco al terminar o fallar y avisa cuando la respuesta se completa (una vez por `id`).
   useEffect(() => {
     if (
-      (state.phase === "complete" || state.phase === "failed") &&
+      (state.phase === "complete" || restoreQuestion) &&
+      !locked &&
       focusedIdRef.current !== state.id
     ) {
       focusedIdRef.current = state.id;
@@ -167,7 +177,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
         });
       }
     }
-  }, [state, texts.complete, texts.dismiss, toasterId]);
+  }, [state, restoreQuestion, locked, texts.complete, texts.dismiss, toasterId]);
 
   // Marca <html> mientras hay una pregunta en pantalla: debajo de 1280px, el encabezado del sitio
   // oculta su nombre para dejarle lugar al compacto. Si la página queda oculta (Cache Components),
@@ -248,10 +258,9 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                   <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
                     {state.question}
                   </h2>
-                  {(state.phase === "searching" ||
-                    state.phase === "generating") && (
+                  {busy && visible === "" && (
                     <AskStatus
-                      phase={state.phase}
+                      phase={state.phase === "searching" ? "searching" : "generating"}
                       startedAt={state.startedAt}
                       texts={texts}
                     />
@@ -264,15 +273,29 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                         texts={texts}
                         sources={sources}
                       />
+                      {notFound && (
+                        <NotFoundCard reviewed={sources.length} texts={texts.notFound} />
+                      )}
                       {state.phase === "failed" && (
                         <ErrorCard
+                          error={state.error}
+                          remaining={remaining}
                           texts={texts}
+                          onRetry={() => {
+                            composerWrapRef.current?.focus({ preventScroll: true });
+                            submit(state.question);
+                          }}
                           className={shown ? "mt-5" : undefined}
                         />
                       )}
                     </div>
                     {sources.length > 0 && (
-                      <SourceList sources={sources} texts={texts} cited={cited} />
+                      <SourceList
+                        title={notFound ? texts.notFound.sourcesTitle : texts.sourcesTitle}
+                        sources={sources}
+                        texts={texts}
+                        cited={cited}
+                      />
                     )}
                   </div>
                 </div>
@@ -285,6 +308,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
       <ViewTransition update={ASK_COMPOSER_MOVE} default="none">
         <div
           ref={composerWrapRef}
+          tabIndex={-1}
           className={cn(
             "sticky bottom-0 mt-auto w-full max-w-[68ch] bg-background pt-4 pb-2",
             !isIdle && "mx-auto",
@@ -292,11 +316,12 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
         >
           <Composer
             texts={texts}
-            busy={busy}
+            busy={busy || locked}
             onSubmit={submit}
             textareaRef={textareaRef}
+            clearId={state.id}
             restore={
-              state.phase === "failed"
+              restoreQuestion
                 ? { id: state.id, text: state.question }
                 : null
             }

@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { streamAsk } from "@/lib/ask/client";
+import { classifyFailure } from "@/lib/ask/failure";
 import { askReducer, initialAskState } from "@/lib/ask/state";
 
 export function useAsk() {
@@ -39,12 +40,13 @@ export function useAsk() {
             dispatch({ type: "delta", text: event.data.text });
           } else if (event.type === "done") {
             gotDone = true;
-            dispatch({ type: "done" });
+            dispatch({ type: "done", llmCalled: event.data.llm_called });
           }
         }
-      } catch {
+      } catch (err) {
         inFlightRef.current = false;
-        dispatch({ type: "fail", now: Date.now() });
+        const now = Date.now();
+        dispatch({ type: "fail", now, error: classifyFailure(err, now) });
       } finally {
         if (!gotDone) {
           inFlightRef.current = false;
