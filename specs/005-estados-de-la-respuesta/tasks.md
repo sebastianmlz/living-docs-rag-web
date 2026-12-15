@@ -84,3 +84,14 @@ Rama: feat/005-response-states
   - cubre: CA-9
   - archivos: `src/components/ui/button.tsx`, `src/components/ask/error-card.tsx`, `src/components/ask/composer.tsx`, `src/components/theme/theme-toggle.tsx`, `src/components/ask/ask-panel.tsx`, `src/app/globals.css` (los que hagan falta); tests: `e2e/ask-errors.spec.ts`
   - complejidad: baja
+
+- [ ] T9: Tests que prueban cada regla por separado.
+  - issue: #37
+  - "No encontrado" por cada regla sola: `done` con `llmCalled: false` y un texto que no es la frase da "no encontrado"; `llmCalled: true` con la frase, también. Hoy el test de la primera regla usa además la frase, así que si se quitara esa regla seguiría en verde.
+  - Límite por cada condición sola: un 429 sin `code` da `rate_limited`, y `rate_limited` sin 429 (por un evento `error`) también.
+  - De punta a punta: una respuesta que falla con texto retenido (un delta que es el comienzo de la frase y después un evento `error` o un corte del stream) muestra la tarjeta de error, y ese texto nunca aparece en pantalla.
+  - Mientras el texto se retiene, el área de la respuesta queda vacía, y por eso no se dibuja el cursor.
+  - cubre: CA-1, CA-2, CA-3, CA-4, CA-10
+  - archivos: tests: `src/lib/ask/state.test.ts`, `src/lib/ask/failure.test.ts`, `e2e/ask-not-found.spec.ts`, `e2e/ask-errors.spec.ts`, `e2e/support/ask.ts`
+  - implementador: ninguno
+  - complejidad: baja
