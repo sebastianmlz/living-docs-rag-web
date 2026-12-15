@@ -74,3 +74,13 @@ Rama: feat/005-response-states
   - cubre: CA-2, CA-3
   - archivos: `src/lib/ask/no-answer.ts`; tests: `src/lib/ask/no-answer.test.ts`, `e2e/ask-not-found.spec.ts`
   - complejidad: baja
+
+- [ ] T8: El foco de las tarjetas de respuesta, como en el resto de la página.
+  - issue: #36
+  - Con el foco del teclado, "Reintentar" muestra el anillo de `DESIGN.md` (2px teal con 2px de separación), igual que "Preguntar", y no el anillo de 3px de shadcn.
+  - Después de "Reintentar" por teclado, mientras corre la respuesta, ningún anillo envuelve el contenedor de la caja: el anillo aparece solo alrededor de un elemento interactivo.
+  - El foco se mueve como lo dejó la T6: al reintentar no queda en `body`, y al terminar vuelve a la caja.
+  - El estilo de foco de los botones vive en un solo lugar: hoy "Preguntar" y el botón de tema lo repiten a mano sobre `Button`.
+  - cubre: CA-9
+  - archivos: `src/components/ui/button.tsx`, `src/components/ask/error-card.tsx`, `src/components/ask/composer.tsx`, `src/components/theme/theme-toggle.tsx`, `src/components/ask/ask-panel.tsx`, `src/app/globals.css` (los que hagan falta); tests: `e2e/ask-errors.spec.ts`
+  - complejidad: baja
