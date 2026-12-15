@@ -50,6 +50,14 @@ export const es = {
       sourcesTitle: "Secciones revisadas",
     },
     retry: "Reintentar",
+    rateLimit: {
+      resetsAt: "Se renueva a las {time} (en {remaining}).",
+      hoursMinutes: "{hours} h {minutes} min",
+      hours: "{hours} h",
+      minutes: "{minutes} min",
+      lessThanMinute: "menos de 1 min",
+      expired: "Ya puedes preguntar de nuevo.",
+    },
     failures: {
       rate_limited: {
         title: "Llegaste al límite de preguntas de hoy",

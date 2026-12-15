@@ -52,6 +52,14 @@ export const en = {
       sourcesTitle: "Reviewed sections",
     },
     retry: "Retry",
+    rateLimit: {
+      resetsAt: "It resets at {time} (in {remaining}).",
+      hoursMinutes: "{hours} h {minutes} min",
+      hours: "{hours} h",
+      minutes: "{minutes} min",
+      lessThanMinute: "less than 1 min",
+      expired: "You can ask again now.",
+    },
     failures: {
       rate_limited: {
         title: "You've reached today's question limit",

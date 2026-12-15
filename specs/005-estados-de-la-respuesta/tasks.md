@@ -46,7 +46,7 @@ Rama: feat/005-response-states
   - complejidad: media
   - implementador: astra
 
-- [ ] T5: Cuenta regresiva del límite.
+- [x] T5: Cuenta regresiva del límite.
   - `pnpm dlx shadcn@latest add swamimalode07/rare-ui/animated-counter`, con el comentario de licencia de RareUI arriba y sin animación con movimiento reducido.
   - Agrega `useCountdown` y `RateLimitCountdown`: la frase oculta para el lector de pantalla y la visible con el odómetro, con cada número en su `span` con `data-testid` y `data-value`.
   - `ErrorCard` muestra la cuenta en `rate_limited` con `retryAt`. `AskPanel` bloquea la caja mientras falte tiempo.

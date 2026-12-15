@@ -27,6 +27,7 @@ import { NotFoundCard } from "./not-found-card";
 import { SourceList } from "./source-list";
 import { useAsk } from "./use-ask";
 import { useCitedIds } from "./use-cited-ids";
+import { useCountdown } from "./use-countdown";
 import { useReveal } from "./use-reveal";
 
 // Carga diferida: evita incluir `motion` ni `sonner` en la hidratación inicial de la portada.
@@ -83,6 +84,10 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   const notFound = state.phase === "not_found";
   const restoreQuestion = state.phase === "failed" || notFound;
   const busy = isBusy(state);
+  const remaining = useCountdown(
+    state.phase === "failed" ? state.error?.retryAt ?? null : null,
+  );
+  const locked = remaining !== null && remaining > 0;
   const sources = state.sources ?? [];
   const ids = useMemo(
     () => state.sources?.map((source) => source.id) ?? [],
@@ -273,6 +278,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                       {state.phase === "failed" && (
                         <ErrorCard
                           error={state.error}
+                          remaining={remaining}
                           texts={texts}
                           onRetry={() => submit(state.question)}
                           className={shown ? "mt-5" : undefined}
@@ -305,7 +311,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
         >
           <Composer
             texts={texts}
-            busy={busy}
+            busy={busy || locked}
             onSubmit={submit}
             textareaRef={textareaRef}
             clearId={state.id}

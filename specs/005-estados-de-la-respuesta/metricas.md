@@ -10,7 +10,7 @@
 | T2 | Astra (Codex) | 0 | No | Un fallo inicial de restauración de la pregunta no se reprodujo en 15 repeticiones ni en la suite completa |
 | T3 | Neon (agy) | 0 | No | El pedido se entregó con `terminal send`: `worker-start --terminal` no lo admite un worker |
 | T4 | Astra (Codex) | 0 | No | Lanzado con `worker-start --agent codex` (sin terminal): un worker no puede usar `--terminal` ni `terminal send` |
-| T5 | | | | |
+| T5 | Astra (Codex) | 0 | No | Lanzado con `worker-start --agent codex`; el evaluador revisó /es y /en, oscuro, claro y móvil |
 
 ## Auditor (GPT-6.3 Astra)
 

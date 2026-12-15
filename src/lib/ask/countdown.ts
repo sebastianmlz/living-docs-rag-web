@@ -1,14 +1,7 @@
 import { fill } from "@/lib/i18n/format";
+import type { Dictionary } from "@/lib/i18n/get-dictionary";
 
-// Tipo local hasta que T5 agregue `ask.rateLimit` a los diccionarios.
-export type RateLimitTexts = {
-  resetsAt: string;
-  hoursMinutes: string;
-  hours: string;
-  minutes: string;
-  lessThanMinute: string;
-  expired: string;
-};
+export type RateLimitTexts = Dictionary["ask"]["rateLimit"];
 
 export type Remaining =
   | { kind: "expired" }
@@ -34,10 +27,17 @@ export function formatClock(date: Date): string {
   return `${hours}:${minutes}`;
 }
 
-export function describeRemaining(r: Remaining, texts: RateLimitTexts): string {
+export function remainingTemplate(r: Remaining, texts: RateLimitTexts): string {
   if (r.kind === "expired") return texts.expired;
   if (r.kind === "lessThanMinute") return texts.lessThanMinute;
-  if (r.hours === 0) return fill(texts.minutes, { minutes: r.minutes });
-  if (r.minutes === 0) return fill(texts.hours, { hours: r.hours });
-  return fill(texts.hoursMinutes, { hours: r.hours, minutes: r.minutes });
+  if (r.hours === 0) return texts.minutes;
+  if (r.minutes === 0) return texts.hours;
+  return texts.hoursMinutes;
+}
+
+export function describeRemaining(r: Remaining, texts: RateLimitTexts): string {
+  const template = remainingTemplate(r, texts);
+  return r.kind === "time"
+    ? fill(template, { hours: r.hours, minutes: r.minutes })
+    : template;
 }

@@ -5,14 +5,23 @@ import { Button } from "@/components/ui/button";
 import type { AskError } from "@/lib/ask/failure";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
 
+import { RateLimitCountdown } from "./rate-limit-countdown";
+
 type ErrorCardProps = {
   error: AskError | null;
-  texts: Pick<Dictionary["ask"], "failures" | "retry">;
+  remaining: number | null;
+  texts: Pick<Dictionary["ask"], "failures" | "retry" | "rateLimit">;
   onRetry: () => void;
   className?: string;
 };
 
-export function ErrorCard({ error, texts, onRetry, className }: ErrorCardProps) {
+export function ErrorCard({
+  error,
+  remaining,
+  texts,
+  onRetry,
+  className,
+}: ErrorCardProps) {
   const kind = error?.kind ?? "generic";
   const { title, body, hint } = texts.failures[kind];
   const retryable =
@@ -29,7 +38,15 @@ export function ErrorCard({ error, texts, onRetry, className }: ErrorCardProps) 
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription>
         <p>{body}</p>
-        <p>{hint}</p>
+        {error?.kind === "rate_limited" && error.retryAt !== null && remaining !== null ? (
+          <RateLimitCountdown
+            retryAt={error.retryAt}
+            remaining={remaining}
+            texts={texts.rateLimit}
+          />
+        ) : (
+          <p>{hint}</p>
+        )}
       </AlertDescription>
       {retryable && (
         <Button variant="outline" size="lg" onClick={onRetry}>
