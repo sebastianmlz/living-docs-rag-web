@@ -65,3 +65,12 @@ Rama: feat/005-response-states
   - archivos: `src/lib/ask/client.ts`, `src/lib/ask/failure.ts`, `src/components/ask/rate-limit-countdown.tsx`, `src/components/ask/error-card.tsx`, `src/components/ask/ask-panel.tsx`; tests: `src/lib/ask/client.test.ts`, `src/lib/ask/failure.test.ts`, `e2e/ask-rate-limit.spec.ts`, `e2e/ask-errors.spec.ts`
   - complejidad: media
   - implementador: astra
+
+- [x] T7: La frase de "no encontrado" con cualquier énfasis de Markdown.
+  - issue: #35
+  - `isNoAnswer` y `couldBeNoAnswer` reconocen también la frase en cursiva o negrita con guion bajo (`_frase_`, `__frase__`) y entre backticks, y retienen todos sus prefijos mientras llega, como hoy con `**`.
+  - Las formas que ya se reconocen (sin énfasis, con comillas, con `**`) siguen igual.
+  - En `/en`, una respuesta `__frase__` muestra el bloque "not found" en inglés, sin la frase en español.
+  - cubre: CA-2, CA-3
+  - archivos: `src/lib/ask/no-answer.ts`; tests: `src/lib/ask/no-answer.test.ts`, `e2e/ask-not-found.spec.ts`
+  - complejidad: baja

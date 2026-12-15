@@ -152,6 +152,79 @@ for (const v of variants) {
   });
 }
 
+const emphasized = [
+  { name: "en cursiva con guion bajo", mark: "_" },
+  { name: "en negrita con guion bajo", mark: "__" },
+  { name: "entre backticks", mark: "`" },
+];
+
+for (const v of emphasized) {
+  test(`CA-2: en /en la frase ${v.name} sale como "not found"`, async ({
+    page,
+  }) => {
+    const t = languages.find((l) => l.lang === "en")!;
+    await mockAsk(page, (route) =>
+      fulfillSse(
+        route,
+        answerBody(sampleSources, [v.mark + NO_ANSWER + v.mark]),
+      ),
+    );
+    await ask(page, t.lang);
+
+    const card = page.getByTestId("ask-not-found");
+    await expect(card).toBeVisible();
+    await expect(card).toContainText(t.title);
+    await expect(card).toContainText(t.reviewedOther);
+    await expect(card).toContainText(t.hintReviewed);
+    await expect(
+      page
+        .getByTestId("sources")
+        .getByRole("heading", { level: 3, name: t.sourcesTitle }),
+    ).toBeVisible();
+    await expect(page.locator("body")).not.toContainText("que tengo indexada");
+    await expect(page.getByText(t.complete)).toHaveCount(0);
+
+    const box = page.getByRole("textbox", { name: t.label });
+    await expect(box).toHaveValue(QUESTION);
+    await expect(box).toBeEnabled();
+  });
+
+  test(`CA-3: la frase ${v.name} se retiene mientras llega`, async ({
+    page,
+  }) => {
+    const hand = await streamAskByHand(page);
+    await ask(page);
+
+    await hand.push(sse([["sources", sampleSources]]));
+    await hand.push(
+      sse([["delta", { text: `${v.mark}No encontré esto` }]]),
+    );
+    await expect(page.getByTestId("ask-status")).toContainText(
+      "Generando respuesta…",
+    );
+    await expect(page.getByTestId("answer")).toHaveText("");
+
+    await hand.push(
+      sse([
+        [
+          "delta",
+          { text: NO_ANSWER.slice("No encontré esto".length) + v.mark },
+        ],
+      ]),
+    );
+    await expect(page.getByTestId("ask-status")).toContainText(
+      "Generando respuesta…",
+    );
+    await expect(page.getByTestId("answer")).toHaveText("");
+    await expect(page.locator("body")).not.toContainText("que tengo indexada");
+
+    await hand.push(sse([["done", DONE]]));
+    await expect(page.getByTestId("ask-not-found")).toBeVisible();
+    await expect(page.getByTestId("ask-status")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText("que tengo indexada");
+  });
+}
+
 test("CA-3: el texto que puede ser la frase se retiene hasta que llega done", async ({
   page,
 }) => {
