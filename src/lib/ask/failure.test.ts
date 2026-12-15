@@ -34,6 +34,22 @@ describe("classifyFailure", () => {
     });
   });
 
+  test("CA-4: un 429 sin code da rate_limited", () => {
+    const error = new AskFailure({ kind: "http", status: 429, retryAfter: 60 });
+    expect(classifyFailure(error, NOW)).toEqual({
+      kind: "rate_limited",
+      retryAt: 1_060_000,
+    });
+  });
+
+  test("CA-4: el code rate_limited sin status 429 (evento error) da rate_limited", () => {
+    const error = new AskFailure({ kind: "api_error", code: "rate_limited" });
+    expect(classifyFailure(error, NOW)).toEqual({
+      kind: "rate_limited",
+      retryAt: null,
+    });
+  });
+
   test("CA-5: 429 sin retryAfter da rate_limited con retryAt null", () => {
     const error = new AskFailure({
       kind: "http",

@@ -174,6 +174,29 @@ export function fulfillError(
   });
 }
 
+// Vigila desde ahora todo lo que se ve en la página. `seen()` dice si `text` estuvo visible en algún
+// momento, aunque después haya desaparecido. Se llama con la página ya cargada.
+export async function watchForText(page: Page, text: string) {
+  await page.evaluate((needle) => {
+    const w = window as unknown as { __textSeen: boolean };
+    const check = () => {
+      if (document.body.innerText.includes(needle)) w.__textSeen = true;
+    };
+    w.__textSeen = false;
+    check();
+    new MutationObserver(check).observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    });
+  }, text);
+
+  return {
+    seen: () => page.evaluate(() => (window as unknown as { __textSeen: boolean }).__textSeen),
+  };
+}
+
 // Un stream que el test alimenta a mano. `route.fulfill` entrega el cuerpo entero de una vez, así que
 // para probar lo que pasa mientras llegan los deltas se reemplaza `fetch` de `POST ${API_URL}/ask`.
 export async function streamAskByHand(page: Page) {

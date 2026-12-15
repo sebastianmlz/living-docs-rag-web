@@ -8,6 +8,7 @@ import {
   mockAsk,
   sse,
   streamAskByHand,
+  watchForText,
 } from "./support/ask";
 
 test.use({ reducedMotion: "reduce" });
@@ -153,6 +154,50 @@ test("CA-8: un stream que se corta a mitad es genérico, no de red", async ({ pa
   const cardBox = await card.boundingBox();
   expect(answerBox!.y).toBeLessThan(cardBox!.y);
 });
+
+const retainedFailures = [
+  {
+    name: "un evento error",
+    lang: "es",
+    kind: "unavailable",
+    cut: (hand: Awaited<ReturnType<typeof streamAskByHand>>) =>
+      hand.push(sse([["error", { code: "unavailable", message: "mensaje-interno-api" }]])),
+  },
+  {
+    name: "un corte del stream",
+    lang: "en",
+    kind: "generic",
+    cut: (hand: Awaited<ReturnType<typeof streamAskByHand>>) => hand.fail(),
+  },
+] as const;
+
+for (const failure of retainedFailures) {
+  test(`CA-10: en /${failure.lang} con texto retenido, ${failure.name} muestra la tarjeta y ese texto nunca se ve`, async ({
+    page,
+  }) => {
+    const t = base[failure.lang];
+    const hand = await streamAskByHand(page);
+    await page.goto(`/${failure.lang}`);
+    await page.getByRole("textbox", { name: t.label }).fill("¿Qué es Depends?");
+    await page.getByRole("button", { name: t.button }).click();
+    const retained = await watchForText(page, "No encontré");
+
+    await hand.push(sse([sources, ["delta", { text: "No encontré esto" }]]));
+    // La lista de fuentes confirma que el stream ya se está leyendo.
+    await expect(page.getByTestId("sources")).toBeVisible();
+    await expect(page.getByTestId("answer")).toHaveText("");
+    await failure.cut(hand);
+
+    const card = page.getByTestId("ask-error");
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAttribute("data-kind", failure.kind);
+    await expect(card).toContainText(kinds[failure.kind][failure.lang][0]);
+    await expect(card).not.toContainText("mensaje-interno-api");
+    await expect(page.getByTestId("answer")).toHaveText("");
+    await expect(page.getByText(t.complete)).toHaveCount(0);
+    expect(await retained.seen()).toBe(false);
+  });
+}
 
 test("CA-9: Reintentar manda un solo POST más, con la misma pregunta", async ({ page }) => {
   const gate = deferred();

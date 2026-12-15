@@ -226,8 +226,8 @@ describe("not_found", () => {
   const withText = (text: string) =>
     askReducer(searching, { type: "delta", text });
 
-  test("CA-1: done con llmCalled false y revealed pasa a not_found", () => {
-    const d = askReducer(withText(NO_ANSWER), {
+  test("CA-1: done con llmCalled false y un texto que no es la frase pasa a not_found", () => {
+    const d = askReducer(withText("FastAPI usa Depends."), {
       type: "done",
       llmCalled: false,
     });

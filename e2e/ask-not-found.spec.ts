@@ -10,6 +10,7 @@ import {
   sampleSources,
   sse,
   streamAskByHand,
+  watchForText,
 } from "./support/ask";
 
 test.use({ reducedMotion: "reduce" });
@@ -112,6 +113,19 @@ for (const t of languages) {
     await expect(box).toBeFocused();
   });
 }
+
+test("CA-1: done con llm_called false es \"no encontrado\" aunque el texto no sea la frase", async ({
+  page,
+}) => {
+  await mockAsk(page, (route) =>
+    fulfillSse(route, answerBody([], ["Otro texto del servidor."], true, DONE_NO_LLM)),
+  );
+  await ask(page);
+
+  await expect(page.getByTestId("ask-not-found")).toBeVisible();
+  await expect(page.getByTestId("answer")).toHaveText("");
+  await expect(page.getByText(/^Respuesta completa en \d+ s$/)).toHaveCount(0);
+});
 
 test("CA-2: con una sola fuente el bloque dice 1 sección", async ({ page }) => {
   await mockAsk(page, (route) =>
@@ -251,6 +265,33 @@ test("CA-3: el texto que puede ser la frase se retiene hasta que llega done", as
   await expect(page.getByTestId("ask-not-found")).toBeVisible();
   await expect(page.getByTestId("ask-status")).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText("que tengo indexada");
+});
+
+test("CA-3: mientras el texto se retiene, el área de la respuesta queda vacía y sin cursor", async ({
+  page,
+}) => {
+  const hand = await streamAskByHand(page);
+  await ask(page);
+  const retained = await watchForText(page, "No encontré esto");
+  const answer = page.getByTestId("answer");
+  const caret = (el: Element) => getComputedStyle(el, "::after").content;
+
+  await hand.push(sse([["sources", sampleSources]]));
+  await hand.push(sse([["delta", { text: "No encontré esto" }]]));
+  await expect(page.getByTestId("ask-status")).toContainText("Generando respuesta…");
+  await expect(answer).toHaveAttribute("aria-busy", "true");
+  await expect(answer).toHaveText("");
+  // Sin ningún elemento adentro (un párrafo vacío ya dibujaría el cursor) y sin cursor propio.
+  await expect(answer.locator("*")).toHaveCount(0);
+  expect(await answer.evaluate(caret)).toBe("none");
+  expect(await retained.seen()).toBe(false);
+
+  // Control: apenas el texto se aparta, se muestra y el cursor aparece.
+  await hand.push(sse([["delta", { text: " en otro lado." }]]));
+  const paragraph = answer.locator("p");
+  await expect(paragraph).toContainText("No encontré esto en otro lado.");
+  expect(await paragraph.evaluate(caret)).toBe('""');
+  expect(await retained.seen()).toBe(true);
 });
 
 test("CA-3: una respuesta normal que empieza igual se muestra desde el principio", async ({

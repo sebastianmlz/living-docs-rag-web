@@ -85,7 +85,7 @@ Rama: feat/005-response-states
   - archivos: `src/components/ui/button.tsx`, `src/components/ask/error-card.tsx`, `src/components/ask/composer.tsx`, `src/components/theme/theme-toggle.tsx`, `src/components/ask/ask-panel.tsx`, `src/app/globals.css` (los que hagan falta); tests: `e2e/ask-errors.spec.ts`
   - complejidad: baja
 
-- [ ] T9: Tests que prueban cada regla por separado.
+- [x] T9: Tests que prueban cada regla por separado.
   - issue: #37
   - "No encontrado" por cada regla sola: `done` con `llmCalled: false` y un texto que no es la frase da "no encontrado"; `llmCalled: true` con la frase, también. Hoy el test de la primera regla usa además la frase, así que si se quitara esa regla seguiría en verde.
   - Límite por cada condición sola: un 429 sin `code` da `rate_limited`, y `rate_limited` sin 429 (por un evento `error`) también.
