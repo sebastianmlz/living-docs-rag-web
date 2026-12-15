@@ -20,6 +20,7 @@ Reglas:
 
 - Solo escribes tests (y helpers en `e2e/support/` si hace falta). Nunca código de la app.
 - Prueba comportamiento visible, no detalles de implementación.
+- Cada test tiene que fallar con una implementación equivocada, no solo con una que falta: afirma todo lo que pide el CA (el texto, el estado, si queda habilitado o no), no solo que algo aparece. Antes de terminar, pregúntate por cada test qué implementación incorrecta lo pasaría.
 - Si la spec no alcanza para escribir un test sin inventar (falta un nombre, un texto, una respuesta de la API), no lo inventes: termina con `rechazado` y di qué falta.
 
 Responde solo con el contrato de `AGENTS.md`. En `archivos`, los tests que escribiste.

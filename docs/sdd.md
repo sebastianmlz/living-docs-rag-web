@@ -20,8 +20,8 @@ Seis roles: Claude planifica, testea y evalúa; Gemini implementa; GPT audita. A
 | Planificador | Claude Opus 5.5 | Mi idea + memorias relevantes de Engram | `requirements.md`, `design.md`, `tasks.md` |
 | Auditor | GPT-6.3 Astra (Codex), esfuerzo high, solo lectura | Ruta a la spec, o la rama terminada | Hallazgos ordenados por gravedad; no bloquea |
 | Tester | Claude Sonnet 5.5 | Ruta a los criterios de aceptación | Tests que fallan hasta que la tarea esté hecha |
-| Implementador | Gemini 4 Neon, esfuerzo high (Carbon high si falla dos veces). A prueba: GPT-6.3 Astra high en las tareas con `implementador: astra` | Ruta a una tarea + ruta a sus tests | Código que pasa los tests |
-| Evaluador | Claude Opus 5.5 | Diff + ruta a la spec | Aprobado o rechazado + motivo |
+| Implementador | Gemini 4 Neon, esfuerzo high (Carbon high si falla dos veces). A prueba: GPT-6.3 Astra high en las tareas con `implementador: astra` | Ruta a una tarea + ruta a sus tests | Código que pasa los tests, refactorizado |
+| Evaluador | Claude Opus 5.5 | Diff con los checks en verde + ruta a la spec | Aprobado o rechazado + motivo y observaciones |
 
 Por qué cada modelo:
 
@@ -30,6 +30,7 @@ Por qué cada modelo:
 - **Neon con escalamiento a Carbon:** la implementación es el rol que más tokens consume. Carbon se usa solo en tareas marcadas `complejidad: alta` o tras dos rechazos.
 - **Esfuerzo high, no xhigh, y sin repetir al evaluador (desde la 004):** lo que gasta no es el razonamiento sino la cantidad de llamadas, porque cada una reenvía todo el contexto. En la 004, las tareas más caras hicieron 65 a 73 llamadas, y cerca de un tercio fue revisar la app en Chrome y esperar la suite e2e, dos cosas que el evaluador vuelve a hacer. Por eso el implementador corre solo los tests de su tarea mientras trabaja y la suite completa una vez al final, y no abre el navegador: la revisión visual es solo del evaluador. Las tareas ya llegan chicas y con su contexto, así que xhigh no agrega calidad. Los números están en `specs/004-fuentes-y-citas/metricas.md`.
 - **Astra como auditor:** en las features 002 y 003 el evaluador no rechazó ninguna tarea, y lo que se escapó vino de huecos de la spec. Un modelo de otro provider mira la spec antes de que yo la apruebe y la rama antes del PR, donde Claude no ve sus propios puntos ciegos. Su informe no bloquea: yo decido qué tomar.
+- **El evaluador como revisor de código (desde la 006):** además de verificar la spec, juzga lo que una máquina no puede: si cada test fallaría con el código roto, la complejidad, la duplicación y cómo encaja la tarea con las anteriores. Lo menor va en `observaciones`, que antes se perdía, y los checks los corre el worker antes, para no gastar Opus en eso. Se calibró metiendo bugs a propósito en la T5 de la 005, de a uno: el contador que rueda con movimiento reducido, la caja que no se desbloquea con su test debilitado, y lógica duplicada en vez de usar la función que ya existía. El evaluador anterior atrapó los dos bugs y aprobó la duplicación. El nuevo rechazó los tres en menos de un minuto cada uno, y aprobó la T5 limpia con una observación de foco que en la 005 recién encontró la auditoría de la rama. Si cambia su prompt, la calibración se repite: un clon con `main` antes de la feature, el diff de una tarea aprobada más un bug, y `claude --agent evaluador -p "<el pedido del worker>"`.
 - **Astra como implementador, a prueba:** solo en las tareas que marco con `implementador: astra`, para compararlo con Neon con las métricas de `metricas.md`. Si un reintento falla, escala a Carbon igual que Neon.
 
 Regla: no se duplican roles entre providers, salvo la prueba de Astra como implementador. Si falta cuota de Opus, el primero que baja a Sonnet es el planificador en features chicas; el evaluador nunca.
@@ -152,7 +153,8 @@ flowchart TD
     ok3 -- sí --> dis
     ok3 -- no --> test[Tester: tests que fallan]
     test --> impl[Implementador: Gemini Neon, o Astra a prueba]
-    impl --> eval{Evaluador}
+    impl --> checks{Checks: lint, tipos y tests}
+    checks -- en verde --> eval{Evaluador}
     eval -- aprobado --> commit[Commit de la tarea]
     commit -- quedan tareas --> test
     commit -- no quedan --> aud2[Auditor: revisa la rama]
@@ -160,13 +162,15 @@ flowchart TD
     ok4 -- sí --> test
     ok4 -- no --> pr[Push y PR]
     pr --> merge([Reviso el PR y mergeo])
-    eval -- 1.er rechazo --> impl
-    eval -- 2.º rechazo --> carbon[Implementador: Gemini Carbon]
-    carbon --> eval
-    eval -- 3.er rechazo --> stop([Orca se detiene y me pregunta])
+    checks -- fallan --> rech{Rechazo}
+    eval -- rechazado --> rech
+    rech -- 1.º --> impl
+    rech -- 2.º --> carbon[Implementador: Gemini Carbon]
+    carbon --> checks
+    rech -- 3.º --> stop([Orca se detiene y me pregunta])
 ```
 
-El planificador repite hasta que apruebo la spec; después cada tarea de `tasks.md` recorre tester → implementador → evaluador, en su propio worker de Orca. Un rechazo vuelve al implementador; el segundo escala a Carbon. Si tomo hallazgos de la auditoría de la rama, se vuelven una tarea más.
+El planificador repite hasta que apruebo la spec; después cada tarea de `tasks.md` recorre tester → implementador → checks → evaluador, en su propio worker de Orca. Los checks (lint, tipos y la suite completa) los corre el worker antes de llamar al evaluador; si fallan, es un rechazo y el evaluador no se gasta. Un rechazo vuelve al implementador; el segundo escala a Carbon. Si tomo hallazgos de la auditoría de la rama u observaciones del evaluador, se vuelven una tarea más.
 
 Mi segunda aprobación es el diseño: reviso `design.md` y `tasks.md` antes de que empiece el tester. Revisar una página toma 5 minutos; corregir código hecho sobre una spec mal escrita toma la tarde.
 
@@ -256,6 +260,8 @@ estado: aprobado | rechazado | hecho
 motivo: máximo 3 líneas
 archivos: lista de rutas tocadas
 ```
+
+El evaluador suma `observaciones:`, con lo menor que no bloquea. El worker las anota en `metricas.md` y yo elijo cuáles tomar al cerrar la feature, junto con la auditoría de la rama.
 
 4. **Una tarea, una sesión.** Al cerrar cada tarea: commit, resumen en Engram (lo escribe el evaluador), y la siguiente arranca limpia. Vale también para el orquestador: cada tarea la coordina un worker de Orca nuevo, y la sesión principal solo recibe su contrato. En la 004, con una sola sesión para toda la feature, el orquestador hizo 180 llamadas que reenviaban un historial de hasta 150k tokens: fue lo que más gastó de Claude.
 5. **Menos ruido de herramientas.** Tests en modo silencioso mostrando solo fallos (`vitest run --reporter=dot`, `playwright test --reporter=line`), grep antes que leer archivos completos, nunca `node_modules`, lockfiles ni logs grandes.

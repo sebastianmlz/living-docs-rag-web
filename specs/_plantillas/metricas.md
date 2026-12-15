@@ -8,6 +8,13 @@
 | --- | --- | --- | --- | --- |
 | T1 | Neon high | 0 | no | |
 
+## Observaciones del evaluador
+
+<!-- Lo menor que no bloqueó, una fila por observación. El worker las anota al aprobar la tarea; al cerrar la feature se muestran junto a las auditorías, y el usuario elige qué tomar. -->
+
+| Tarea | Observación | ¿Se tomó? |
+| --- | --- | --- |
+
 ## Auditor (GPT-6.3 Astra)
 
 | Auditoría | Hallazgos | Tomados | Notas |

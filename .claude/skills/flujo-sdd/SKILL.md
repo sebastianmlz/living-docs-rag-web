@@ -1,6 +1,6 @@
 ---
 name: flujo-sdd
-description: Orquesta las tareas de una feature con la spec ya aprobada (specs/NNN-<feature>/tasks.md) - auditoría de la spec, un worker de Orca por tarea (tester, implementador y evaluador, con máximo 2 rechazos), auditoría de la rama y PR. Se invoca a mano, por ejemplo "/flujo-sdd 001-pregunta".
+description: Orquesta las tareas de una feature con la spec ya aprobada (specs/NNN-<feature>/tasks.md) - auditoría de la spec, un worker de Orca por tarea (tester, implementador, checks y evaluador, con máximo 2 rechazos), auditoría de la rama y PR. Se invoca a mano, por ejemplo "/flujo-sdd 001-pregunta".
 disable-model-invocation: true
 argument-hint: <NNN-feature>
 ---
@@ -14,7 +14,7 @@ Feature: `specs/$ARGUMENTS/`.
 Hay dos niveles, para que ninguna sesión crezca de más (cada llamada reenvía todo el historial):
 
 - **La sesión principal** (esta) arranca la feature y la cierra. Entre medio solo lanza **un worker de Orca por tarea** y lee su contrato de tres líneas.
-- **El worker de cada tarea** arranca limpio, hace tester → implementador → evaluador → commit, y termina. Sigue la sección "Una tarea", más abajo.
+- **El worker de cada tarea** arranca limpio, hace tester → implementador → checks → evaluador → commit, y termina. Sigue la sección "Una tarea", más abajo.
 
 La feature corre sola. Se detiene solo cuando hace falta una decisión del usuario (`docs/sdd.md`, Quién decide qué): elegir hallazgos de una auditoría, una spec que no alcanza, un test en disputa que el tester no acepta, o un tercer rechazo.
 
@@ -72,12 +72,12 @@ Por cada tarea sin marcar de `tasks.md`, en orden y de a una (cada tarea parte d
    ```
    El hook del repo lo deja en solo lectura (sin escribir ni editar archivos, y solo comandos de lectura), porque el pedido nombra el rol del auditor. Cuando Orca te despierte, guarda su informe tal cual en `.sdd/auditoria-rama-sonnet.md`. No uses `agy -p`: sin una persona que apruebe, agy corta la corrida al primer permiso que no tiene.
 
-   Muéstrale al usuario los informes tal cual y pregúntale qué hallazgos toma. Si hay dos, marca los que se repiten. No corrijas nada por tu cuenta. Si toma alguno:
-   - Agrega a `tasks.md` una tarea nueva, "Arreglos de la auditoría de la rama", con cada hallazgo tomado como un punto que se pueda probar, y los CA que toca en `cubre:`. Escríbelo con cuidado: un punto imposible de cumplir hace que el tester escriba un test imposible.
+   Muéstrale al usuario los informes tal cual, más la tabla Observaciones del evaluador de `metricas.md`, y pregúntale qué hallazgos y observaciones toma. Si hay dos informes, marca los hallazgos que se repiten, también con una observación. No corrijas nada por tu cuenta. Si toma alguno:
+   - Agrega a `tasks.md` una tarea nueva, "Arreglos de la auditoría de la rama", con cada hallazgo u observación tomados como un punto que se pueda probar, y los CA que toca en `cubre:`. Escríbelo con cuidado: un punto imposible de cumplir hace que el tester escriba un test imposible.
    - En el issue, desmarca los CA que toca.
    - Lánzala como cualquier otra tarea.
    - Lo que no toma, si vale la pena, va como issue de seguimiento (paso 5).
-3. En `metricas.md`, completa la tabla de auditorías (cuántos hallazgos hubo y cuántos tomó el usuario) y el consumo. El porcentaje de cuota de cada agente (Claude, Codex, Antigravity) está en `%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca: anota el de antes de la primera tarea y el de ahora. Los tokens de Codex están en sus `~/.codex/sessions/<fecha>/rollout-*.jsonl` (el último `token_count`). El tiempo lo completa el usuario.
+3. En `metricas.md`, completa la tabla de auditorías (cuántos hallazgos hubo y cuántos tomó el usuario), la columna "¿Se tomó?" de las observaciones del evaluador y el consumo. El porcentaje de cuota de cada agente (Claude, Codex, Antigravity) está en `%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca: anota el de antes de la primera tarea y el de ahora. Los tokens de Codex están en sus `~/.codex/sessions/<fecha>/rollout-*.jsonl` (el último `token_count`). El tiempo lo completa el usuario.
 4. **Push y PR**, sin preguntar: `git push -u origin <rama>` y `gh pr create` con el título como un commit y el cuerpo de `docs/git.md`, con `Closes #N`. Espera el CI con `gh pr checks <N> --watch`. Si falla, detente y avisa.
 5. Dile al usuario que el PR está listo para revisar. El merge es suyo; hazlo solo si te lo pide (`gh pr merge <N> --merge`, y después la limpieza local de `docs/git.md`). Si quedaron límites conocidos o bugs anotados en `metricas.md`, propónle la lista de issues de seguimiento y crea los que elija.
 
@@ -94,14 +94,15 @@ Para los comandos de Orca, carga primero la skill `orchestration`: eres un worke
 2. **Implementador.** Ver "Implementador en agy" y "Implementador en Codex", abajo: los dos son un worker de Orca propio. Si devuelve `rechazado`, mira el porqué:
    - Si dice que un test está mal y señala uno concreto (archivo, línea y por qué), retoma al mismo tester con ese motivo para que lo arregle sin cambiar lo que comprueba el criterio. Después vuelve al implementador, con un worker nuevo. No cuenta como rechazo.
    - Si el tester no está de acuerdo, o la causa es la spec (falta algo o pide algo imposible), detente.
-3. **Evaluador.** Lanza el subagente `evaluador` con: `tarea Tn de specs/<feature>/tasks.md`.
-4. **Resultado.**
+3. **Checks.** Corre `pnpm lint`, `pnpm typecheck`, `pnpm test --reporter=dot` y `pnpm test:e2e`. Antes del e2e, cierra lo que escuche en el puerto 3100: un evaluador anterior pudo dejar su servidor abierto. Si algo falla, es un rechazo del código y cuenta como tal (paso 5): vuelve al paso 2 con las líneas del fallo como motivo, sin lanzar al evaluador. La revisión de una persona, o de un agente, empieza con los checks en verde.
+4. **Evaluador.** Lanza el subagente `evaluador` con: `tarea Tn de specs/<feature>/tasks.md. Checks en verde: lint, typecheck, test y test:e2e.`
+5. **Resultado.**
    - `aprobado`:
-     - Marca la tarea `[x]` en `tasks.md` y completa su fila en `metricas.md`: implementador, rechazos, escalamiento y notas.
+     - Marca la tarea `[x]` en `tasks.md` y completa su fila en `metricas.md`: implementador, rechazos, escalamiento y notas. Si trae `observaciones` (distintas de `ninguna`), anota cada una en la tabla Observaciones del evaluador de `metricas.md`.
      - Commitea todo con `git add -A` y `git commit -m "feat(<alcance>): Tn <descripción> [CA-n]"`, o `fix`/`test`/`chore` según la tarea, sin `Co-Authored-By`. `<alcance>` es la rama de `Rama:` sin `feat/`, número incluido: con `feat/005-response-states`, `feat(005-response-states): ...`.
      - Marca en el issue los criterios que ya se cumplen: los que cubre esta tarea y ninguna tarea sin marcar. Baja el cuerpo con `gh issue view <N> --json body --jq .body` a un archivo, cambia esas casillas a `- [x]` y súbelo con `gh issue edit <N> --body-file <archivo>`.
    - `rechazado` por el código: vuelve al paso 2 con el motivo. Primer rechazo: reintento con el mismo modelo. Segundo rechazo: escala a Carbon. Si Carbon también es rechazado, detente. Nunca más intentos que esos: los bucles son lo que más cuota gasta.
-   - `rechazado` porque un test está mal (no el código): retoma al tester como en el paso 2, y después vuelve a lanzar al evaluador. Al implementador vuelve solo si el código también tiene que cambiar. No cuenta como rechazo.
+   - `rechazado` porque un test está mal o es débil (no el código): retoma al tester como en el paso 2, y después vuelve a los checks y al evaluador. Al implementador vuelve solo si el código también tiene que cambiar. No cuenta como rechazo.
 
 ### Implementador en agy
 
