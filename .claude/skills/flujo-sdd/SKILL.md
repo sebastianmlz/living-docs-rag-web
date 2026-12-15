@@ -66,12 +66,18 @@ Por cada tarea sin marcar de `tasks.md`, en orden y de a una (cada tarea parte d
    ```
    codex exec -m gpt-6.3-astra -c model_reasoning_effort=high -s read-only -o .sdd/auditoria-rama.md "Lee primero tu rol en .codex/roles/auditor.md y síguelo. Pedido: rama <rama>"
    ```
-   Muéstrale al usuario `.sdd/auditoria-rama.md` tal cual y pregúntale qué hallazgos toma. No corrijas nada por tu cuenta. Si toma alguno:
+   Si la feature pide la auditoría doble, o Codex no está disponible, lánzala también (o en su lugar) con Sonnet en agy, como worker de Orca:
+   ```
+   orca orchestration worker-start --environment local --worktree current --agent antigravity --model claude-sonnet-5-5-medium --task-title "<feature> auditoría de la rama" --spec "Lee primero tu rol en .codex/roles/auditor.md y síguelo. Pedido: rama <rama>. Responde con worker_done y el informe como cuerpo."
+   ```
+   El hook del repo lo deja en solo lectura (sin escribir ni editar archivos, y solo comandos de lectura), porque el pedido nombra el rol del auditor. Cuando Orca te despierte, guarda su informe tal cual en `.sdd/auditoria-rama-sonnet.md`. No uses `agy -p`: sin una persona que apruebe, agy corta la corrida al primer permiso que no tiene.
+
+   Muéstrale al usuario los informes tal cual y pregúntale qué hallazgos toma. Si hay dos, marca los que se repiten. No corrijas nada por tu cuenta. Si toma alguno:
    - Agrega a `tasks.md` una tarea nueva, "Arreglos de la auditoría de la rama", con cada hallazgo tomado como un punto que se pueda probar, y los CA que toca en `cubre:`. Escríbelo con cuidado: un punto imposible de cumplir hace que el tester escriba un test imposible.
    - En el issue, desmarca los CA que toca.
    - Lánzala como cualquier otra tarea.
    - Lo que no toma, si vale la pena, va como issue de seguimiento (paso 5).
-3. En `metricas.md`, completa la tabla de auditorías (cuántos hallazgos hubo y cuántos tomó el usuario) y lo que sepas del consumo. El porcentaje de cuota y el tiempo los completa el usuario.
+3. En `metricas.md`, completa la tabla de auditorías (cuántos hallazgos hubo y cuántos tomó el usuario) y el consumo. El porcentaje de cuota de cada agente (Claude, Codex, Antigravity) está en `%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca: anota el de antes de la primera tarea y el de ahora. Los tokens de Codex están en sus `~/.codex/sessions/<fecha>/rollout-*.jsonl` (el último `token_count`). El tiempo lo completa el usuario.
 4. **Push y PR**, sin preguntar: `git push -u origin <rama>` y `gh pr create` con el título como un commit y el cuerpo de `docs/git.md`, con `Closes #N`. Espera el CI con `gh pr checks <N> --watch`. Si falla, detente y avisa.
 5. Dile al usuario que el PR está listo para revisar. El merge es suyo; hazlo solo si te lo pide (`gh pr merge <N> --merge`, y después la limpieza local de `docs/git.md`). Si quedaron límites conocidos o bugs anotados en `metricas.md`, propónle la lista de issues de seguimiento y crea los que elija.
 
@@ -85,78 +91,43 @@ Esta sección la sigue el worker de una tarea. Recibes `Feature` y `Tarea` (y, s
 Para los comandos de Orca, carga primero la skill `orchestration`: eres un worker, y además coordinas al implementador.
 
 1. **Tester.** Lanza el subagente `tester` con: `tarea Tn de specs/<feature>/tasks.md`. Si devuelve `rechazado`, la spec no alcanza: detente.
-2. **Implementador.** Ver "Implementador en agy" y "Implementador en Codex", abajo. Si devuelve `rechazado`, mira el porqué:
-   - Si dice que un test está mal y señala uno concreto (archivo, línea y por qué), retoma al mismo tester con ese motivo para que lo arregle sin cambiar lo que comprueba el criterio. Después vuelve al implementador, con un agy nuevo. No cuenta como rechazo.
+2. **Implementador.** Ver "Implementador en agy" y "Implementador en Codex", abajo: los dos son un worker de Orca propio. Si devuelve `rechazado`, mira el porqué:
+   - Si dice que un test está mal y señala uno concreto (archivo, línea y por qué), retoma al mismo tester con ese motivo para que lo arregle sin cambiar lo que comprueba el criterio. Después vuelve al implementador, con un worker nuevo. No cuenta como rechazo.
    - Si el tester no está de acuerdo, o la causa es la spec (falta algo o pide algo imposible), detente.
 3. **Evaluador.** Lanza el subagente `evaluador` con: `tarea Tn de specs/<feature>/tasks.md`.
 4. **Resultado.**
    - `aprobado`:
      - Marca la tarea `[x]` en `tasks.md` y completa su fila en `metricas.md`: implementador, rechazos, escalamiento y notas.
-     - Commitea todo con `git add -A` y `git commit -m "feat(<alcance>): Tn <descripción> [CA-n]"`, o `fix`/`test`/`chore` según la tarea, sin `Co-Authored-By`.
+     - Commitea todo con `git add -A` y `git commit -m "feat(<alcance>): Tn <descripción> [CA-n]"`, o `fix`/`test`/`chore` según la tarea, sin `Co-Authored-By`. `<alcance>` es la rama de `Rama:` sin `feat/`, número incluido: con `feat/005-response-states`, `feat(005-response-states): ...`.
      - Marca en el issue los criterios que ya se cumplen: los que cubre esta tarea y ninguna tarea sin marcar. Baja el cuerpo con `gh issue view <N> --json body --jq .body` a un archivo, cambia esas casillas a `- [x]` y súbelo con `gh issue edit <N> --body-file <archivo>`.
    - `rechazado` por el código: vuelve al paso 2 con el motivo. Primer rechazo: reintento con el mismo modelo. Segundo rechazo: escala a Carbon. Si Carbon también es rechazado, detente. Nunca más intentos que esos: los bucles son lo que más cuota gasta.
    - `rechazado` porque un test está mal (no el código): retoma al tester como en el paso 2, y después vuelve a lanzar al evaluador. Al implementador vuelve solo si el código también tiene que cambiar. No cuenta como rechazo.
 
 ### Implementador en agy
 
-El agente `implementador` de Antigravity (`.agents/agents/implementador.md`), como worker de Orca. Si la tarea dice `implementador: astra` y es su primer o segundo intento, usa en cambio Codex (ver "Implementador en Codex"); el escalamiento a Carbon es igual para los dos.
+El implementador de Antigravity, como worker de Orca propio, igual que Codex. Si la tarea dice `implementador: astra` y es su primer o segundo intento, usa en cambio Codex (ver "Implementador en Codex"); el escalamiento a Carbon es igual para los dos.
 
 - Modelo `gemini-4-neon-high` (Neon con esfuerzo high: xhigh no agrega calidad en tareas chicas y alarga el trabajo). Usa `gemini-4-carbon-high` si la tarea dice `complejidad: alta` o si es el segundo intento después de un rechazo.
-- Escribe el pedido en `.sdd/pedido.md` (está en `.gitignore`). Siempre con la misma forma, para que el caché sirva; solo cambian estas líneas:
-  ```
-  Tarea: Tn de specs/<feature>/tasks.md
-  Tests: <los archivos que devolvió el tester>
-  Rechazo anterior: <motivo del evaluador, o "ninguno">
-  ```
-- Escribe `.sdd/agy-settings.json` (sobrescríbelo si ya existe) con esta forma exacta y la ruta absoluta del worktree, con barras `\` (en JSON, `\\`):
-  ```json
-  {
-    "trustedWorkspaces": ["C:\\ruta\\del\\worktree"],
-    "permissions": {
-      "deny": [
-        "read_file(.env)", "read_file(.env.local)",
-        "read_file(.env.development)", "read_file(.env.development.local)",
-        "read_file(.env.production)", "read_file(.env.production.local)",
-        "read_file(.env.test)", "read_file(.env.test.local)",
-        "write_file(.env)", "write_file(.env.local)",
-        "write_file(.env.development)", "write_file(.env.development.local)",
-        "write_file(.env.production)", "write_file(.env.production.local)",
-        "write_file(.env.test)", "write_file(.env.test.local)"
-      ]
-    }
-  }
-  ```
-  `trustedWorkspaces` hace que agy confíe en la carpeta solo en esa sesión, sin preguntar y sin guardarlo. `permissions.deny` les bloquea los `.env` a sus herramientas de archivos, como `.claude/settings.json` a Claude. agy no acepta comodines en estas reglas: por eso van uno por uno.
-- Orca lanza `agy` sin poder elegir el agente, así que la terminal la abres tú y esperas a que arranque. `--dangerously-skip-permissions` hace que no pida permisos, como Claude Code en modo bypass (las reglas de deny siguen valiendo):
-  ```
-  orca terminal create --worktree current --title implementador-Tn --command "agy --agent implementador --model <modelo> --dangerously-skip-permissions --settings .sdd\agy-settings.json" --json
-  orca terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
-  ```
-  Si `wait` devuelve `blockedReason: agent-trust-workspace`, la ruta de `.sdd/agy-settings.json` no coincide con la del worktree. No contestes el diálogo ni cierres la pestaña (cerrarla con el diálogo abierto deja la carpeta como de confianza): detente y pide en el `motivo` que el usuario lo confirme en esa pestaña.
-- Dale el pedido y termina tu turno; Orca te despierta cuando el implementador termina:
-  ```
-  orca orchestration worker-start --environment local --terminal <handle> --spec-file .sdd/pedido.md
-  ```
-- Cuando termine, cierra su terminal: Orca no la cierra porque no la creó él. Así cada intento arranca con un agy nuevo.
-  ```
-  orca terminal close --terminal <handle> --tab
-  ```
-
-### Implementador en Codex (a prueba)
-
-Para las tareas con `implementador: astra`: GPT-6.3 Astra en Codex, con el mismo rol que el de agy. Codex lee `AGENTS.md`, las skills de `.agents/skills/` y sus MCPs de `.codex/config.toml` (Context7; ahí también queda apagado Engram).
-
-- El pedido, en `.sdd/pedido.md`, lleva una línea más al principio, porque Codex no tiene agentes propios como agy:
+- Escribe el pedido en `.sdd/pedido.md` (está en `.gitignore`). Siempre con la misma forma, para que el caché sirva; solo cambian las tres últimas líneas:
   ```
   Rol: sigue .agents/agents/implementador.md (el cuerpo; el frontmatter es la configuración de agy).
   Tarea: Tn de specs/<feature>/tasks.md
   Tests: <los archivos que devolvió el tester>
   Rechazo anterior: <motivo del evaluador, o "ninguno">
   ```
-- Abre la terminal tú, como con agy. Va sin sandbox ni permisos, igual que agy: dentro del sandbox de Windows los e2e tardan 20 veces más. Los `.env` quedan protegidos por la regla de `AGENTS.md`, como en agy.
+- Lánzalo y termina tu turno; Orca te despierta con su `worker_done`:
   ```
-  orca terminal create --worktree current --title implementador-Tn --command "codex -m gpt-6.3-astra -c model_reasoning_effort=high --dangerously-bypass-approvals-and-sandbox" --json
-  orca terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
+  orca orchestration worker-start --environment local --worktree current --agent antigravity --model <modelo> --task-title "<feature> Tn implementador" --spec-file .sdd/pedido.md
   ```
-  Si `wait` devuelve un bloqueo (un aviso o el diálogo de confianza de Codex), no lo contestes: detente y pide en el `motivo` que el usuario lo resuelva en esa pestaña.
-- Después, igual que con agy: `worker-start --terminal`, y al terminar, `orca terminal close`.
+  Cada intento es un worker nuevo, así que arranca sin historial. No uses `--terminal` ni `orca terminal send`: Orca no los deja usar desde un worker.
+- Orca corre agy como `agy acp`, sin `--agent` ni `--settings`. Por eso el rol va en la línea `Rol:`, y lo que el frontmatter del agente aseguraba lo fuerza el hook del repo (`.agents/hooks.json`): ningún agente toca los `.env*`, y el pedido que nombra el rol del implementador solo puede usar las herramientas de su frontmatter y Context7.
+
+### Implementador en Codex (a prueba)
+
+Para las tareas con `implementador: astra`: GPT-6.3 Astra en Codex, con el mismo pedido que agy (`.sdd/pedido.md`, con la línea `Rol:`). Codex lee `AGENTS.md`, las skills de `.agents/skills/` y sus MCPs de `.codex/config.toml` (Context7; ahí también queda apagado Engram).
+
+```
+orca orchestration worker-start --environment local --worktree current --agent codex --model gpt-6.3-astra --effort high --task-title "<feature> Tn implementador" --spec-file .sdd/pedido.md
+```
+
+Orca corre Codex como `codex app-server`, con el acceso que diga su ajuste de permisos para agentes nuevos (hoy `full-access`: sin sandbox, como hace falta para que los e2e no tarden 20 veces más). Para comprobarlo, el último `~/.codex/sessions/<fecha>/rollout-*.jsonl` dice `sandbox_policy` y `approval_policy`. Los `.env` quedan protegidos por la regla de `AGENTS.md`.

@@ -44,15 +44,17 @@ En la carpeta del repo:
 
 - Abre `agy` una vez y acepta el diálogo de confianza de la carpeta.
 - `agy agents` muestra `implementador`.
-- `agy --agent implementador -p "Lista solo los nombres de tus servidores MCP"` responde solo `context7`, sin `engram` ni `chrome-devtools`: es el único que declara el agente (`.agents/agents/implementador.md`). La primera vez tarda mientras `npx` lo descarga.
+- `agy mcp list` muestra `context7`. Si no está: `agy mcp add context7 cmd -- /c npx -y @upstash/context7-mcp@4.9.6` desde PowerShell (Git Bash convierte el `/c` en `C:/`). Va en la configuración global porque agy no tiene MCPs por proyecto, y el implementador lo necesita cuando Orca lo lanza sin `--agent`.
+- `.agents/hooks.json` es del repo: agy lo corre antes de cada herramienta (ver `docs/sdd.md`). Usa `node`.
 - `/skills`, dentro de `agy`, muestra `frontend-design`, `systematic-debugging` y `modern-web-guidance`.
 
 ## 6. Orca
 
 - Agrega el repo como proyecto en Orca.
 - Comprueba que estén las skills de Orca para los dos lados: `orca-cli` y `orchestration` en `~/.claude/skills/` y en `~/.gemini/config/skills/`.
-- `orca orchestration worker-start --help` debe aceptar `--terminal <handle>`: Orca no elige el agente de `agy`, así que `flujo-sdd` abre la terminal con `agy --agent implementador` y le pasa la tarea por ahí.
-- Cada worktree nuevo de Orca es una carpeta nueva para `agy`, que normalmente pregunta si confías en ella. El orquestador lo evita: escribe la ruta del worktree en `.sdd/agy-settings.json`, junto con las reglas que le bloquean los `.env`, y lanza `agy` con `--settings`, que vale solo para esa sesión y no toca tu configuración global.
+- `orca agent installed` muestra `antigravity` y `codex`: el worker de cada tarea los lanza con `orca orchestration worker-start --agent <id>`.
+- En los ajustes de Orca, el permiso por defecto de los agentes tiene que ser `full-access`. Codex y agy corren sin sandbox, como hace falta para los e2e, y sin pedir permisos que nadie va a aprobar.
+- Orca copia a cada sesión de agy tu `~/.gemini/antigravity-cli/settings.json`: si una carpeta nueva pregunta si confías en ella, agrégala ahí en `trustedWorkspaces`.
 
 ## 7. Primer uso: la prueba de humo
 
