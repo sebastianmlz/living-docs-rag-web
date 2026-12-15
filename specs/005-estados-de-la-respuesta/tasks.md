@@ -95,3 +95,12 @@ Rama: feat/005-response-states
   - archivos: tests: `src/lib/ask/state.test.ts`, `src/lib/ask/failure.test.ts`, `e2e/ask-not-found.spec.ts`, `e2e/ask-errors.spec.ts`, `e2e/support/ask.ts`
   - implementador: ninguno
   - complejidad: baja
+
+- [ ] T10: El "no encontrado" se anuncia de forma confiable.
+  - issue: #38
+  - Desde que se envía la pregunta hasta que termina, la página tiene una región `role="status"` que sigue montada aunque cambie de fase (hoy la de `AskStatus` desaparece al terminar). Al llegar el "no encontrado", el título y la explicación del bloque se escriben en esa región ya montada.
+  - El bloque visible (`data-testid="ask-not-found"`) se ve igual, pero sin `role="status"` propio: el mensaje se anuncia una sola vez.
+  - Los avisos de "Buscando en la documentación…" y "Generando respuesta…" y el de "Respuesta completa" se anuncian como hoy.
+  - cubre: CA-1, CA-2
+  - archivos: `src/components/ask/not-found-card.tsx`, `src/components/ask/ask-panel.tsx`, `src/components/ask/ask-status.tsx` (los que hagan falta); tests: `e2e/ask-not-found.spec.ts`
+  - complejidad: baja
