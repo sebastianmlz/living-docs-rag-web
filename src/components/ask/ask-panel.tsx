@@ -14,7 +14,7 @@ import {
 } from "react";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { completedSeconds, isBusy } from "@/lib/ask/state";
+import { completedSeconds, isBusy, visibleText } from "@/lib/ask/state";
 import { fill } from "@/lib/i18n/format";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
 import { cn } from "@/lib/utils";
@@ -23,6 +23,7 @@ import { Answer } from "./answer";
 import { CitationsProvider } from "./citations-context";
 import { Composer } from "./composer";
 import { ErrorCard } from "./error-card";
+import { NotFoundCard } from "./not-found-card";
 import { SourceList } from "./source-list";
 import { useAsk } from "./use-ask";
 import { useCitedIds } from "./use-cited-ids";
@@ -79,6 +80,8 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   const toastOffset = composerSpace + TOAST_GAP;
 
   const isIdle = state.phase === "idle";
+  const notFound = state.phase === "not_found";
+  const restoreQuestion = state.phase === "failed" || notFound;
   const busy = isBusy(state);
   const sources = state.sources ?? [];
   const ids = useMemo(
@@ -86,7 +89,8 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
     [state.sources],
   );
   const cited = useCitedIds(state.text, ids, state.phase === "complete");
-  const { shown, caughtUp } = useReveal(state.text, {
+  const visible = visibleText(state);
+  const { shown, caughtUp } = useReveal(visible, {
     instant: state.phase === "failed",
   });
 
@@ -144,7 +148,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   // Devuelve el foco al terminar o fallar y avisa cuando la respuesta se completa (una vez por `id`).
   useEffect(() => {
     if (
-      (state.phase === "complete" || state.phase === "failed") &&
+      (state.phase === "complete" || restoreQuestion) &&
       focusedIdRef.current !== state.id
     ) {
       focusedIdRef.current = state.id;
@@ -167,7 +171,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
         });
       }
     }
-  }, [state, texts.complete, texts.dismiss, toasterId]);
+  }, [state, restoreQuestion, texts.complete, texts.dismiss, toasterId]);
 
   // Marca <html> mientras hay una pregunta en pantalla: debajo de 1280px, el encabezado del sitio
   // oculta su nombre para dejarle lugar al compacto. Si la página queda oculta (Cache Components),
@@ -248,10 +252,9 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                   <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
                     {state.question}
                   </h2>
-                  {(state.phase === "searching" ||
-                    state.phase === "generating") && (
+                  {busy && visible === "" && (
                     <AskStatus
-                      phase={state.phase}
+                      phase={state.phase === "searching" ? "searching" : "generating"}
                       startedAt={state.startedAt}
                       texts={texts}
                     />
@@ -264,6 +267,9 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                         texts={texts}
                         sources={sources}
                       />
+                      {notFound && (
+                        <NotFoundCard reviewed={sources.length} texts={texts.notFound} />
+                      )}
                       {state.phase === "failed" && (
                         <ErrorCard
                           texts={texts}
@@ -272,7 +278,12 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                       )}
                     </div>
                     {sources.length > 0 && (
-                      <SourceList sources={sources} texts={texts} cited={cited} />
+                      <SourceList
+                        title={notFound ? texts.notFound.sourcesTitle : texts.sourcesTitle}
+                        sources={sources}
+                        texts={texts}
+                        cited={cited}
+                      />
                     )}
                   </div>
                 </div>
@@ -296,7 +307,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
             onSubmit={submit}
             textareaRef={textareaRef}
             restore={
-              state.phase === "failed"
+              restoreQuestion
                 ? { id: state.id, text: state.question }
                 : null
             }

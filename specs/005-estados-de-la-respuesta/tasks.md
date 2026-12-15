@@ -15,7 +15,7 @@ Rama: feat/005-response-states
   - archivos: `src/lib/ask/no-answer.ts` (nuevo), `src/lib/ask/state.ts`, `src/components/ask/use-ask.ts`; tests: `src/lib/ask/no-answer.test.ts` (nuevo), `src/lib/ask/state.test.ts`
   - complejidad: media
 
-- [ ] T2: Bloque "no encontrado" y texto retenido.
+- [x] T2: Bloque "no encontrado" y texto retenido.
   - `pnpm dlx shadcn@latest add alert`, adaptado a `DESIGN.md`: variantes `destructive` y `neutral`.
   - Agrega `NotFoundCard`.
   - `AskPanel` muestra `visibleText` y el estado mientras el texto visible esté vacío. Con `not_found`, muestra el bloque, devuelve la pregunta a la caja y el foco, y le pasa a `SourceList` el título "Secciones revisadas".

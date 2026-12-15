@@ -37,6 +37,18 @@ export const es = {
     uncited: "no citada",
     notifications: "Notificaciones",
     dismiss: "Cerrar aviso",
+    notFound: {
+      title: "No encontré esto en la documentación",
+      body: "La búsqueda no trajo ninguna sección de la documentación de FastAPI relacionada con tu pregunta.",
+      bodyReviewedOne:
+        "Revisé 1 sección de la documentación, pero no responde tu pregunta.",
+      bodyReviewedOther:
+        "Revisé {count} secciones de la documentación, pero ninguna responde tu pregunta.",
+      hint: "Prueba reformulando la pregunta con términos más específicos.",
+      hintReviewed:
+        "Prueba reformulando la pregunta con términos más específicos, o lee las secciones revisadas.",
+      sourcesTitle: "Secciones revisadas",
+    },
     errorTitle: "No se pudo completar la respuesta",
     errorBody:
       "Algo falló al consultar la documentación: puede ser la conexión o el servidor.",

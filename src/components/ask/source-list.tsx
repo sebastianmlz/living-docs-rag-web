@@ -15,11 +15,12 @@ const MARKER_TEXT =
 
 type SourceListProps = {
   sources: AskSource[];
-  texts: Pick<Dictionary["ask"], "sourcesTitle" | "uncited">;
+  title: string;
+  texts: Pick<Dictionary["ask"], "uncited">;
   cited: ReadonlySet<number> | null;
 };
 
-export function SourceList({ sources, texts, cited }: SourceListProps) {
+export function SourceList({ sources, title, texts, cited }: SourceListProps) {
   const headingId = useId();
 
   // Al margen derecho (50vw − 34ch) le restamos 2rem de separación y 1.5rem de borde exterior.
@@ -32,7 +33,7 @@ export function SourceList({ sources, texts, cited }: SourceListProps) {
       {/* Desde 1280px la caja y las fuentes van en columnas distintas: no se descuenta la caja; se reserva el pie y se mantiene al menos 20rem (hasta 100svh − 3rem). */}
       <div className="xl:sticky xl:top-6 xl:flex xl:max-h-[min(calc(100svh-3rem),max(20rem,calc(100svh-13rem)))] xl:flex-col">
         <h3 id={headingId} className="text-base font-semibold leading-[1.6]">
-          {texts.sourcesTitle}
+          {title}
         </h3>
         <ol
           role="list"

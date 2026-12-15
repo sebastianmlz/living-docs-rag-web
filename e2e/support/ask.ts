@@ -138,13 +138,40 @@ export const longDeltas = [
   "Final [2].",
 ];
 
-// sources + deltas + done (sin done si withDone es false).
-export function answerBody(sources: unknown[], deltas: string[], withDone = true): string {
+// La frase fija de "no encontrado" del backend (`NO_ANSWER` en `src/ldr/generate/prompts.py`).
+export const NO_ANSWER =
+  "No encontré esto en la documentación de FastAPI que tengo indexada. Prueba reformulando la pregunta o con términos más específicos.";
+
+// El `done` de una respuesta sin búsqueda: no se llamó al LLM.
+export const DONE_NO_LLM = { retrieval_ms: 40, llm_called: false };
+
+// sources + deltas + done (sin done si withDone es false; `done` es el que se manda).
+export function answerBody(
+  sources: unknown[],
+  deltas: string[],
+  withDone = true,
+  done: unknown = DONE,
+): string {
   return sse([
     ["sources", sources],
     ...deltas.map((text): SseEvent => ["delta", { text }]),
-    ...(withDone ? [["done", DONE] as SseEvent] : []),
+    ...(withDone ? [["done", done] as SseEvent] : []),
   ]);
+}
+
+// Respuesta HTTP de error con { detail: { code, message } }, CORS y headers extra.
+export function fulfillError(
+  route: Route,
+  status: number,
+  code: string,
+  headers: Record<string, string> = {},
+) {
+  return route.fulfill({
+    status,
+    contentType: "application/json",
+    headers: { "Access-Control-Allow-Origin": "*", ...headers },
+    body: JSON.stringify({ detail: { code, message: "mensaje-interno-api" } }),
+  });
 }
 
 // Un stream que el test alimenta a mano. `route.fulfill` entrega el cuerpo entero de una vez, así que

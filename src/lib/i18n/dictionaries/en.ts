@@ -39,6 +39,18 @@ export const en = {
     uncited: "not cited",
     notifications: "Notifications",
     dismiss: "Dismiss",
+    notFound: {
+      title: "I couldn't find this in the docs",
+      body: "The search didn't return any section of the FastAPI docs related to your question.",
+      bodyReviewedOne:
+        "I reviewed 1 section of the docs, but it doesn't answer your question.",
+      bodyReviewedOther:
+        "I reviewed {count} sections of the docs, but none of them answers your question.",
+      hint: "Try rephrasing the question with more specific terms.",
+      hintReviewed:
+        "Try rephrasing the question with more specific terms, or read the reviewed sections.",
+      sourcesTitle: "Reviewed sections",
+    },
     errorTitle: "The answer couldn't be completed",
     errorBody:
       "Something went wrong while querying the docs: it may be the connection or the server.",
