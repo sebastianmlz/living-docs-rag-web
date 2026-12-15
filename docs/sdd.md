@@ -53,6 +53,8 @@ proyecto/
 ├── .agents/                   ← lo de Antigravity (agy)
 │   ├── agents/
 │   │   └── implementador.md   ← el rol de Gemini, con sus MCPs
+│   ├── hooks.json             ← reglas que agy aplica antes de cada herramienta
+│   ├── hooks/reglas.mjs
 │   └── skills/                ← skills del implementador (también las lee Codex)
 │       └── <skill>/SKILL.md
 ├── .codex/                    ← lo de Codex
@@ -69,11 +71,11 @@ proyecto/
     └── settings.json          ← hooks y permisos
 ```
 
-El implementador es un agente de Antigravity, como los de Claude Code: un rol con su identidad, sus herramientas y sus MCPs. Orca lanza `agy` con un modelo pero sin poder elegir el agente, así que el orquestador abre él mismo la terminal con `agy --agent implementador --model <modelo>` y le pasa la tarea con `worker-start --terminal` (ver `flujo-sdd`). Corre sin pedir permisos (`--dangerously-skip-permissions`, como Claude Code en modo bypass) y con `--settings .sdd\agy-settings.json`, que marca el worktree como de confianza solo para esa sesión (así no aparece el diálogo de confianza en cada worktree nuevo) y le bloquea los `.env` a sus herramientas de archivos. Ese bloqueo no alcanza a su terminal: en Windows agy no tiene sandbox que lo aplique ahí, así que para la terminal queda la regla de `AGENTS.md`. Sus MCPs van en su propio frontmatter (`mcpServers`): así quedan versionados sin depender de la configuración global de cada compu.
+El implementador de Antigravity tiene su rol en `.agents/agents/implementador.md`, con sus herramientas y sus MCPs en el frontmatter, por si se lo abre a mano con `agy --agent implementador`. En el flujo lo lanza el worker de cada tarea como worker de Orca propio (`worker-start --agent antigravity --model <modelo>`), y Orca corre agy como `agy acp`, sin `--agent` ni `--settings`. Por eso el pedido empieza con la línea `Rol:`, como con Codex, y lo que el frontmatter aseguraba lo fuerza `.agents/hooks.json`, un hook que agy corre antes de cada herramienta: ningún agente nombra un `.env*` (ni por archivo ni por comando), el pedido del implementador solo usa las herramientas de su frontmatter y Context7, y el del auditor queda en solo lectura. El hook decide por el rol que nombra el pedido; si falla, niega la herramienta, porque agy dejaría pasar todo. Context7 va en la configuración global de agy (`agy mcp add`), porque agy no tiene MCPs por proyecto.
 
 Codex no tiene agentes que se puedan lanzar como sesión propia: sus roles de `.codex/agents/` son solo para los subagentes que abre una sesión de Codex. Por eso el rol va en un archivo y el pedido empieza por "lee tu rol en ...". Codex lee solo `AGENTS.md`, las skills de `.agents/skills/` y `.codex/config.toml` (este último, si el proyecto es de confianza en su configuración de usuario). Ese archivo le carga Context7 y le apaga Engram, que viene de la configuración de usuario.
 
-- **Auditor:** `codex exec` con sandbox de solo lectura (`-s read-only`), lanzado por el orquestador. Deja el informe en `.sdd/`.
+- **Auditor:** `codex exec` con sandbox de solo lectura (`-s read-only`), lanzado por el orquestador. Deja el informe en `.sdd/`. La auditoría de la rama también puede ir con Sonnet en agy, como worker de Orca; ahí la solo lectura la fuerza el hook (ver `flujo-sdd`).
 - **Implementador a prueba:** usa el mismo rol que agy (`.agents/agents/implementador.md`, sin el frontmatter). Corre sin sandbox, como agy: en el sandbox de Windows los e2e tardaron 9,8 minutos contra 28 segundos fuera de él. El sandbox tampoco puede bloquear los `.env`, porque Vite y Next los leen al arrancar, y un bloqueo deja un permiso `DENY` persistente en el archivo. Para los dos queda la regla de `AGENTS.md`.
 
 Reglas de la estructura:
@@ -106,7 +108,7 @@ El tester no lleva skills: escribe tests desde la spec y `AGENTS.md`.
 
 ### MCPs: dónde se instalan y quién usa cada uno
 
-Mismas dos capas. **Dónde:** `.mcp.json` del repo para Claude Code, el frontmatter del implementador (`mcpServers`) para Gemini, `.codex/config.toml` para Codex (los mismos que Gemini, y Engram apagado), y Engram en la configuración de usuario. **Quién:** en los dos lados, el campo `tools:` de cada agente es una lista permitida; lo que no está ahí, no lo puede usar. En agy, además, `inheritMcp: false` hace que el implementador no herede ningún MCP, tampoco los globales (ahí queda Engram si lo usas en otros proyectos): solo tiene el que declara (Context7). Su `tools:` tiene que ser explícito: sin esa lista, agy no le da la terminal a un agente propio.
+Mismas dos capas. **Dónde:** `.mcp.json` del repo para Claude Code, el frontmatter del implementador (`mcpServers`) para Gemini, `.codex/config.toml` para Codex (los mismos que Gemini, y Engram apagado), y Engram en la configuración de usuario. **Quién:** en los dos lados, el campo `tools:` de cada agente es una lista permitida; lo que no está ahí, no lo puede usar. En agy, además, `inheritMcp: false` hace que el implementador no herede ningún MCP, tampoco los globales (ahí queda Engram si lo usas en otros proyectos): solo tiene el que declara (Context7). Su `tools:` tiene que ser explícito: sin esa lista, agy no le da la terminal a un agente propio. Eso vale cuando se lo abre con `--agent implementador`; en el flujo, Orca lo lanza sin el agente, así que carga los MCPs globales (Context7 y Engram) y la lista la aplica `.agents/hooks.json`, que le niega todo lo demás.
 
 | MCP | Planificador | Tester | Implementador (Gemini) | Evaluador |
 | --- | :-: | :-: | :-: | :-: |

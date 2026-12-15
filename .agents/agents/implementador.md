@@ -1,6 +1,6 @@
 ---
 name: implementador
-description: Escribe el código mínimo para que pasen los tests de una tarea de specs/NNN-<feature>/tasks.md, siguiendo su spec. Lo lanza el orquestador en una terminal de Orca con `agy --agent implementador --model <modelo>`.
+description: Escribe el código mínimo para que pasen los tests de una tarea de specs/NNN-<feature>/tasks.md, siguiendo su spec. En el flujo lo lanza el worker de cada tarea con `orca orchestration worker-start --agent antigravity`, sin este frontmatter: el rol llega por la línea `Rol:` del pedido y las herramientas las limita `.agents/hooks.json`.
 subagent: false
 inheritMcp: false
 mcpServers:

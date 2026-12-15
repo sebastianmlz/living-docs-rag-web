@@ -17,7 +17,7 @@
 
 ## Feature
 
-- Consumo de cuota por agente (`/usage` en Claude Code, `agy usage` en Antigravity, `/usage` en Codex):
+- Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca):
 - Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra):
 - Bugs encontrados después de aprobar:
 - Tiempo total, comparado con hacerlo solo con Opus:
