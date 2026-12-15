@@ -6,7 +6,7 @@
 
 | Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
 | --- | --- | --- | --- | --- |
-| T1 | | | | |
+| T1 | Neon (agy) | 0 | No | |
 | T2 | | | | |
 | T3 | | | | |
 | T4 | | | | |

@@ -5,7 +5,7 @@
 Issue: #33
 Rama: feat/005-response-states
 
-- [ ] T1: Lógica del "no encontrado".
+- [x] T1: Lógica del "no encontrado".
   - Agrega `no-answer.ts` (`NO_ANSWER`, `isNoAnswer` y `couldBeNoAnswer`), según el contrato de `design.md`.
   - `AskState` suma `notFound` y la fase `not_found`. `done` lleva `llmCalled` y decide `notFound`, y `revealed` pasa a `not_found` o a `complete`. Agrega `visibleText`.
   - `useAsk` despacha `done` con `llmCalled`.

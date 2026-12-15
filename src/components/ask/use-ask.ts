@@ -39,7 +39,7 @@ export function useAsk() {
             dispatch({ type: "delta", text: event.data.text });
           } else if (event.type === "done") {
             gotDone = true;
-            dispatch({ type: "done" });
+            dispatch({ type: "done", llmCalled: event.data.llm_called });
           }
         }
       } catch {
