@@ -32,7 +32,7 @@ export function ThemeToggle({ toDark, toLight }: ThemeToggleProps) {
       variant="ghost"
       size="icon"
       onClick={handleClick}
-      className="relative size-9 text-muted-foreground transition-colors duration-[var(--duration-fast)] hover:text-foreground focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+      className="relative size-9 text-muted-foreground transition-colors duration-[var(--duration-fast)] hover:text-foreground"
     >
       <Moon
         aria-hidden="true"
