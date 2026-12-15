@@ -16,6 +16,7 @@ export type AskFailureOptions = {
   kind: AskFailureKind;
   status?: number;
   code?: string;
+  retryAfter?: number;
   cause?: unknown;
 };
 
@@ -23,14 +24,21 @@ export class AskFailure extends Error {
   readonly kind: AskFailureKind;
   readonly status?: number;
   readonly code?: string;
+  readonly retryAfter?: number;
 
-  constructor({ kind, status, code, cause }: AskFailureOptions) {
+  constructor({ kind, status, code, retryAfter, cause }: AskFailureOptions) {
     super(`Ask failure: ${kind}`, cause !== undefined ? { cause } : undefined);
     this.name = "AskFailure";
     this.kind = kind;
     this.status = status;
     this.code = code;
+    this.retryAfter = retryAfter;
   }
+}
+
+export function parseRetryAfter(value: string | null): number | null {
+  if (value === null || !/^\d+$/.test(value)) return null;
+  return Number(value);
 }
 
 export type AskStreamEvent = Extract<
@@ -58,7 +66,7 @@ async function readNext(
   try {
     return await reader.read();
   } catch (cause) {
-    throw new AskFailure({ kind: "network", cause });
+    throw new AskFailure({ kind: "incomplete", cause });
   }
 }
 
@@ -81,7 +89,14 @@ export async function* streamAsk(question: string): AsyncGenerator<AskStreamEven
 
   if (!response.ok) {
     const code = await extractErrorCode(response);
-    throw new AskFailure({ kind: "http", status: response.status, code });
+    const retryAfter =
+      parseRetryAfter(response.headers.get("Retry-After")) ?? undefined;
+    throw new AskFailure({
+      kind: "http",
+      status: response.status,
+      code,
+      retryAfter,
+    });
   }
   if (!response.body) throw new AskFailure({ kind: "incomplete" });
 

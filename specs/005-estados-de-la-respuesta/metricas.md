@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- |
 | T1 | Neon (agy) | 0 | No | |
 | T2 | Astra (Codex) | 0 | No | Un fallo inicial de restauración de la pregunta no se reprodujo en 15 repeticiones ni en la suite completa |
-| T3 | | | | |
+| T3 | Neon (agy) | 0 | No | El pedido se entregó con `terminal send`: `worker-start --terminal` no lo admite un worker |
 | T4 | | | | |
 | T5 | | | | |
 

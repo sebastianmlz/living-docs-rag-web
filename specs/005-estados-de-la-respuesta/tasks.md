@@ -27,7 +27,7 @@ Rama: feat/005-response-states
   - complejidad: media
   - implementador: astra
 
-- [ ] T3: Lógica de los errores y de la cuenta.
+- [x] T3: Lógica de los errores y de la cuenta.
   - `client.ts` suma `parseRetryAfter`, y `AskFailure` suma `retryAfter`, que se lee del header en las respuestas no 2xx. Una lectura que falla a mitad del stream pasa a ser `incomplete`, no `network`.
   - Agrega `failure.ts` (`AskError` y `classifyFailure`) y `countdown.ts` (`remainingParts`, `formatClock` y `describeRemaining`, con su tipo de textos propio hasta T5).
   - `AskState` suma `error`, `fail` lo guarda, y `useAsk` lo arma con `classifyFailure`.

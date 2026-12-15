@@ -1,4 +1,5 @@
 import type { AskSource } from "./events";
+import type { AskError } from "./failure";
 import { couldBeNoAnswer, isNoAnswer } from "./no-answer";
 
 export type AskPhase =
@@ -20,6 +21,7 @@ export type AskState = {
   startedAt: number;
   finishedAt: number | null;
   notFound: boolean;
+  error: AskError | null;
 };
 
 export type AskAction =
@@ -28,7 +30,7 @@ export type AskAction =
   | { type: "delta"; text: string }
   | { type: "done"; llmCalled: boolean }
   | { type: "revealed"; now: number }
-  | { type: "fail"; now: number };
+  | { type: "fail"; now: number; error: AskError };
 
 export const initialAskState: AskState = {
   phase: "idle",
@@ -40,6 +42,7 @@ export const initialAskState: AskState = {
   startedAt: 0,
   finishedAt: null,
   notFound: false,
+  error: null,
 };
 
 export function isBusy(state: AskState): boolean {
@@ -74,6 +77,7 @@ export function askReducer(state: AskState, action: AskAction): AskState {
         startedAt: action.now,
         finishedAt: null,
         notFound: false,
+        error: null,
       };
     case "sources":
       if (state.phase !== "searching") return state;
@@ -105,6 +109,7 @@ export function askReducer(state: AskState, action: AskAction): AskState {
         ...state,
         phase: "failed",
         finishedAt: action.now,
+        error: action.error,
       };
   }
 }

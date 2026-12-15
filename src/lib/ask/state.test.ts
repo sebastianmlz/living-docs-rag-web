@@ -12,6 +12,8 @@ import {
 
 type State = Parameters<typeof askReducer>[0];
 
+const GENERIC = { kind: "generic", retryAt: null } as const;
+
 const initial: State = {
   phase: "idle",
   id: 0,
@@ -22,6 +24,7 @@ const initial: State = {
   startedAt: 0,
   finishedAt: null,
   notFound: false,
+  error: null,
 };
 
 const sources: AskSource[] = [
@@ -57,6 +60,7 @@ describe("askReducer", () => {
       startedAt: 1000,
       finishedAt: null,
       notFound: false,
+      error: null,
     });
   });
 
@@ -83,7 +87,7 @@ describe("askReducer", () => {
   test("CA-8: fail conserva las fuentes", () => {
     const g = askReducer(searching, { type: "sources", sources });
     const w = askReducer(g, { type: "delta", text: "parcial" });
-    const f = askReducer(w, { type: "fail", now: 3000 });
+    const f = askReducer(w, { type: "fail", now: 3000, error: GENERIC });
     expect(f.phase).toBe("failed");
     expect(f.sources).toEqual(sources);
   });
@@ -161,14 +165,14 @@ describe("askReducer", () => {
 
   test("CA-10: fail conserva el texto y pasa a failed", () => {
     const w = askReducer(searching, { type: "delta", text: "Texto parcial" });
-    const f = askReducer(w, { type: "fail", now: 3000 });
+    const f = askReducer(w, { type: "fail", now: 3000, error: GENERIC });
     expect(f.phase).toBe("failed");
     expect(f.text).toBe("Texto parcial");
     expect(f.finishedAt).toBe(3000);
   });
 
   test("CA-10: fail fuera de una pregunta en curso no cambia nada", () => {
-    expect(askReducer(initial, { type: "fail", now: 1 })).toEqual(initial);
+    expect(askReducer(initial, { type: "fail", now: 1, error: GENERIC })).toEqual(initial);
   });
 
   test("CA-9: submit después de complete limpia todo y suma el id", () => {
@@ -190,6 +194,7 @@ describe("askReducer", () => {
       startedAt: 7000,
       finishedAt: null,
       notFound: false,
+      error: null,
     });
   });
 
@@ -200,7 +205,7 @@ describe("askReducer", () => {
       type: "revealed",
       now: 2000,
     });
-    const f = askReducer(w, { type: "fail", now: 2000 });
+    const f = askReducer(w, { type: "fail", now: 2000, error: GENERIC });
     expect(isBusy(initial)).toBe(false);
     expect(isBusy(searching)).toBe(true);
     expect(isBusy(g)).toBe(true);
@@ -302,9 +307,35 @@ describe("visibleText", () => {
   test("CA-3: en failed lo retenido no aparece", () => {
     const f = askReducer(
       askReducer(searching, { type: "delta", text: "No enc" }),
-      { type: "fail", now: 3000 },
+      { type: "fail", now: 3000, error: GENERIC },
     );
     expect(f.phase).toBe("failed");
     expect(visibleText(f)).toBe("");
+  });
+});
+
+describe("error", () => {
+  const writing = askReducer(searching, { type: "delta", text: "parcial" });
+
+  test("CA-8: el estado inicial tiene error en null", () => {
+    expect(initialAskState.error).toBeNull();
+  });
+
+  test("CA-4: fail guarda el error con su retryAt", () => {
+    const error = { kind: "rate_limited", retryAt: 61_000 } as const;
+    const f = askReducer(writing, { type: "fail", now: 3000, error });
+    expect(f.phase).toBe("failed");
+    expect(f.error).toEqual(error);
+  });
+
+  test("CA-9: submit vuelve error a null", () => {
+    const f = askReducer(writing, {
+      type: "fail",
+      now: 3000,
+      error: { kind: "unavailable", retryAt: null },
+    });
+    expect(
+      askReducer(f, { type: "submit", question: "otra", now: 9000 }).error,
+    ).toBeNull();
   });
 });
