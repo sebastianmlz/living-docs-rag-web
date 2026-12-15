@@ -14,6 +14,7 @@
 | T6 | Astra (Codex) | 0 | No | Lanzado con `worker-start --agent codex`; el evaluador anotó que con "Reintentar" por teclado el anillo de foco envuelve todo el contenedor de la caja |
 | T7 | Neon (agy) | 0 | No | Arreglo de seguimiento de #35; lanzado con `worker-start --agent antigravity` |
 | T8 | Neon (agy) | 0 | No | Arreglo de seguimiento de #36; lanzado con `worker-start --agent antigravity` |
+| T9 | Ninguno (solo tests) | 0 | No | Arreglo de seguimiento de #37 |
 
 ## Observaciones del evaluador
 
@@ -25,6 +26,8 @@
 | T7 | El front y `classify` de los evals del backend normalizan distinto (`classify` solo quita `*`) y pueden contar distinto un mismo "no encontrado" | |
 | T7 | El CA-2 nuevo en /en repite casi todo el cuerpo del CA-2 por idioma | |
 | T8 | El anillo de foco sigue definido en tres lugares: la regla base de `globals.css`, `buttonVariants` y el `Textarea` de `composer.tsx` | |
+| T9 | El test de CA-3 sin cursor (`ask-not-found.spec.ts`) no distingue a la vista un delta sin procesar de un texto retenido, así que en teoría podría pasar sin probar nada; fue estable | |
+| T9 | `Awaited<ReturnType<typeof streamAskByHand>>` se repite en `ask-errors.spec.ts` y podría ser un alias | |
 
 ## Auditor (GPT-6.3 Astra)
 
