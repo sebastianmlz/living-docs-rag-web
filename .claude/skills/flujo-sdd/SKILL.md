@@ -2,14 +2,14 @@
 name: flujo-sdd
 description: Orquesta las tareas de una feature con la spec ya aprobada (specs/NNN-<feature>/tasks.md) - auditoría de la spec, un worker de Orca por tarea (tester, implementador, checks y evaluador, con máximo 2 rechazos), auditoría de la rama y PR. Se invoca a mano, por ejemplo "/flujo-sdd 001-pregunta".
 disable-model-invocation: true
-argument-hint: <NNN-feature>
+argument-hint: <NNN-feature> [#issue]
 ---
 
 # Flujo SDD: orquestador
 
 Coordinas; no escribes código, tests ni specs. A los agentes les pasas rutas, nunca contenido. Lo que te devuelven es el contrato de `AGENTS.md` (`estado`, `motivo`, `archivos`): no pidas más que eso.
 
-Feature: `specs/$ARGUMENTS/`.
+Feature: `specs/<NNN-feature>/`, la carpeta del primer argumento (`$ARGUMENTS`). Si hay un segundo, `#N`, es un arreglo de seguimiento: sigue "Arreglo de seguimiento", más abajo.
 
 Hay dos niveles, para que ninguna sesión crezca de más (cada llamada reenvía todo el historial):
 
@@ -47,7 +47,7 @@ Por cada tarea sin marcar de `tasks.md`, en orden y de a una (cada tarea parte d
 1. Escribe el pedido en `.sdd/tarea.md`, siempre con esta forma:
    ```
    Rol: orquestador de una sola tarea. Lee .claude/skills/flujo-sdd/SKILL.md y sigue solo la sección "Una tarea".
-   Feature: $ARGUMENTS
+   Feature: <NNN-feature>
    Tarea: Tn
    ```
 2. Lanza el worker y termina tu turno. Orca te despierta cuando responde:
@@ -58,6 +58,16 @@ Por cada tarea sin marcar de `tasks.md`, en orden y de a una (cada tarea parte d
 3. Cuando responda:
    - `hecho`: la tarea quedó aprobada y commiteada. Sigue con la próxima, sin leer el diff ni los reportes internos.
    - `rechazado`: se detuvo porque hace falta una decisión. Muéstrale al usuario el `motivo` y espera su respuesta. Con ella, vuelve a lanzar un worker para la misma tarea; agrega al pedido una línea `Decisión del usuario: ...`.
+
+### Arreglo de seguimiento: `/flujo-sdd NNN-<feature> #N`
+
+Para un issue de seguimiento de una feature ya mergeada, cuando el arreglo cabe en los criterios de su spec. No hay planificador ni auditorías: revisan el evaluador, en la tarea, y la CI, en el PR. Reemplaza "Antes de empezar" y "Al terminar la feature":
+
+1. `main` al día (`git switch main` y `git pull --ff-only`) y una rama propia (`docs/git.md`): `fix/<tema en inglés>`, o `chore/<tema>` si la tarea es solo de tests.
+2. Agrega al final del `tasks.md` de la feature la tarea siguiente, con el formato de siempre y una línea `issue: #N`. Sus puntos salen del issue y del hallazgo que lo originó (en `.sdd/auditoria-rama*.md`), cada uno como algo que se pueda probar. Si la tarea solo agrega o refuerza tests, lleva `implementador: ninguno`. Si el arreglo no cabe en ningún criterio de la spec, detente: es una feature nueva y va con el planificador.
+3. Muéstrale la tarea al usuario y espera su ok: es la spec de este arreglo. Después, commitéala: `docs(<alcance>): add Tn for #N`.
+4. Lanza el worker como en "Las tareas", con una línea más en el pedido: `Issue: #N`.
+5. Cuando vuelva `hecho`: push, PR con `Closes #N` y el CI, como en "Al terminar la feature" (paso 4). Sin auditoría de la rama: la fila de la tarea y sus observaciones quedan en el `metricas.md` de la feature.
 
 ### Al terminar la feature
 
@@ -83,14 +93,14 @@ Por cada tarea sin marcar de `tasks.md`, en orden y de a una (cada tarea parte d
 
 ## Una tarea
 
-Esta sección la sigue el worker de una tarea. Recibes `Feature` y `Tarea` (y, si hubo, `Decisión del usuario`). La rama y el issue están en las líneas `Rama:` e `Issue:` de `specs/<feature>/tasks.md`. Haz solo esa tarea; al terminar, responde con `worker_done` y el contrato de `AGENTS.md`:
+Esta sección la sigue el worker de una tarea. Recibes `Feature` y `Tarea` (y, si hubo, `Decisión del usuario`). La rama y el issue están en las líneas `Rama:` e `Issue:` de `specs/<feature>/tasks.md`, salvo que el pedido traiga `Issue:`: es un arreglo de seguimiento, la rama es la actual y no hay casillas que marcar, porque el PR cierra el issue. Haz solo esa tarea; al terminar, responde con `worker_done` y el contrato de `AGENTS.md`:
 
 - `estado: hecho` si quedó aprobada y commiteada. En `motivo`, el hash del commit y lo que haya que anotar.
 - `estado: rechazado` si te detuviste. En `motivo`, la decisión que necesitas del usuario, en máximo 3 líneas.
 
 Para los comandos de Orca, carga primero la skill `orchestration`: eres un worker, y además coordinas al implementador.
 
-1. **Tester.** Lanza el subagente `tester` con: `tarea Tn de specs/<feature>/tasks.md`. Si devuelve `rechazado`, la spec no alcanza: detente.
+1. **Tester.** Lanza el subagente `tester` con: `tarea Tn de specs/<feature>/tasks.md`. Si devuelve `rechazado`, la spec no alcanza: detente. Si la tarea dice `implementador: ninguno`, salta el paso 2 y sigue con los checks.
 2. **Implementador.** Ver "Implementador en agy" y "Implementador en Codex", abajo: los dos son un worker de Orca propio. Si devuelve `rechazado`, mira el porqué:
    - Si dice que un test está mal y señala uno concreto (archivo, línea y por qué), retoma al mismo tester con ese motivo para que lo arregle sin cambiar lo que comprueba el criterio. Después vuelve al implementador, con un worker nuevo. No cuenta como rechazo.
    - Si el tester no está de acuerdo, o la causa es la spec (falta algo o pide algo imposible), detente.

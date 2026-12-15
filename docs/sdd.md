@@ -322,7 +322,7 @@ Las ramas, los commits y los PRs siguen `docs/git.md`.
 
 ## Cuándo usarlo y cómo arrancar
 
-El flujo completo es para features medianas o grandes; un fix chico va directo con Claude Code. Saber cuándo no usarlo también es criterio.
+El flujo completo es para features medianas o grandes; un fix chico va directo con Claude Code. En medio, un issue de seguimiento que cabe en los criterios de una feature ya mergeada va con `/flujo-sdd NNN-<feature> #N`: una tarea por el pipeline (tester, implementador, checks y evaluador), sin planificador ni auditorías. Saber cuándo no usarlo también es criterio.
 
 Métricas por feature, anotadas en `metricas.md`:
 
