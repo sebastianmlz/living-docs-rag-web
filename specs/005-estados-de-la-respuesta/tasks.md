@@ -75,7 +75,7 @@ Rama: feat/005-response-states
   - archivos: `src/lib/ask/no-answer.ts`; tests: `src/lib/ask/no-answer.test.ts`, `e2e/ask-not-found.spec.ts`
   - complejidad: baja
 
-- [ ] T8: El foco de las tarjetas de respuesta, como en el resto de la página.
+- [x] T8: El foco de las tarjetas de respuesta, como en el resto de la página.
   - issue: #36
   - Con el foco del teclado, "Reintentar" muestra el anillo de `DESIGN.md` (2px teal con 2px de separación), igual que "Preguntar", y no el anillo de 3px de shadcn.
   - Después de "Reintentar" por teclado, mientras corre la respuesta, ningún anillo envuelve el contenedor de la caja: el anillo aparece solo alrededor de un elemento interactivo.

@@ -13,6 +13,7 @@
 | T5 | Astra (Codex) | 0 | No | Lanzado con `worker-start --agent codex`; el evaluador revisó /es y /en, oscuro, claro y móvil |
 | T6 | Astra (Codex) | 0 | No | Lanzado con `worker-start --agent codex`; el evaluador anotó que con "Reintentar" por teclado el anillo de foco envuelve todo el contenedor de la caja |
 | T7 | Neon (agy) | 0 | No | Arreglo de seguimiento de #35; lanzado con `worker-start --agent antigravity` |
+| T8 | Neon (agy) | 0 | No | Arreglo de seguimiento de #36; lanzado con `worker-start --agent antigravity` |
 
 ## Observaciones del evaluador
 
@@ -23,6 +24,7 @@
 | T7 | La tabla de variantes de `design.md` no lista `_frase_`, `__frase__` ni la frase entre backticks | |
 | T7 | El front y `classify` de los evals del backend normalizan distinto (`classify` solo quita `*`) y pueden contar distinto un mismo "no encontrado" | |
 | T7 | El CA-2 nuevo en /en repite casi todo el cuerpo del CA-2 por idioma | |
+| T8 | El anillo de foco sigue definido en tres lugares: la regla base de `globals.css`, `buttonVariants` y el `Textarea` de `composer.tsx` | |
 
 ## Auditor (GPT-6.3 Astra)
 

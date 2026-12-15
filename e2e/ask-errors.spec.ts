@@ -1,4 +1,4 @@
-import { expect, test, type Route } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 
 import {
   deferred,
@@ -261,4 +261,110 @@ test("CA-10: tras una falla se puede preguntar de nuevo", async ({ page }) => {
   await page.getByRole("button", { name: "Preguntar" }).click();
   await expect(page.getByTestId("answer")).toContainText("Pydantic");
   await expect(page.getByTestId("ask-error")).toHaveCount(0);
+});
+
+// El anillo de DESIGN.md: 2px de teal con 2px de separación, sin el anillo (box-shadow) de shadcn.
+const TEAL = "rgb(0, 121, 107)";
+
+// Algún tramo de `box-shadow` con una medida distinta de cero se ve como un anillo.
+const hasShadowRing = (boxShadow: string) => (boxShadow.match(/-?[\d.]+px/g) ?? []).some((px) => parseFloat(px) !== 0);
+
+// `Button` anima todos sus estilos: sin transiciones se lee el valor final y no uno intermedio.
+const noTransitions = "*, *::before, *::after { transition: none !important; }";
+
+async function shiftTabTo(page: Page, target: Locator) {
+  for (let i = 0; i < 10; i += 1) {
+    await page.keyboard.press("Shift+Tab");
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+  }
+  await expect(target).toBeFocused();
+}
+
+async function expectDesignRing(target: Locator) {
+  await expect(target).toBeFocused();
+  await expect(target).toHaveCSS("outline-style", "solid");
+  await expect(target).toHaveCSS("outline-width", "2px");
+  await expect(target).toHaveCSS("outline-offset", "2px");
+  await expect(target).toHaveCSS("outline-color", TEAL);
+  expect(hasShadowRing(await target.evaluate((el) => getComputedStyle(el).boxShadow))).toBe(false);
+}
+
+test("CA-9: con el teclado, Reintentar muestra el mismo anillo que Preguntar y el botón de tema", async ({ page }) => {
+  await mockAsk(page, (route) => fulfillError(route, 503, "unavailable"));
+  await page.goto("/es");
+  await page.addStyleTag({ content: noTransitions });
+
+  const box = page.getByRole("textbox", { name: "Tu pregunta" });
+  await box.fill("¿Qué es Depends?");
+  await box.press("Enter");
+
+  const retry = page.getByTestId("ask-error").getByRole("button", { name: "Reintentar" });
+  await expect(retry).toBeVisible();
+  await expect(box).toBeFocused();
+
+  const ask = page.getByRole("button", { name: "Preguntar" });
+  await page.keyboard.press("Tab");
+  await expectDesignRing(ask);
+
+  await box.focus();
+  await shiftTabTo(page, retry);
+  await expectDesignRing(retry);
+  // El borde sigue siendo el de regla: un borde teal pegado al anillo lo engrosa.
+  await expect(retry).not.toHaveCSS("border-top-color", TEAL);
+
+  const theme = page.getByRole("banner").getByRole("button", { name: "Cambiar a modo oscuro" });
+  await shiftTabTo(page, theme);
+  await expectDesignRing(theme);
+});
+
+test("CA-9: tras Reintentar con el teclado ningún anillo envuelve la caja", async ({ page }) => {
+  const gate = deferred();
+  let calls = 0;
+  await mockAsk(page, async (route) => {
+    calls += 1;
+    if (calls === 1) return fulfillError(route, 503, "unavailable");
+    await gate.promise;
+    return fulfillSse(route, happyBody);
+  });
+  await page.goto("/es");
+  await page.addStyleTag({ content: noTransitions });
+
+  const box = page.getByRole("textbox", { name: "Tu pregunta" });
+  await box.fill("¿Qué es Depends?");
+  await box.press("Enter");
+
+  const card = page.getByTestId("ask-error");
+  const retry = card.getByRole("button", { name: "Reintentar" });
+  await expect(retry).toBeVisible();
+  await expect(box).toBeFocused();
+  await shiftTabTo(page, retry);
+  await page.keyboard.press("Enter");
+
+  await expect(card).toHaveCount(0);
+  await expect(page.getByTestId("ask-status")).toContainText("Buscando en la documentación…");
+  await expect(box).toBeDisabled();
+  await expect(page.locator("body")).not.toBeFocused();
+
+  // Se miran los contenedores de la caja y, si no es interactivo, el elemento con el foco.
+  const ringed = await box.evaluate((textarea) => {
+    const interactive = "a[href], button, input, textarea, select, summary, [tabindex]:not([tabindex='-1'])";
+    const candidates: Element[] = [];
+    for (let el = textarea.parentElement; el; el = el.parentElement) candidates.push(el);
+    const active = document.activeElement;
+    if (active && !active.matches(interactive) && !candidates.includes(active)) candidates.push(active);
+    return candidates.map((el) => {
+      const style = getComputedStyle(el);
+      return {
+        element: `${el.tagName.toLowerCase()}.${el.getAttribute("class") ?? ""}`,
+        outline: style.outlineStyle === "none" ? 0 : parseFloat(style.outlineWidth),
+        boxShadow: style.boxShadow,
+      };
+    });
+  });
+  expect(ringed.filter((r) => r.outline > 0 || hasShadowRing(r.boxShadow))).toEqual([]);
+
+  gate.resolve();
+  await expect(page.getByTestId("answer")).toContainText("Pydantic");
+  await expect(box).toBeEnabled();
+  await expect(box).toBeFocused();
 });

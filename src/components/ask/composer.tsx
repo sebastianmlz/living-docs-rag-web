@@ -112,7 +112,7 @@ export function Composer({
       <Button
         type="submit"
         disabled={busy || !submittable}
-        className="h-11 shrink-0 rounded-lg px-4 text-sm font-medium focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+        className="h-11 shrink-0 rounded-lg px-4 text-sm font-medium"
       >
         {texts.submit}
       </Button>
