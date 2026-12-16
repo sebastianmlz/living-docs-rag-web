@@ -5,7 +5,7 @@
 Issue: #49
 Rama: feat/006-wake-examples-and-metric
 
-- [ ] T1: Un solo pedido a `/health`, compartido.
+- [x] T1: Un solo pedido a `/health`, compartido.
   - Agrega `createHealthStore` y sus tipos, con el umbral de carga de 2 s, según el contrato de `design.md`. Es lógica pura: se prueba con relojes falsos.
   - Agrega `useHealth`, con un solo store por página. `ApiVersion` lo usa en vez de pedir `/health` por su cuenta.
   - Por qué: el pie y la portada necesitan el mismo pedido, y despertar al servidor dos veces no tiene sentido.

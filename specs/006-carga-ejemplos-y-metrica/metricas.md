@@ -6,7 +6,7 @@
 
 | Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
 | --- | --- | --- | --- | --- |
-| T1 | | | | |
+| T1 | agy (Gemini 4 Neon high) | 0 | No | Aprobada al primer intento |
 | T2 | | | | |
 | T3 | | | | |
 | T4 | | | | |
@@ -17,6 +17,7 @@
 
 | Tarea | Observación | ¿Se tomó? |
 | --- | --- | --- |
+| T1 | El parámetro `signal` de `fetchApiVersion` (`src/lib/api/health.ts`) ya no lo usa nadie; la spec dice que ese archivo no cambia | |
 
 ## Auditor (GPT-6.3 Astra)
 
@@ -28,7 +29,7 @@
 
 ## Feature
 
-- Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca):
+- Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca): antes de T1 (2026-12-16 12:00): Claude 16 % sesión y 51 % semana; Codex 5 % sesión y 23 % semana; Antigravity 0 % Gemini 5 h y 8 % Gemini semana.
 - Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra):
 - Bugs encontrados después de aprobar:
 - Tiempo total, comparado con hacerlo solo con Opus:
