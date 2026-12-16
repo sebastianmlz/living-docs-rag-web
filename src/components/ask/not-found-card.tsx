@@ -9,7 +9,10 @@ type NotFoundCardProps = {
   texts: Dictionary["ask"]["notFound"];
 };
 
-export function NotFoundCard({ reviewed, texts }: NotFoundCardProps) {
+export function notFoundCopy(
+  reviewed: number,
+  texts: Dictionary["ask"]["notFound"],
+) {
   const body =
     reviewed === 0
       ? texts.body
@@ -17,11 +20,17 @@ export function NotFoundCard({ reviewed, texts }: NotFoundCardProps) {
         ? texts.bodyReviewedOne
         : fill(texts.bodyReviewedOther, { count: reviewed });
   const hint = reviewed === 0 ? texts.hint : texts.hintReviewed;
+  return { title: texts.title, body, hint };
+}
+
+export function NotFoundCard({ reviewed, texts }: NotFoundCardProps) {
+  const { title, body, hint } = notFoundCopy(reviewed, texts);
 
   return (
-    <Alert variant="neutral" role="status" data-testid="ask-not-found">
+    // El anuncio sale por la región de estado persistente de AskPanel; se quita el role="alert" de Alert.
+    <Alert variant="neutral" role={undefined} data-testid="ask-not-found">
       <SearchX aria-hidden="true" />
-      <AlertTitle>{texts.title}</AlertTitle>
+      <AlertTitle>{title}</AlertTitle>
       <AlertDescription>
         <p>{body}</p>
         <p>{hint}</p>

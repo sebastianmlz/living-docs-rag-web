@@ -15,6 +15,7 @@
 | T7 | Neon (agy) | 0 | No | Arreglo de seguimiento de #35; lanzado con `worker-start --agent antigravity` |
 | T8 | Neon (agy) | 0 | No | Arreglo de seguimiento de #36; lanzado con `worker-start --agent antigravity` |
 | T9 | Ninguno (solo tests) | 0 | No | Arreglo de seguimiento de #37 |
+| T10 | Neon (agy) | 0 | No | Arreglo de seguimiento de #38; lanzado con `worker-start --agent antigravity` |
 
 ## Observaciones del evaluador
 
@@ -28,6 +29,9 @@
 | T8 | El anillo de foco sigue definido en tres lugares: la regla base de `globals.css`, `buttonVariants` y el `Textarea` de `composer.tsx` | |
 | T9 | El test de CA-3 sin cursor (`ask-not-found.spec.ts`) no distingue a la vista un delta sin procesar de un texto retenido, así que en teoría podría pasar sin probar nada; fue estable | |
 | T9 | `Awaited<ReturnType<typeof streamAskByHand>>` se repite en `ask-errors.spec.ts` y podría ser un alias | |
+| T10 | `design.md` sigue pidiendo `role="status"` en el bloque "no encontrado" y contradice a T10 | |
+| T10 | `role={undefined}` en `NotFoundCard` depende de que `Alert` reparta las props después de su `role="alert"`; revisarlo si se regenera `alert.tsx` | |
+| T10 | En modo exploración, el lector de pantalla lee el "no encontrado" dos veces (región oculta y bloque); la tarea lo acepta | |
 
 ## Auditor (GPT-6.3 Astra)
 

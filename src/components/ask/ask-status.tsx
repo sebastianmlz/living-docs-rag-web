@@ -27,7 +27,6 @@ type AskStatusProps = {
 
 export function AskStatus({ phase, startedAt, texts }: AskStatusProps) {
   const seconds = useElapsed(startedAt, true);
-  const label = phase === "searching" ? texts.searching : texts.generating;
 
   const states = useMemo<Record<AskStatusPhase, AiStatusStateConfig>>(
     () => ({
@@ -45,9 +44,6 @@ export function AskStatus({ phase, startedAt, texts }: AskStatusProps) {
 
   return (
     <div data-testid="ask-status">
-      <span role="status" className="sr-only">
-        {label}
-      </span>
       <AiStatus
         aria-hidden="true"
         state={phase}

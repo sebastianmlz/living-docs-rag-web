@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import {
   answerBody,
@@ -66,7 +66,7 @@ for (const t of languages) {
 
     const card = page.getByTestId("ask-not-found");
     await expect(card).toBeVisible();
-    await expect(card).toHaveAttribute("role", "status");
+    await expect(card).not.toHaveAttribute("role", "status");
     await expect(card).toContainText(t.title);
     await expect(card).toContainText(t.body);
     await expect(card).toContainText(t.hint);
@@ -113,6 +113,162 @@ for (const t of languages) {
     await expect(box).toBeFocused();
   });
 }
+
+// Guarda las regiones `role="status"` que hay ahora, para comprobar después que el aviso se escribió
+// en una que ya estaba montada (una región que aparece junto con su texto puede no anunciarse).
+async function rememberStatusRegions(page: Page) {
+  await page.getByRole("status").evaluateAll((els) => {
+    (window as unknown as { __regions: Element[] }).__regions = els;
+  });
+}
+
+function wasRemembered(region: Locator) {
+  return region.evaluate((el) =>
+    (window as unknown as { __regions: Element[] }).__regions.includes(el),
+  );
+}
+
+async function expectAnnouncedOnce(page: Page, texts: string[]) {
+  const [title] = texts;
+  const region = page.getByRole("status").filter({ hasText: title });
+  await expect(region).toHaveCount(1);
+  for (const text of texts) await expect(region).toContainText(text);
+  expect(await wasRemembered(region)).toBe(true);
+  await expect(region).not.toHaveAttribute("aria-live", "off");
+
+  // El bloque visible no anuncia nada por su cuenta: ni como región propia ni con la de `Alert`.
+  const card = page.getByTestId("ask-not-found");
+  await expect(card).toBeVisible();
+  for (const text of texts) await expect(card).toContainText(text);
+  expect(
+    await card.evaluate(
+      (el) =>
+        el.matches('[role="status"], [role="alert"], [aria-live]') ||
+        el.querySelector('[role="status"], [role="alert"], [aria-live]') !== null,
+    ),
+  ).toBe(false);
+  await expect(page.getByRole("alert").filter({ hasText: title })).toHaveCount(0);
+
+  // Si el bloque no está dentro de la región, esa copia del texto es solo para el lector de pantalla.
+  const size = await region.evaluate((el) =>
+    el.querySelector('[data-testid="ask-not-found"]')
+      ? null
+      : el.getBoundingClientRect(),
+  );
+  if (size) {
+    expect(size.width).toBeLessThanOrEqual(1);
+    expect(size.height).toBeLessThanOrEqual(1);
+  }
+}
+
+for (const t of languages) {
+  const searching =
+    t.lang === "es"
+      ? "Buscando en la documentación…"
+      : "Searching the docs…";
+  const generating =
+    t.lang === "es" ? "Generando respuesta…" : "Generating the answer…";
+
+  test(`CA-1: en /${t.lang} el "no encontrado" sin fuentes se escribe en una región ya montada, en cada envío`, async ({
+    page,
+  }) => {
+    const hand = await streamAskByHand(page);
+    await ask(page, t.lang);
+    const announced = page.getByRole("status").filter({ hasText: t.title });
+    const searchingStatus = page
+      .getByRole("status")
+      .filter({ hasText: searching });
+
+    // Dos vueltas: la segunda, con la misma pregunta, tiene que volver a anunciarse.
+    for (const round of [1, 2]) {
+      if (round === 2) {
+        await page.getByRole("button", { name: t.button }).click();
+      }
+      await expect(searchingStatus).toHaveCount(1);
+      await expect(announced).toHaveCount(0);
+      await rememberStatusRegions(page);
+
+      await hand.push(sse([["sources", []]]));
+      await expect(
+        page.getByRole("status").filter({ hasText: generating }),
+      ).toHaveCount(1);
+      await hand.push(sse([["delta", { text: NO_ANSWER }]]));
+      await expect(announced).toHaveCount(0);
+
+      await hand.push(sse([["done", DONE_NO_LLM]]));
+      await expectAnnouncedOnce(page, [t.title, t.body, t.hint]);
+    }
+  });
+
+  test(`CA-2: en /${t.lang} el "no encontrado" del LLM se escribe en una región ya montada`, async ({
+    page,
+  }) => {
+    const hand = await streamAskByHand(page);
+    await ask(page, t.lang);
+    const announced = page.getByRole("status").filter({ hasText: t.title });
+
+    await expect(
+      page.getByRole("status").filter({ hasText: searching }),
+    ).toHaveCount(1);
+    await rememberStatusRegions(page);
+
+    await hand.push(sse([["sources", sampleSources]]));
+    await hand.push(sse([["delta", { text: NO_ANSWER }]]));
+    await expect(
+      page.getByRole("status").filter({ hasText: generating }),
+    ).toHaveCount(1);
+    await expect(announced).toHaveCount(0);
+
+    await hand.push(sse([["done", DONE]]));
+    await expectAnnouncedOnce(page, [
+      t.title,
+      t.reviewedOther,
+      t.hintReviewed,
+    ]);
+  });
+}
+
+test("CA-2: en una respuesta normal la región sigue montada hasta el final y no anuncia \"no encontrado\"", async ({
+  page,
+}) => {
+  const t = languages[0];
+  const hand = await streamAskByHand(page);
+  await ask(page);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Buscando en la documentación…" }),
+  ).toHaveCount(1);
+  await rememberStatusRegions(page);
+
+  // Cuántas de las regiones del envío siguen montadas y a la vista del lector de pantalla.
+  const stillMounted = async () => {
+    const flags = await page
+      .getByRole("status")
+      .evaluateAll((els) =>
+        els.map((el) =>
+          (window as unknown as { __regions: Element[] }).__regions.includes(el),
+        ),
+      );
+    return flags.filter(Boolean).length;
+  };
+
+  await hand.push(sse([["sources", sampleSources]]));
+  await hand.push(sse([["delta", { text: "No encontré esto" }]]));
+  await hand.push(sse([["delta", { text: " en otro lado [1]." }]]));
+  await expect(page.getByTestId("answer")).toContainText("en otro lado");
+  await expect(page.getByTestId("ask-status")).toHaveCount(0);
+  expect(await stillMounted()).toBeGreaterThan(0);
+
+  await hand.push(sse([["done", DONE]]));
+  await expect(page.getByText(t.complete)).toBeVisible();
+  expect(await stillMounted()).toBeGreaterThan(0);
+  await expect(
+    page.getByRole("status").filter({ hasText: t.title }),
+  ).toHaveCount(0);
+  // El aviso de "Respuesta completa" ya lo anuncia el toast: no se repite en una región de estado.
+  await expect(
+    page.getByRole("status").filter({ hasText: t.complete }),
+  ).toHaveCount(0);
+});
 
 test("CA-1: done con llm_called false es \"no encontrado\" aunque el texto no sea la frase", async ({
   page,
