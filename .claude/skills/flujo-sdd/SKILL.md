@@ -67,12 +67,13 @@ Para un issue de seguimiento de una feature ya mergeada, cuando el arreglo cabe 
 2. Agrega al final del `tasks.md` de la feature la tarea siguiente, con el formato de siempre y una línea `issue: #N`. Sus puntos salen del issue y del hallazgo que lo originó (en `.sdd/auditoria-rama*.md`), cada uno como algo que se pueda probar. Si la tarea solo agrega o refuerza tests, lleva `implementador: ninguno`. Si el arreglo no cabe en ningún criterio de la spec, detente: es una feature nueva y va con el planificador.
 3. Muéstrale la tarea al usuario y espera su ok: es la spec de este arreglo. Después, commitéala: `docs(<alcance>): add Tn for #N`.
 4. Lanza el worker como en "Las tareas", con una línea más en el pedido: `Issue: #N`.
-5. Cuando vuelva `hecho`: push, PR con `Closes #N` y el CI, como en "Al terminar la feature" (paso 4). Sin auditoría de la rama: la fila de la tarea y sus observaciones quedan en el `metricas.md` de la feature.
+5. Cuando vuelva `hecho`: push, PR con `Closes #N` y el CI, como en "Al terminar la feature" (paso 3). Sin auditoría de la rama: la fila de la tarea y sus observaciones quedan en el `metricas.md` de la feature.
 
 ### Al terminar la feature
 
-1. Corre `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm test:e2e`.
-2. **Auditoría de la rama**, en segundo plano:
+Los checks no se repiten acá: el worker de la última tarea corrió la suite completa sobre este mismo código, y el CI la corre otra vez en el PR.
+
+1. **Auditoría de la rama**, en segundo plano:
    ```
    codex exec -m gpt-6.3-astra -c model_reasoning_effort=high -s read-only -o .sdd/auditoria-rama.md "Lee primero tu rol en .codex/roles/auditor.md y síguelo. Pedido: rama <rama>"
    ```
@@ -83,13 +84,13 @@ Para un issue de seguimiento de una feature ya mergeada, cuando el arreglo cabe 
    El hook del repo lo deja en solo lectura (sin escribir ni editar archivos, y solo comandos de lectura), porque el pedido nombra el rol del auditor. Cuando Orca te despierte, guarda su informe tal cual en `.sdd/auditoria-rama-sonnet.md`. No uses `agy -p`: sin una persona que apruebe, agy corta la corrida al primer permiso que no tiene.
 
    Muéstrale al usuario los informes tal cual, más la tabla Observaciones del evaluador de `metricas.md`, y pregúntale qué hallazgos y observaciones toma. Si hay dos informes, marca los hallazgos que se repiten, también con una observación. No corrijas nada por tu cuenta. Si toma alguno:
-   - Agrega a `tasks.md` una tarea nueva, "Arreglos de la auditoría de la rama", con cada hallazgo u observación tomados como un punto que se pueda probar, y los CA que toca en `cubre:`. Escríbelo con cuidado: un punto imposible de cumplir hace que el tester escriba un test imposible.
+   - Agrega a `tasks.md` una tarea nueva, "Arreglos de la auditoría de la rama", con cada hallazgo u observación tomados como un punto que se pueda probar, y los CA que toca en `cubre:`. Escríbelo con cuidado: un punto imposible de cumplir hace que el tester escriba un test imposible. Si los puntos son muchos o se cruzan entre sí, pártelos en varias tareas chicas en vez de marcarla `complejidad: alta`: la complejidad no cambia el modelo, y una sola corrida de Carbon cuesta más que varias de Neon.
    - En el issue, desmarca los CA que toca.
    - Lánzala como cualquier otra tarea.
-   - Lo que no toma, si vale la pena, va como issue de seguimiento (paso 5).
-3. En `metricas.md`, completa la tabla de auditorías (cuántos hallazgos hubo y cuántos tomó el usuario), la columna "¿Se tomó?" de las observaciones del evaluador y el consumo. El porcentaje de cuota de cada agente (Claude, Codex, Antigravity) está en `%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca: anota el de antes de la primera tarea y el de ahora. Los tokens de Codex están en sus `~/.codex/sessions/<fecha>/rollout-*.jsonl` (el último `token_count`). El tiempo lo completa el usuario.
-4. **Push y PR**, sin preguntar: `git push -u origin <rama>` y `gh pr create` con el título como un commit y el cuerpo de `docs/git.md`, con `Closes #N`. Espera el CI con `gh pr checks <N> --watch`. Si falla, detente y avisa.
-5. Dile al usuario que el PR está listo para revisar. El merge es suyo; hazlo solo si te lo pide (`gh pr merge <N> --merge`, y después la limpieza local de `docs/git.md`). Si quedaron límites conocidos o bugs anotados en `metricas.md`, propónle la lista de issues de seguimiento y crea los que elija.
+   - Lo que no toma, si vale la pena, va como issue de seguimiento (paso 4).
+2. En `metricas.md`, completa la tabla de auditorías (cuántos hallazgos hubo y cuántos tomó el usuario), la columna "¿Se tomó?" de las observaciones del evaluador y el consumo. El porcentaje de cuota de cada agente (Claude, Codex, Antigravity) está en `%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca: anota el de antes de la primera tarea y el de ahora. Los tokens de Codex están en sus `~/.codex/sessions/<fecha>/rollout-*.jsonl` (el último `token_count`). El tiempo lo completa el usuario.
+3. **Push y PR**, sin preguntar: `git push -u origin <rama>` y `gh pr create` con el título como un commit y el cuerpo de `docs/git.md`, con `Closes #N`. Espera el CI con `gh pr checks <N> --watch`. Si falla, detente y avisa.
+4. Dile al usuario que el PR está listo para revisar. El merge es suyo; hazlo solo si te lo pide (`gh pr merge <N> --merge`, y después la limpieza local de `docs/git.md`). Si quedaron límites conocidos o bugs anotados en `metricas.md`, propónle la lista de issues de seguimiento y crea los que elija.
 
 ## Una tarea
 
@@ -118,7 +119,7 @@ Para los comandos de Orca, carga primero la skill `orchestration`: eres un worke
 
 El implementador de Antigravity, como worker de Orca propio, igual que Codex. Si la tarea dice `implementador: astra` y es su primer o segundo intento, usa en cambio Codex (ver "Implementador en Codex"); el escalamiento a Carbon es igual para los dos.
 
-- Modelo `gemini-4-neon-high` (Neon con esfuerzo high: xhigh no agrega calidad en tareas chicas y alarga el trabajo). Usa `gemini-4-carbon-high` si la tarea dice `complejidad: alta` o si es el segundo intento después de un rechazo.
+- Modelo `gemini-4-neon-high` (Neon con esfuerzo high: xhigh no agrega calidad en tareas chicas y alarga el trabajo). Usa `gemini-4-carbon-high` solo en el tercer intento, después de dos rechazos, sea cual sea la `complejidad` de la tarea. Carbon gasta unas 4 a 5 veces más cuota por token que Neon: en la 006, una sola corrida se llevó 36 puntos de la ventana de 5 h, más que las seis de Neon juntas.
 - Escribe el pedido en `.sdd/pedido.md` (está en `.gitignore`). Siempre con la misma forma, para que el caché sirva; solo cambian las tres últimas líneas:
   ```
   Rol: sigue .agents/agents/implementador.md (el cuerpo; el frontmatter es la configuración de agy).
