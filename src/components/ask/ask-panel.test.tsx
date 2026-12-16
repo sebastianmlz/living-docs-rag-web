@@ -85,6 +85,7 @@ test("CA-1: las fuentes aparecen apenas llegan, antes de que llegue el texto", a
   render(
     <AskPanel
       texts={getDictionary("es").ask}
+      lang="es"
       welcome={<p>w</p>}
       compactHeader={<p>c</p>}
     />,

@@ -19,6 +19,7 @@ import { completedSeconds, isBusy, visibleText } from "@/lib/ask/state";
 import { statusPhase } from "@/lib/ask/status";
 import { fill } from "@/lib/i18n/format";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
+import type { Locale } from "@/lib/i18n/locales";
 import { cn } from "@/lib/utils";
 
 import { Answer } from "./answer";
@@ -27,6 +28,7 @@ import { Composer } from "./composer";
 import { ErrorCard } from "./error-card";
 import { ExampleQuestions } from "./example-questions";
 import { NotFoundCard, notFoundCopy } from "./not-found-card";
+import { SearchTime } from "./search-time";
 import { SourceList } from "./source-list";
 import { useAsk } from "./use-ask";
 import { useCitedIds } from "./use-cited-ids";
@@ -66,11 +68,17 @@ const ASK_COMPOSER_MOVE = {
 
 type AskPanelProps = {
   texts: Dictionary["ask"];
+  lang: Locale;
   welcome: ReactNode;
   compactHeader: ReactNode;
 };
 
-export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
+export function AskPanel({
+  texts,
+  lang,
+  welcome,
+  compactHeader,
+}: AskPanelProps) {
   const { state, submit, markRevealed } = useAsk();
   const health = useHealth();
   const toasterId = useId();
@@ -321,6 +329,14 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                           className={shown ? "mt-5" : undefined}
                         />
                       )}
+                      {(state.phase === "complete" || notFound) &&
+                        state.retrievalMs !== null && (
+                          <SearchTime
+                            ms={state.retrievalMs}
+                            lang={lang}
+                            template={texts.searchTime}
+                          />
+                        )}
                     </div>
                     {sources.length > 0 && (
                       <SourceList

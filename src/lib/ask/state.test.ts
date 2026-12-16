@@ -25,6 +25,7 @@ const initial: State = {
   finishedAt: null,
   notFound: false,
   error: null,
+  retrievalMs: null,
 };
 
 const sources: AskSource[] = [
@@ -61,6 +62,7 @@ describe("askReducer", () => {
       finishedAt: null,
       notFound: false,
       error: null,
+      retrievalMs: null,
     });
   });
 
@@ -95,7 +97,7 @@ describe("askReducer", () => {
   test("CA-8: delta, done y revealed no tocan las fuentes", () => {
     const g = askReducer(searching, { type: "sources", sources });
     const w = askReducer(g, { type: "delta", text: "x" });
-    const d = askReducer(w, { type: "done", llmCalled: true });
+    const d = askReducer(w, { type: "done", llmCalled: true, retrievalMs: 712 });
     const c = askReducer(d, { type: "revealed", now: 5000 });
     expect(w.sources).toEqual(sources);
     expect(d.sources).toEqual(sources);
@@ -131,7 +133,7 @@ describe("askReducer", () => {
 
   test("CA-8: done solo marca doneReceived y no cambia la fase", () => {
     const w = askReducer(searching, { type: "delta", text: "x" });
-    const d = askReducer(w, { type: "done", llmCalled: true });
+    const d = askReducer(w, { type: "done", llmCalled: true, retrievalMs: 712 });
     expect(d.doneReceived).toBe(true);
     expect(d.phase).toBe("writing");
   });
@@ -145,7 +147,7 @@ describe("askReducer", () => {
 
   test("CA-8: done y revealed completan con finishedAt", () => {
     const w = askReducer(searching, { type: "delta", text: "x" });
-    const d = askReducer(w, { type: "done", llmCalled: true });
+    const d = askReducer(w, { type: "done", llmCalled: true, retrievalMs: 712 });
     const c = askReducer(d, { type: "revealed", now: 5000 });
     expect(c.phase).toBe("complete");
     expect(c.finishedAt).toBe(5000);
@@ -156,7 +158,7 @@ describe("askReducer", () => {
     const c = askReducer(
       askReducer(askReducer(searching, { type: "delta", text: "x" }), {
         type: "done",
-        llmCalled: true,
+        llmCalled: true, retrievalMs: 712,
       }),
       { type: "revealed", now: 5000 },
     );
@@ -179,7 +181,7 @@ describe("askReducer", () => {
     const c = askReducer(
       askReducer(askReducer(searching, { type: "delta", text: "viejo" }), {
         type: "done",
-        llmCalled: true,
+        llmCalled: true, retrievalMs: 712,
       }),
       { type: "revealed", now: 5000 },
     );
@@ -195,13 +197,14 @@ describe("askReducer", () => {
       finishedAt: null,
       notFound: false,
       error: null,
+      retrievalMs: null,
     });
   });
 
   test("CA-8: isBusy es true solo en searching, generating y writing", () => {
     const g = askReducer(searching, { type: "sources", sources });
     const w = askReducer(g, { type: "delta", text: "x" });
-    const c = askReducer(askReducer(w, { type: "done", llmCalled: true }), {
+    const c = askReducer(askReducer(w, { type: "done", llmCalled: true, retrievalMs: 712 }), {
       type: "revealed",
       now: 2000,
     });
@@ -229,7 +232,7 @@ describe("not_found", () => {
   test("CA-1: done con llmCalled false y un texto que no es la frase pasa a not_found", () => {
     const d = askReducer(withText("FastAPI usa Depends."), {
       type: "done",
-      llmCalled: false,
+      llmCalled: false, retrievalMs: 712,
     });
     expect(d.notFound).toBe(true);
     const r = askReducer(d, { type: "revealed", now: 5000 });
@@ -240,7 +243,7 @@ describe("not_found", () => {
   test("CA-2: done con llmCalled true y el texto igual a la frase pasa a not_found", () => {
     const d = askReducer(withText(`"${NO_ANSWER}"`), {
       type: "done",
-      llmCalled: true,
+      llmCalled: true, retrievalMs: 712,
     });
     const r = askReducer(d, { type: "revealed", now: 5000 });
     expect(r.phase).toBe("not_found");
@@ -249,7 +252,7 @@ describe("not_found", () => {
   test("CA-3: done con otro texto pasa a complete", () => {
     const d = askReducer(withText(`${NO_ANSWER} Sin embargo, Depends sirve.`), {
       type: "done",
-      llmCalled: true,
+      llmCalled: true, retrievalMs: 712,
     });
     expect(d.notFound).toBe(false);
     expect(askReducer(d, { type: "revealed", now: 5000 }).phase).toBe(
@@ -260,7 +263,7 @@ describe("not_found", () => {
   test("CA-1: isBusy es false en not_found", () => {
     const d = askReducer(withText(NO_ANSWER), {
       type: "done",
-      llmCalled: false,
+      llmCalled: false, retrievalMs: 712,
     });
     expect(isBusy(askReducer(d, { type: "revealed", now: 5000 }))).toBe(false);
   });
@@ -268,7 +271,7 @@ describe("not_found", () => {
   test("CA-1: submit vuelve notFound a false", () => {
     const d = askReducer(withText(NO_ANSWER), {
       type: "done",
-      llmCalled: false,
+      llmCalled: false, retrievalMs: 712,
     });
     const r = askReducer(d, { type: "revealed", now: 5000 });
     expect(
@@ -281,7 +284,7 @@ describe("visibleText", () => {
   test("CA-1: es vacío con notFound", () => {
     const d = askReducer(
       askReducer(searching, { type: "delta", text: NO_ANSWER }),
-      { type: "done", llmCalled: false },
+      { type: "done", llmCalled: false, retrievalMs: 712 },
     );
     expect(visibleText(d)).toBe("");
   });
@@ -299,7 +302,7 @@ describe("visibleText", () => {
   test("CA-3: con done muestra el texto aunque empiece como la frase", () => {
     const d = askReducer(
       askReducer(searching, { type: "delta", text: "No enc" }),
-      { type: "done", llmCalled: true },
+      { type: "done", llmCalled: true, retrievalMs: 712 },
     );
     expect(visibleText(d)).toBe("No enc");
   });
@@ -337,5 +340,40 @@ describe("error", () => {
     expect(
       askReducer(f, { type: "submit", question: "otra", now: 9000 }).error,
     ).toBeNull();
+  });
+});
+
+describe("métrica", () => {
+  const writing = askReducer(searching, { type: "delta", text: "x" });
+  const done = askReducer(writing, { type: "done", llmCalled: true, retrievalMs: 712 });
+  const complete = askReducer(done, { type: "revealed", now: 5000 });
+
+  test("CA-7: el estado inicial tiene retrievalMs en null", () => {
+    expect(initialAskState.retrievalMs).toBeNull();
+  });
+
+  test("CA-7: done guarda retrievalMs y revealed lo conserva", () => {
+    expect(done.retrievalMs).toBe(712);
+    expect(complete.retrievalMs).toBe(712);
+  });
+
+  test("CA-7: done sin LLM guarda retrievalMs y llega a not_found con él", () => {
+    const d = askReducer(searching, { type: "done", llmCalled: false, retrievalMs: 1500 });
+    const r = askReducer(d, { type: "revealed", now: 5000 });
+    expect(r.phase).toBe("not_found");
+    expect(r.retrievalMs).toBe(1500);
+  });
+
+  test("CA-7: submit vuelve retrievalMs a null", () => {
+    const next = askReducer(complete, { type: "submit", question: "otra", now: 9000 });
+    expect(next.retrievalMs).toBeNull();
+  });
+
+  test("CA-7: done fuera de una fase ocupada no cambia retrievalMs", () => {
+    const late = { type: "done", llmCalled: true, retrievalMs: 9000 } as const;
+    const failed = askReducer(writing, { type: "fail", now: 3000, error: GENERIC });
+    expect(askReducer(initial, late).retrievalMs).toBeNull();
+    expect(askReducer(failed, late).retrievalMs).toBeNull();
+    expect(askReducer(complete, late).retrievalMs).toBe(712);
   });
 });

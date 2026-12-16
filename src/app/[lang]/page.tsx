@@ -20,6 +20,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       <div className="mx-auto flex w-full max-w-[68ch] flex-1 flex-col xl:max-w-[calc(68ch+21rem)]">
         <AskPanel
           texts={dict.ask}
+          lang={lang}
           welcome={<Welcome dict={dict} />}
           compactHeader={<CompactHeader dict={dict} />}
         />

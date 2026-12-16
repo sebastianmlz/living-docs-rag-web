@@ -33,7 +33,7 @@ Rama: feat/006-wake-examples-and-metric
   - archivos: `src/components/ask/example-questions.tsx` (nuevo), `src/components/ask/ask-panel.tsx`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`; tests: `e2e/examples.spec.ts` (nuevo)
   - complejidad: baja
 
-- [ ] T4: La métrica de la búsqueda.
+- [x] T4: La métrica de la búsqueda.
   - `AskState` suma `retrievalMs`, que `done` guarda y `useAsk` saca del evento.
   - Agrega `formatSearchSeconds` (pura) y `SearchTime`. `AskPanel` recibe `lang` de `page.tsx` y muestra la línea con la respuesta completa o el "no encontrado".
   - Agrega `ask.searchTime` a los diccionarios.

@@ -40,6 +40,7 @@ export const es = {
     generating: "Generando respuesta…",
     elapsed: "{seconds} s",
     complete: "Respuesta completa en {seconds} s",
+    searchTime: "Búsqueda: {seconds} s",
     copyCode: "Copiar código",
     copied: "Copiado",
     sourcesTitle: "Fuentes",

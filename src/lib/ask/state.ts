@@ -22,13 +22,14 @@ export type AskState = {
   finishedAt: number | null;
   notFound: boolean;
   error: AskError | null;
+  retrievalMs: number | null;
 };
 
 export type AskAction =
   | { type: "submit"; question: string; now: number }
   | { type: "sources"; sources: AskSource[] }
   | { type: "delta"; text: string }
-  | { type: "done"; llmCalled: boolean }
+  | { type: "done"; llmCalled: boolean; retrievalMs: number }
   | { type: "revealed"; now: number }
   | { type: "fail"; now: number; error: AskError };
 
@@ -43,6 +44,7 @@ export const initialAskState: AskState = {
   finishedAt: null,
   notFound: false,
   error: null,
+  retrievalMs: null,
 };
 
 export function isBusy(state: AskState): boolean {
@@ -78,6 +80,7 @@ export function askReducer(state: AskState, action: AskAction): AskState {
         finishedAt: null,
         notFound: false,
         error: null,
+        retrievalMs: null,
       };
     case "sources":
       if (state.phase !== "searching") return state;
@@ -95,6 +98,7 @@ export function askReducer(state: AskState, action: AskAction): AskState {
         ...state,
         doneReceived: true,
         notFound: !action.llmCalled || isNoAnswer(state.text),
+        retrievalMs: action.retrievalMs,
       };
     case "revealed":
       if (!state.doneReceived || !isBusy(state)) return state;
