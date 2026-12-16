@@ -1,4 +1,4 @@
-// Copia de `NO_ANSWER` en `src/ldr/generate/prompts.py` del backend (`living-docs-rag-api`).
+// Copia de `NO_ANSWER` en `src/ldr/generate/prompts.py` del backend (`living-docs-rag`).
 export const NO_ANSWER =
   "No encontré esto en la documentación de FastAPI que tengo indexada. Prueba reformulando la pregunta o con términos más específicos.";
 

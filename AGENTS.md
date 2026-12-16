@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 # living-docs-rag-web
 
-Interfaz web para preguntarle a la API de [living-docs-rag](https://github.com/sebastianmlz/living-docs-rag-api) (RAG sobre la documentación de FastAPI): la respuesta llega en streaming y cita sus fuentes. Repo público y de portafolio.
+Interfaz web para preguntarle a la API de [living-docs-rag](https://github.com/sebastianmlz/living-docs-rag) (RAG sobre la documentación de FastAPI): la respuesta llega en streaming y cita sus fuentes. Repo público y de portafolio.
 
 ## Comandos
 

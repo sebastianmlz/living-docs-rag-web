@@ -75,7 +75,7 @@ const QUOTES = "\"'“”«»";
 
 Las dos funciones usan **la misma normalización** (hallazgo 2 de la auditoría), así que todo lo que acepta `isNoAnswer` queda retenido mientras llega:
 
-- **`core(text)`** (interna): quita todos los `*`, `_` y backticks (los dos últimos desde la T7, #35), cambia cada tramo de espacios en blanco (`\s+`) por un espacio, y quita al principio y al final todos los caracteres de `QUOTES`, los espacios y los `.`. El `classify` de los evals del backend todavía quita solo `*`: igualarlo queda para después del MVP del front.
+- **`core(text)`** (interna): quita todos los `*`, `_` y backticks (los dos últimos desde la T7, #35), cambia cada tramo de espacios en blanco (`\s+`) por un espacio, y quita al principio y al final todos los caracteres de `QUOTES`, los espacios y los `.`. El `classify` de los evals del backend quita lo mismo desde sebastianmlz/living-docs-rag#17 (antes no quitaba `_`).
 - **`PHRASE`** (interna) es `NO_ANSWER` sin su punto final.
 - **`isNoAnswer(text: string): boolean`:** `core(text) === PHRASE`. Distingue mayúsculas.
 - **`couldBeNoAnswer(text: string): boolean`:** `PHRASE.startsWith(core(text))`. Con `""` o solo espacios, `**`, `__`, backticks y comillas da `true`.
