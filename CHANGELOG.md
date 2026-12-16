@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-16
+
+First complete version of the frontend, live at https://living-docs-rag-web.vercel.app.
+
+### Added
+
+- **Asking.** A question box sends the question to `POST /ask` and the answer streams in as it is written: server-sent events read with `fetch` and `eventsource-parser`, each one validated with zod. Answers render as Markdown with highlighted code blocks and a copy button; raw HTML from the model is never rendered. One question at a time, and a failure keeps whatever had already arrived.
+- **Sources and citations.** The sources used for an answer are listed beside it, each linking to its section of the FastAPI docs. Every `[n]` in the text becomes a citation that points to its source.
+- **Response states.** "Not found in the docs", the daily limit, an exhausted model quota, a server error and a lost connection each get their own message and a next step, such as retrying with the question still in the box.
+- **First visit.** While the free-plan backend wakes up, the page says so and you can type meanwhile. Three example questions send with one click, and a discreet metric under each answer shows how long the search took.
+- **Interface.** English and Spanish (`/en`, `/es`), light and dark themes, keyboard and screen reader support, reduced motion respected, and the deployed API version in the footer.
+- **Engineering.** API types generated from a checked-in OpenAPI copy, unit tests with Vitest, end-to-end tests with Playwright against a production build and a mocked API, and CI that blocks merges to `main` unless both pass. Every merge deploys to Vercel; every PR gets a preview.
+- **Workflow.** Six features built with spec-driven development and agents from three providers; each spec, its tasks and its metrics are in `specs/`.
+
+[Unreleased]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/sebastianmlz/living-docs-rag-web/releases/tag/v1.0.0
