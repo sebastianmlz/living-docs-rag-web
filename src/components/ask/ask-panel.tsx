@@ -23,7 +23,7 @@ import { Answer } from "./answer";
 import { CitationsProvider } from "./citations-context";
 import { Composer } from "./composer";
 import { ErrorCard } from "./error-card";
-import { NotFoundCard } from "./not-found-card";
+import { NotFoundCard, notFoundCopy } from "./not-found-card";
 import { SourceList } from "./source-list";
 import { useAsk } from "./use-ask";
 import { useCitedIds } from "./use-cited-ids";
@@ -95,6 +95,19 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   );
   const cited = useCitedIds(state.text, ids, state.phase === "complete");
   const visible = visibleText(state);
+  const statusPhase =
+    busy && visible === ""
+      ? state.phase === "searching"
+        ? "searching"
+        : "generating"
+      : null;
+  let statusAnnouncement = "";
+  if (statusPhase) {
+    statusAnnouncement = texts[statusPhase];
+  } else if (notFound) {
+    const { title, body, hint } = notFoundCopy(sources.length, texts.notFound);
+    statusAnnouncement = `${title}. ${body} ${hint}`;
+  }
   const { shown, caughtUp } = useReveal(visible, {
     instant: state.phase === "failed",
   });
@@ -212,6 +225,10 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
         isIdle ? "pt-[clamp(3.5rem,18svh,10.5rem)]" : "pt-4 sm:pt-6",
       )}
     >
+      {/* Región persistente: los lectores de pantalla anuncian cambios de fase y "no encontrado" sin desmontarla. */}
+      <span role="status" className="sr-only">
+        {statusAnnouncement}
+      </span>
       <div className="flex flex-1 flex-col pb-8">
         {isIdle ? (
           <ViewTransition
@@ -258,9 +275,9 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                   <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
                     {state.question}
                   </h2>
-                  {busy && visible === "" && (
+                  {statusPhase && (
                     <AskStatus
-                      phase={state.phase === "searching" ? "searching" : "generating"}
+                      phase={statusPhase}
                       startedAt={state.startedAt}
                       texts={texts}
                     />
