@@ -221,8 +221,9 @@ export function AskPanel({
     }
   }, [state.doneReceived, caughtUp, busy, markRevealed]);
 
-  // Devuelve el foco al terminar o fallar y avisa cuando la respuesta se completa (una vez por `id`).
-  useEffect(() => {
+  // Devuelve el foco al terminar o fallar (una vez por `id`). Antes de pintar: si no, quien llega a
+  // apretar Tab apenas aparece la tarjeta de error pierde el foco cuando el efecto corre después.
+  useLayoutEffect(() => {
     if (
       (state.phase === "complete" || restoreQuestion) &&
       !locked &&
@@ -231,6 +232,10 @@ export function AskPanel({
       focusedIdRef.current = state.id;
       textareaRef.current?.focus({ preventScroll: sourceFlashedRef.current });
     }
+  }, [state.phase, state.id, restoreQuestion, locked]);
+
+  // Avisa cuando la respuesta se completa (una vez por `id`).
+  useEffect(() => {
     if (state.phase === "complete" && toastedIdRef.current !== state.id) {
       toastedIdRef.current = state.id;
       if (!sourceFlashedRef.current) {
@@ -248,7 +253,7 @@ export function AskPanel({
         });
       }
     }
-  }, [state, restoreQuestion, locked, texts.complete, texts.dismiss, toasterId]);
+  }, [state, texts.complete, texts.dismiss, toasterId]);
 
   // Marca <html> mientras hay una pregunta en pantalla: debajo de 1280px, el encabezado del sitio
   // oculta su nombre para dejarle lugar al compacto. Si la página queda oculta (Cache Components),
