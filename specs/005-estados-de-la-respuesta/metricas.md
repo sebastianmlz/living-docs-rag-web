@@ -23,15 +23,15 @@
 
 | Tarea | Observación | ¿Se tomó? |
 | --- | --- | --- |
-| T7 | La tabla de variantes de `design.md` no lista `_frase_`, `__frase__` ni la frase entre backticks | |
-| T7 | El front y `classify` de los evals del backend normalizan distinto (`classify` solo quita `*`) y pueden contar distinto un mismo "no encontrado" | |
-| T7 | El CA-2 nuevo en /en repite casi todo el cuerpo del CA-2 por idioma | |
-| T8 | El anillo de foco sigue definido en tres lugares: la regla base de `globals.css`, `buttonVariants` y el `Textarea` de `composer.tsx` | |
-| T9 | El test de CA-3 sin cursor (`ask-not-found.spec.ts`) no distingue a la vista un delta sin procesar de un texto retenido, así que en teoría podría pasar sin probar nada; fue estable | |
-| T9 | `Awaited<ReturnType<typeof streamAskByHand>>` se repite en `ask-errors.spec.ts` y podría ser un alias | |
-| T10 | `design.md` sigue pidiendo `role="status"` en el bloque "no encontrado" y contradice a T10 | |
-| T10 | `role={undefined}` en `NotFoundCard` depende de que `Alert` reparta las props después de su `role="alert"`; revisarlo si se regenera `alert.tsx` | |
-| T10 | En modo exploración, el lector de pantalla lee el "no encontrado" dos veces (región oculta y bloque); la tarea lo acepta | |
+| T7 | La tabla de variantes de `design.md` no lista `_frase_`, `__frase__` ni la frase entre backticks | Sí, `design.md` al día |
+| T7 | El front y `classify` de los evals del backend normalizan distinto (`classify` solo quita `*`) y pueden contar distinto un mismo "no encontrado" | Después del MVP del front, en el backend |
+| T7 | El CA-2 nuevo en /en repite casi todo el cuerpo del CA-2 por idioma | No |
+| T8 | El anillo de foco sigue definido en tres lugares: la regla base de `globals.css`, `buttonVariants` y el `Textarea` de `composer.tsx` | No |
+| T9 | El test de CA-3 sin cursor (`ask-not-found.spec.ts`) no distingue a la vista un delta sin procesar de un texto retenido, así que en teoría podría pasar sin probar nada; fue estable | No |
+| T9 | `Awaited<ReturnType<typeof streamAskByHand>>` se repite en `ask-errors.spec.ts` y podría ser un alias | No |
+| T10 | `design.md` sigue pidiendo `role="status"` en el bloque "no encontrado" y contradice a T10 | Sí, `design.md` al día |
+| T10 | `role={undefined}` en `NotFoundCard` depende de que `Alert` reparta las props después de su `role="alert"`; revisarlo si se regenera `alert.tsx` | No |
+| T10 | En modo exploración, el lector de pantalla lee el "no encontrado" dos veces (región oculta y bloque); la tarea lo acepta | No |
 
 ## Auditor (GPT-6.3 Astra)
 
