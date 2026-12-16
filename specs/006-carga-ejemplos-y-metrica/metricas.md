@@ -24,9 +24,9 @@
 | T3 | Con unos 640px de alto visible, la tercera pregunta queda tapada por la caja fija al cargar (y la segunda durante la carga), por el margen `18svh` de la portada: es tema de diseño, para un issue | Sí (T5) |
 | T3 | La clase `shrink` del botón en `example-questions.tsx` no hace nada: su contenedor no es flex | Sí (T5) |
 | T4 | En `state.test.ts`, varias llamadas a `done` dejan `llmCalled: true, retrievalMs: 712,` en una sola línea; es solo formato | No |
-| T5 | `xl:-translate-x-[10.5rem]` (la mitad de los `21rem` de `page.tsx`) y `4.75rem` (alto del encabezado) en `ask-panel.tsx` no tienen comentario y se rompen si cambia el layout | |
-| T5 | `e2e/support/composer.ts` y `notice-record.ts` no figuran en los archivos de T5 | |
-| T5 | La rama `top < clearance` de `keepFocusedVisible` no la ejercita ningún caso de la tarea | |
+| T5 | `xl:-translate-x-[10.5rem]` (la mitad de los `21rem` de `page.tsx`) y `4.75rem` (alto del encabezado) en `ask-panel.tsx` no tienen comentario y se rompen si cambia el layout | Sí (#52, comentados) |
+| T5 | `e2e/support/composer.ts` y `notice-record.ts` no figuran en los archivos de T5 | No (solo registro) |
+| T5 | La rama `top < clearance` de `keepFocusedVisible` no la ejercita ningún caso de la tarea | Sí (#52: la rama no se puede alcanzar con este layout, se quitó) |
 
 ## Auditor (GPT-6.3 Astra)
 
