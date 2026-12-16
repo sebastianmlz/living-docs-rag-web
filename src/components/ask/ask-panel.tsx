@@ -25,6 +25,7 @@ import { Answer } from "./answer";
 import { CitationsProvider } from "./citations-context";
 import { Composer } from "./composer";
 import { ErrorCard } from "./error-card";
+import { ExampleQuestions } from "./example-questions";
 import { NotFoundCard, notFoundCopy } from "./not-found-card";
 import { SourceList } from "./source-list";
 import { useAsk } from "./use-ask";
@@ -125,6 +126,15 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   const handleFlashChange = useCallback((active: boolean) => {
     sourceFlashedRef.current = active;
   }, []);
+
+  // Mueve el foco a la caja antes de desmontar el botón disparador (ejemplo o "Reintentar").
+  const submitKeepingFocus = useCallback(
+    (question: string) => {
+      composerWrapRef.current?.focus({ preventScroll: true });
+      submit(question);
+    },
+    [submit],
+  );
 
   // Precarga el estado y los avisos tras hidratar para que aparezcan sin demora.
   useEffect(() => {
@@ -234,14 +244,20 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
       </span>
       <div className="flex flex-1 flex-col pb-8">
         {isIdle ? (
-          <ViewTransition
-            key="welcome"
-            name="ask-brand"
-            share={ASK_BRAND_SHARE}
-            default="none"
-          >
-            {welcome}
-          </ViewTransition>
+          <>
+            <ViewTransition
+              key="welcome"
+              name="ask-brand"
+              share={ASK_BRAND_SHARE}
+              default="none"
+            >
+              {welcome}
+            </ViewTransition>
+            <ExampleQuestions
+              texts={texts.examples}
+              onPick={submitKeepingFocus}
+            />
+          </>
         ) : (
           // El compacto sube a la fila del encabezado del sitio (mismo alto y mismo contenedor):
           // en el lugar del nombre debajo de 1280px, y centrado desde ahí.
@@ -301,10 +317,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                           error={state.error}
                           remaining={remaining}
                           texts={texts}
-                          onRetry={() => {
-                            composerWrapRef.current?.focus({ preventScroll: true });
-                            submit(state.question);
-                          }}
+                          onRetry={() => submitKeepingFocus(state.question)}
                           className={shown ? "mt-5" : undefined}
                         />
                       )}

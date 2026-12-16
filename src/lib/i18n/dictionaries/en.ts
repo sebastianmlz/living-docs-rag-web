@@ -30,6 +30,14 @@ export const en = {
     submit: "Ask",
     waking: "Getting the search ready…",
     wakingHint: "The first question of the day can take up to a minute.",
+    examples: {
+      label: "Ask with one click:",
+      questions: [
+        "How do I declare an optional query parameter?",
+        "How do I share logic between endpoints with Depends?",
+        "How do I run multiple Uvicorn workers?",
+      ],
+    },
     searching: "Searching the docs…",
     generating: "Generating the answer…",
     elapsed: "{seconds} s",

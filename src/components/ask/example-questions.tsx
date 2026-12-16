@@ -1,0 +1,44 @@
+"use client";
+
+import { useId } from "react";
+
+import { Button } from "@/components/ui/button";
+import type { Dictionary } from "@/lib/i18n/get-dictionary";
+
+type ExampleQuestionsProps = {
+  texts: Dictionary["ask"]["examples"];
+  onPick: (question: string) => void;
+};
+
+export function ExampleQuestions({ texts, onPick }: ExampleQuestionsProps) {
+  const labelId = useId();
+
+  return (
+    <div
+      data-testid="examples"
+      className="mt-8 flex w-full max-w-[68ch] flex-col items-start"
+    >
+      <p id={labelId} className="text-sm leading-[1.4] text-muted-foreground">
+        {texts.label}
+      </p>
+      <ul
+        role="list"
+        aria-labelledby={labelId}
+        className="mt-1.5 flex w-full flex-col items-start gap-0.5"
+      >
+        {texts.questions.map((question) => (
+          <li key={question} className="max-w-full">
+            <Button
+              type="button"
+              variant="link"
+              onClick={() => onPick(question)}
+              className="h-auto min-h-9 max-w-full shrink scroll-mb-[calc(var(--composer-space,8rem)+1rem)] justify-start px-0 py-1.5 text-left text-base font-normal leading-[1.5] whitespace-normal break-words"
+            >
+              {question}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

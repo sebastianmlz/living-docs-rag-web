@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- |
 | T1 | agy (Gemini 4 Neon high) | 0 | No | Aprobada al primer intento |
 | T2 | agy (Gemini 4 Neon high) | 1 | No | El aviso reaparecía un instante al volver a una página oculta; los e2e, con movimiento reducido, no lo detectaban |
-| T3 | | | | |
+| T3 | agy (Gemini 4 Neon high) | 1 | No | Con Tab, la caja fija tapaba el ejemplo con el foco (WCAG 2.4.11); los e2e no lo detectaban |
 | T4 | | | | |
 
 ## Observaciones del evaluador
@@ -20,6 +20,8 @@
 | T1 | El parámetro `signal` de `fetchApiVersion` (`src/lib/api/health.ts`) ya no lo usa nadie; la spec dice que ese archivo no cambia | |
 | T2 | Al aparecer y al irse, el aviso de carga empuja la caja unos 42px (CLS 0,006 cada vez, bajo el umbral de 0,1). La spec no pide reservar el espacio | |
 | T2 | `WakeNotice` maneja la salida con estado propio, una guarda `onScreen` para las páginas ocultas y un temporizador de respaldo: si se toca, con cuidado | |
+| T3 | Con unos 640px de alto visible, la tercera pregunta queda tapada por la caja fija al cargar (y la segunda durante la carga), por el margen `18svh` de la portada: es tema de diseño, para un issue | |
+| T3 | La clase `shrink` del botón en `example-questions.tsx` no hace nada: su contenedor no es flex | |
 
 ## Auditor (GPT-6.3 Astra)
 

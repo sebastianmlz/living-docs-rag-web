@@ -24,7 +24,7 @@ Rama: feat/006-wake-examples-and-metric
   - archivos: `src/lib/ask/status.ts` (nuevo), `src/components/ask/ask-status.tsx`, `src/components/ask/wake-notice.tsx` (nuevo), `src/components/ask/ask-panel.tsx`, `src/app/globals.css`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`; tests: `src/lib/ask/status.test.ts` (nuevo), `e2e/support/health.ts` (nuevo), `e2e/wake.spec.ts` (nuevo), `e2e/ask-flow.spec.ts`, `e2e/ask-errors.spec.ts`, `e2e/ask-not-found.spec.ts`, `src/components/ask/ask-panel.test.tsx`
   - complejidad: media
 
-- [ ] T3: Las preguntas de ejemplo.
+- [x] T3: Las preguntas de ejemplo.
   - Agrega `ExampleQuestions`: la etiqueta y los tres botones. `AskPanel` lo muestra solo en la portada, y un clic envía la pregunta como si se hubiera escrito. Mientras corre la respuesta, el foco no queda en `body`, igual que con "Reintentar".
   - Las preguntas largas se parten en líneas: a 320px ninguna se sale de la pantalla, y cada botón mide al menos 36px. `button.tsx` no cambia.
   - Los ejemplos siguen habilitados durante la carga.

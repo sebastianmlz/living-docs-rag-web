@@ -28,6 +28,14 @@ export const es = {
     submit: "Preguntar",
     waking: "Preparando el buscador…",
     wakingHint: "La primera pregunta del día puede tardar hasta un minuto.",
+    examples: {
+      label: "Pregunta con un clic:",
+      questions: [
+        "¿Cómo declaro un parámetro de query opcional?",
+        "¿Cómo comparto lógica entre endpoints con Depends?",
+        "¿Cómo lanzo varios workers de Uvicorn?",
+      ],
+    },
     searching: "Buscando en la documentación…",
     generating: "Generando respuesta…",
     elapsed: "{seconds} s",
