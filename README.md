@@ -1,32 +1,46 @@
 # living-docs-rag-web
 
-Web frontend for [living-docs-rag-api](https://github.com/sebastianmlz/living-docs-rag-api): ask the FastAPI documentation a question and get a streamed answer that cites the exact sections it came from.
+Ask the FastAPI documentation a question and get a streamed answer that cites the exact sections it came from. This is the web frontend; the retrieval and generation live in [living-docs-rag](https://github.com/sebastianmlz/living-docs-rag).
 
-> **Status:** the foundation is in place (app skeleton, tests, CI and the agent workflow). Features are next.
+**Try it: [living-docs-rag-web.vercel.app](https://living-docs-rag-web.vercel.app)**
+
+![An answer about Depends, with numbered citations in the text and the sources it came from on the right](docs/images/answer.png)
+
+## What it does
+
+- **Streamed answers.** The answer appears as it is written, with Markdown and highlighted code blocks. Raw HTML from the model is never rendered.
+- **Citations you can check.** Every claim points to a numbered source, and each source links to its section of the official docs.
+- **Clear states.** "The docs don't cover this", the daily limit, a server error or a lost connection each get their own message and a way forward, instead of a generic error.
+- **A first visit that doesn't look broken.** The backend runs on a free plan that sleeps; while it wakes up the page says so, and you can type your question meanwhile. Three example questions are one click away.
+- **English and Spanish, light and dark,** with keyboard and screen reader support.
+
+![The home page: a question box and three example questions](docs/images/home.png)
 
 ## How it is built
 
-Spec-driven development with agents from two providers, so no one reviews their own work:
+Spec-driven development with agents from three providers, so no one reviews their own work. Each feature starts as a written spec in [`specs/`](specs/) that I approve before any code exists, and ends with its metrics: quota per agent, rejections, audit findings taken.
 
 | Role | Model | Does |
 | --- | --- | --- |
 | Planner | Claude Opus | Interviews me and writes the spec: `requirements.md`, `design.md`, `tasks.md` |
+| Auditor | GPT (Codex) | Reviews the spec before I approve it, and the finished branch before the PR |
 | Tester | Claude Sonnet | Writes failing tests from the acceptance criteria |
 | Implementer | Gemini (Neon, Carbon on escalation) | Writes the code until the tests pass |
-| Evaluator | Claude Opus | Approves or rejects the diff against the spec |
+| Evaluator | Claude Opus | Reviews the diff like a code reviewer, against the spec, and approves or rejects it |
 
-I approve the spec and the design before any code is written; every task goes tester → implementer → evaluator, with at most two rejections before a human steps in. Orca coordinates the handoffs. The full workflow (in Spanish) is in [docs/sdd.md](docs/sdd.md), and the rules every agent reads are in [AGENTS.md](AGENTS.md).
+Every task goes tester → implementer → checks → evaluator, in its own Orca worker, with at most two rejections before the implementer escalates and a third before a human steps in. One commit per task, one PR per feature. The full workflow (in Spanish) is in [docs/sdd.md](docs/sdd.md), and the rules every agent reads are in [AGENTS.md](AGENTS.md).
 
 | Piece | Where |
 | --- | --- |
 | Shared rules and conventions | `AGENTS.md`, `CLAUDE.md` |
 | Claude Code agents, skills, hooks and MCPs | `.claude/`, `.mcp.json` |
-| Antigravity implementer agent, its MCPs and skills | `.agents/` |
-| Specs, one folder per feature | `specs/` |
+| Antigravity implementer agent, its hooks and skills | `.agents/` |
+| Codex auditor | `.codex/` |
+| Specs and metrics, one folder per feature | `specs/` |
 
 ## Stack
 
-Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui, zod, Vitest, Playwright and pnpm. API types are generated from a checked-in copy of the backend's OpenAPI spec, so CI never depends on the live API.
+Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, shadcn/ui, zod, Vitest, Playwright and pnpm, deployed on Vercel. API types are generated from a checked-in copy of the backend's OpenAPI spec, so CI never depends on the live API. The answer arrives as server-sent events over a `POST`, read with `fetch` and `eventsource-parser` and validated event by event with zod. The browser calls the API directly, so a long answer never hits a serverless time limit.
 
 ## Development
 
