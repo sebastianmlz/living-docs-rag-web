@@ -75,10 +75,10 @@ const QUOTES = "\"'“”«»";
 
 Las dos funciones usan **la misma normalización** (hallazgo 2 de la auditoría), así que todo lo que acepta `isNoAnswer` queda retenido mientras llega:
 
-- **`core(text)`** (interna): quita todos los `*`, cambia cada tramo de espacios en blanco (`\s+`) por un espacio, y quita al principio y al final todos los caracteres de `QUOTES`, los espacios y los `.`. Es la misma regla que `classify` de los evals del backend.
+- **`core(text)`** (interna): quita todos los `*`, `_` y backticks (los dos últimos desde la T7, #35), cambia cada tramo de espacios en blanco (`\s+`) por un espacio, y quita al principio y al final todos los caracteres de `QUOTES`, los espacios y los `.`. El `classify` de los evals del backend todavía quita solo `*`: igualarlo queda para después del MVP del front.
 - **`PHRASE`** (interna) es `NO_ANSWER` sin su punto final.
 - **`isNoAnswer(text: string): boolean`:** `core(text) === PHRASE`. Distingue mayúsculas.
-- **`couldBeNoAnswer(text: string): boolean`:** `PHRASE.startsWith(core(text))`. Con `""` o solo espacios, `**` y comillas da `true`.
+- **`couldBeNoAnswer(text: string): boolean`:** `PHRASE.startsWith(core(text))`. Con `""` o solo espacios, `**`, `__`, backticks y comillas da `true`.
 - **La regla que garantiza CA-3:** para todo texto `v` con `isNoAnswer(v)`, cada prefijo `v.slice(0, i)` (con `0 ≤ i ≤ v.length`) cumple `couldBeNoAnswer`. Un test lo comprueba con cada variante aceptada de la tabla.
 - **Ejemplos:**
 
@@ -86,6 +86,7 @@ Las dos funciones usan **la misma normalización** (hallazgo 2 de la auditoría)
   | --- | --- | --- |
   | la frase | `true` | `true` |
   | `"<frase>"`, `“<frase>”`, `**<frase>**`, `  <frase>\n` | `true` | `true` |
+  | `_<frase>_`, `__<frase>__`, `` `<frase>` `` (desde la T7) | `true` | `true` |
   | `"<frase>".` (el punto después de la comilla) y `**"<frase>"**` | `true` | `true` |
   | la frase sin el punto final | `true` | `true` |
   | `""`, `"No"`, `"No."`, `"**No enc"`, `"\"No encontré esto"` | `false` | `true` |
@@ -201,10 +202,12 @@ export function describeRemaining(r: Remaining, texts: RateLimitTexts): string;
   - `locked = remaining !== null && remaining > 0`;
   - `Composer` recibe `busy={busy || locked}`, y `ErrorCard` recibe `remaining`.
 
-### `NotFoundCard` (T2)
+### `NotFoundCard` (T2; el anuncio cambió en la T10)
+
+Desde la T10 (#38), el bloque no lleva `role="status"` propio. El anuncio sale de una sola región `role="status"`, oculta, que `AskPanel` monta vacía desde el principio y conserva en cada envío: ahí se escriben "Buscando…", "Generando…" y, al terminar, el título y la explicación del "no encontrado". Así los lectores de pantalla lo anuncian una sola vez.
 
 ```tsx
-<Alert variant="neutral" role="status" data-testid="ask-not-found">
+<Alert variant="neutral" data-testid="ask-not-found">
   <SearchX aria-hidden="true" />       {/* lucide-react */}
   <AlertTitle>{texts.title}</AlertTitle>
   <AlertDescription>
@@ -368,7 +371,7 @@ export function fulfillError(route: Route, status: number, code: string, headers
 
 | Elemento | Cómo se encuentra |
 | --- | --- |
-| Bloque "no encontrado" | `page.getByTestId("ask-not-found")`, con `role="status"` |
+| Bloque "no encontrado" | `page.getByTestId("ask-not-found")` (sin `role` propio desde la T10) |
 | Tarjeta de error | `page.getByTestId("ask-error")`, con `role="alert"` y `data-kind` (`rate_limited`, `quota_exhausted`, `unavailable`, `network` o `generic`) |
 | Reintentar | `card.getByRole("button", { name: "Reintentar" })` (en `/en`: `"Retry"`) |
 | Texto de la cuenta | `page.getByTestId("rate-limit-countdown")`, con `toHaveText` exacto |
@@ -383,7 +386,7 @@ export function fulfillError(route: Route, status: number, code: string, headers
 
 | Test (archivo, tarea) | Cómo se arma | Qué verifica |
 | --- | --- | --- |
-| CA-1 (`ask-not-found.spec.ts`, T2), en `/es` y `/en` | `answerBody([], [NO_ANSWER], true, DONE_NO_LLM)` | `ask-not-found` visible, con `role="status"`, el título, `notFound.body` y `notFound.hint`. `sources` y `ask-error` con `toHaveCount(0)`. La página no contiene `"que tengo indexada"`. El aviso final tiene `toHaveCount(0)`. La caja tiene la pregunta, está habilitada y tiene el foco |
+| CA-1 (`ask-not-found.spec.ts`, T2), en `/es` y `/en` | `answerBody([], [NO_ANSWER], true, DONE_NO_LLM)` | `ask-not-found` visible, con el título, `notFound.body` y `notFound.hint`. `sources` y `ask-error` con `toHaveCount(0)`. La página no contiene `"que tengo indexada"`. El aviso final tiene `toHaveCount(0)`. La caja tiene la pregunta, está habilitada y tiene el foco |
 | CA-2 (`ask-not-found.spec.ts`, T2), en `/es` y `/en` | `answerBody(sampleSources, [NO_ANSWER])` | `ask-not-found` con `"Revisé 4 secciones de la documentación, pero ninguna responde tu pregunta."` (en `/en`, la de `bodyReviewedOther`) y `notFound.hintReviewed`. `sources` visible, con el título "Secciones revisadas" y 4 `listitem`. `sources.locator("[data-cited]")` tiene `toHaveCount(0)`, y el link de `source-4` tiene `toHaveAccessibleDescription("")`. Sin aviso final. La caja tiene la pregunta y el foco |
 | CA-2, variantes de la frase (`ask-not-found.spec.ts`, T2) | Con `sampleSources`, tres casos: `["\"**" + NO_ANSWER + "**\""]`; `["  " + NO_ANSWER.slice(0, -1) + "\n"]`; y la frase partida en tres `delta` | En los tres, `ask-not-found` visible y la página sin `"que tengo indexada"` |
 | CA-2, una sola fuente (`ask-not-found.spec.ts`, T2) | `answerBody(sampleSources.slice(0, 1), [NO_ANSWER])` | `ask-not-found` con `"Revisé 1 sección de la documentación, pero no responde tu pregunta."` |
