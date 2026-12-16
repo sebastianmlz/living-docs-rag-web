@@ -81,13 +81,13 @@ function keepFocusedVisible(
   ) {
     return;
   }
-  const { top, bottom } = active.getBoundingClientRect();
+  // Solo hace falta bajar: los ejemplos quedan al final de la página, así que no hay forma de que
+  // uno con foco quede por encima de la pantalla (no sobra página debajo para desplazarlo tan arriba).
+  const { bottom } = active.getBoundingClientRect();
   const limit = composerEl.getBoundingClientRect().top;
   const clearance = 8;
   if (bottom + clearance > limit) {
     window.scrollBy({ top: bottom + clearance - limit, behavior: "auto" });
-  } else if (top < clearance) {
-    window.scrollBy({ top: top - clearance, behavior: "auto" });
   }
 }
 
@@ -275,6 +275,8 @@ export function AskPanel({
   }, [state.id, dismissLastToast]);
 
   return (
+    // En la portada, `4.75rem` es el alto del encabezado (`h-19`): si cambia, hay que ajustarlo, o la
+    // caja vuelve a saltar con el aviso en pantallas chicas.
     <div
       ref={panelRef}
       style={{ "--composer-space": `${composerSpace}px` } as CSSProperties}
@@ -404,6 +406,8 @@ export function AskPanel({
           !isIdle && "mx-auto",
         )}
       >
+        {/* `10.5rem` es la mitad de la columna de fuentes (`21rem` en `page.tsx`): compensa que la caja
+            se centre al enviar. Si cambia ese ancho, cambia también acá. */}
         <WakeNotice
           open={showWakeNotice}
           texts={texts}
