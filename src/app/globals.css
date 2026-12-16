@@ -97,7 +97,10 @@
   body {
     @apply bg-background text-foreground leading-[1.6];
   }
-  :where(a[href], button, input, textarea, select, summary, [tabindex]):focus-visible {
+  :where([tabindex="-1"]):focus {
+    outline: none;
+  }
+  :where(a[href], button, input, textarea, select, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
@@ -153,7 +156,8 @@
   }
 }
 
-.word {
+.word,
+.sources-in {
   animation: word-in var(--duration-base) var(--ease-out) both;
 }
 
@@ -257,6 +261,7 @@
   }
 
   .word,
+  .sources-in,
   .answer[aria-busy="true"] ::after,
   .answer[aria-busy="true"]::after {
     animation: none;

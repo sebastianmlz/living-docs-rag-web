@@ -2,23 +2,32 @@
 
 import dynamic from "next/dynamic";
 import {
+  type CSSProperties,
   type ReactNode,
+  useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   ViewTransition,
 } from "react";
 
-import { completedSeconds, isBusy } from "@/lib/ask/state";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { completedSeconds, isBusy, visibleText } from "@/lib/ask/state";
 import { fill } from "@/lib/i18n/format";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
 import { cn } from "@/lib/utils";
 
 import { Answer } from "./answer";
+import { CitationsProvider } from "./citations-context";
 import { Composer } from "./composer";
 import { ErrorCard } from "./error-card";
+import { NotFoundCard, notFoundCopy } from "./not-found-card";
+import { SourceList } from "./source-list";
 import { useAsk } from "./use-ask";
+import { useCitedIds } from "./use-cited-ids";
+import { useCountdown } from "./use-countdown";
 import { useReveal } from "./use-reveal";
 
 // Carga diferida: evita incluir `motion` ni `sonner` en la hidratación inicial de la portada.
@@ -33,7 +42,7 @@ const Toaster = dynamic(() => loadToast().then((mod) => mod.Toaster), {
 
 const TOAST_GAP = 12;
 const TOAST_DURATION_MS = 3000;
-const INITIAL_TOAST_OFFSET = 80;
+const INITIAL_COMPOSER_SPACE = 68;
 
 const ASK_BRAND_SHARE = {
   "ask-submit": "ask-morph",
@@ -67,28 +76,61 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   const focusedIdRef = useRef(0);
   const toastedIdRef = useRef(0);
   const lastToastIdRef = useRef<string | number | null>(null);
-  const [toastOffset, setToastOffset] = useState(INITIAL_TOAST_OFFSET);
+  const sourceFlashedRef = useRef(false);
+  const [composerSpace, setComposerSpace] = useState(INITIAL_COMPOSER_SPACE);
+  const toastOffset = composerSpace + TOAST_GAP;
 
   const isIdle = state.phase === "idle";
+  const notFound = state.phase === "not_found";
+  const restoreQuestion = state.phase === "failed" || notFound;
   const busy = isBusy(state);
-  const { shown, caughtUp } = useReveal(state.text, {
+  const remaining = useCountdown(
+    state.phase === "failed" ? state.error?.retryAt ?? null : null,
+  );
+  const locked = remaining !== null && remaining > 0;
+  const sources = state.sources ?? [];
+  const ids = useMemo(
+    () => state.sources?.map((source) => source.id) ?? [],
+    [state.sources],
+  );
+  const cited = useCitedIds(state.text, ids, state.phase === "complete");
+  const visible = visibleText(state);
+  const statusPhase =
+    busy && visible === ""
+      ? state.phase === "searching"
+        ? "searching"
+        : "generating"
+      : null;
+  let statusAnnouncement = "";
+  if (statusPhase) {
+    statusAnnouncement = texts[statusPhase];
+  } else if (notFound) {
+    const { title, body, hint } = notFoundCopy(sources.length, texts.notFound);
+    statusAnnouncement = `${title}. ${body} ${hint}`;
+  }
+  const { shown, caughtUp } = useReveal(visible, {
     instant: state.phase === "failed",
   });
+
+  const dismissLastToast = useCallback(() => {
+    const id = lastToastIdRef.current;
+    if (id === null) return;
+    lastToastIdRef.current = null;
+    void loadToast().then(({ toast }) => toast.dismiss(id));
+  }, []);
+
+  const handleFlashChange = useCallback((active: boolean) => {
+    sourceFlashedRef.current = active;
+  }, []);
 
   // Precarga el estado y los avisos tras hidratar para que aparezcan sin demora.
   useEffect(() => {
     void loadAskStatus();
     void loadToast();
-    return () => {
-      if (lastToastIdRef.current !== null) {
-        const prevId = lastToastIdRef.current;
-        lastToastIdRef.current = null;
-        void loadToast().then(({ toast }) => toast.dismiss(prevId));
-      }
-    };
-  }, []);
+    return dismissLastToast;
+  }, [dismissLastToast]);
 
-  // Mantiene el aviso 12px por encima de la caja cuando crece o cambia el espacio al pie.
+  // La lista de fuentes y el aviso reservan la altura de la caja y el espacio hasta el pie.
   useEffect(() => {
     const composerEl = composerWrapRef.current;
     const panelEl = panelRef.current;
@@ -98,8 +140,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
       const rect = composerEl.getBoundingClientRect();
       if (rect.height === 0) return;
       const gapBelow = Math.max(0, window.innerHeight - rect.bottom);
-      const next = Math.round(rect.height + gapBelow) + TOAST_GAP;
-      setToastOffset((prev) => (prev === next ? prev : next));
+      setComposerSpace(Math.round(rect.height + gapBelow));
     };
 
     updateOffset();
@@ -125,28 +166,31 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   // Devuelve el foco al terminar o fallar y avisa cuando la respuesta se completa (una vez por `id`).
   useEffect(() => {
     if (
-      (state.phase === "complete" || state.phase === "failed") &&
+      (state.phase === "complete" || restoreQuestion) &&
+      !locked &&
       focusedIdRef.current !== state.id
     ) {
       focusedIdRef.current = state.id;
-      textareaRef.current?.focus();
+      textareaRef.current?.focus({ preventScroll: sourceFlashedRef.current });
     }
     if (state.phase === "complete" && toastedIdRef.current !== state.id) {
       toastedIdRef.current = state.id;
-      const id = state.id;
-      const message = fill(texts.complete, {
-        seconds: completedSeconds(state),
-      });
-      void loadToast().then(({ toast }) => {
-        if (currentIdRef.current !== id) return;
-        lastToastIdRef.current = toast.success(message, {
-          duration: TOAST_DURATION_MS,
-          toasterId,
-          dismissLabel: texts.dismiss,
+      if (!sourceFlashedRef.current) {
+        const id = state.id;
+        const message = fill(texts.complete, {
+          seconds: completedSeconds(state),
         });
-      });
+        void loadToast().then(({ toast }) => {
+          if (currentIdRef.current !== id || sourceFlashedRef.current) return;
+          lastToastIdRef.current = toast.success(message, {
+            duration: TOAST_DURATION_MS,
+            toasterId,
+            dismissLabel: texts.dismiss,
+          });
+        });
+      }
     }
-  }, [state, texts.complete, texts.dismiss, toasterId]);
+  }, [state, restoreQuestion, locked, texts.complete, texts.dismiss, toasterId]);
 
   // Marca <html> mientras hay una pregunta en pantalla: debajo de 1280px, el encabezado del sitio
   // oculta su nombre para dejarle lugar al compacto. Si la página queda oculta (Cache Components),
@@ -163,26 +207,28 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   // Al enviar una pregunta, cierra avisos previos y vuelve arriba respetando movimiento reducido.
   useEffect(() => {
     currentIdRef.current = state.id;
+    sourceFlashedRef.current = false;
     if (state.id === 0) return;
-    if (lastToastIdRef.current !== null) {
-      const prevId = lastToastIdRef.current;
-      lastToastIdRef.current = null;
-      void loadToast().then(({ toast }) => toast.dismiss(prevId));
-    }
+    dismissLastToast();
     const reduced =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
-  }, [state.id]);
+  }, [state.id, dismissLastToast]);
 
   return (
     <div
       ref={panelRef}
+      style={{ "--composer-space": `${composerSpace}px` } as CSSProperties}
       className={cn(
         "flex flex-1 flex-col",
         isIdle ? "pt-[clamp(3.5rem,18svh,10.5rem)]" : "pt-4 sm:pt-6",
       )}
     >
+      {/* Región persistente: los lectores de pantalla anuncian cambios de fase y "no encontrado" sin desmontarla. */}
+      <span role="status" className="sr-only">
+        {statusAnnouncement}
+      </span>
       <div className="flex flex-1 flex-col pb-8">
         {isIdle ? (
           <ViewTransition
@@ -218,28 +264,60 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
             enter={ASK_BLOCK_ENTER}
             default="none"
           >
-            <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-5">
-              <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
-                {state.question}
-              </h2>
-              {(state.phase === "searching" ||
-                state.phase === "generating") && (
-                <AskStatus
-                  phase={state.phase}
-                  startedAt={state.startedAt}
-                  texts={texts}
-                />
-              )}
-              <div className="flex flex-col">
-                <Answer text={shown} busy={busy} texts={texts} />
-                {state.phase === "failed" && (
-                  <ErrorCard
-                    texts={texts}
-                    className={shown ? "mt-5" : undefined}
-                  />
-                )}
-              </div>
-            </div>
+            <TooltipProvider delay={300}>
+              <CitationsProvider
+                sources={sources}
+                texts={texts}
+                onJump={dismissLastToast}
+                onFlashChange={handleFlashChange}
+              >
+                <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-5">
+                  <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
+                    {state.question}
+                  </h2>
+                  {statusPhase && (
+                    <AskStatus
+                      phase={statusPhase}
+                      startedAt={state.startedAt}
+                      texts={texts}
+                    />
+                  )}
+                  <div className="flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_0px]">
+                    <div className="flex min-w-0 flex-col">
+                      <Answer
+                        text={shown}
+                        busy={busy}
+                        texts={texts}
+                        sources={sources}
+                      />
+                      {notFound && (
+                        <NotFoundCard reviewed={sources.length} texts={texts.notFound} />
+                      )}
+                      {state.phase === "failed" && (
+                        <ErrorCard
+                          error={state.error}
+                          remaining={remaining}
+                          texts={texts}
+                          onRetry={() => {
+                            composerWrapRef.current?.focus({ preventScroll: true });
+                            submit(state.question);
+                          }}
+                          className={shown ? "mt-5" : undefined}
+                        />
+                      )}
+                    </div>
+                    {sources.length > 0 && (
+                      <SourceList
+                        title={notFound ? texts.notFound.sourcesTitle : texts.sourcesTitle}
+                        sources={sources}
+                        texts={texts}
+                        cited={cited}
+                      />
+                    )}
+                  </div>
+                </div>
+              </CitationsProvider>
+            </TooltipProvider>
           </ViewTransition>
         )}
       </div>
@@ -247,6 +325,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
       <ViewTransition update={ASK_COMPOSER_MOVE} default="none">
         <div
           ref={composerWrapRef}
+          tabIndex={-1}
           className={cn(
             "sticky bottom-0 mt-auto w-full max-w-[68ch] bg-background pt-4 pb-2",
             !isIdle && "mx-auto",
@@ -254,11 +333,12 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
         >
           <Composer
             texts={texts}
-            busy={busy}
+            busy={busy || locked}
             onSubmit={submit}
             textareaRef={textareaRef}
+            clearId={state.id}
             restore={
-              state.phase === "failed"
+              restoreQuestion
                 ? { id: state.id, text: state.question }
                 : null
             }

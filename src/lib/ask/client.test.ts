@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AskFailure, streamAsk } from "./client";
+import { AskFailure, parseRetryAfter, streamAsk } from "./client";
 
 const BASE = "http://api.test";
 
@@ -222,7 +222,7 @@ describe("streamAsk", () => {
     expect(failure.kind).toBe("incomplete");
   });
 
-  it("CA-10: una lectura que falla a mitad de camino da network", async () => {
+  it("CA-10: una lectura que falla a mitad de camino da incomplete", async () => {
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
@@ -237,6 +237,67 @@ describe("streamAsk", () => {
       }),
     );
     const failure = await failureOf(collect);
-    expect(failure.kind).toBe("network");
+    expect(failure.kind).toBe("incomplete");
+  });
+
+  it("CA-4: un 429 con Retry-After da http con retryAfter", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ detail: { code: "rate_limited", message: "x" } }),
+        {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json",
+            "Retry-After": "60",
+          },
+        },
+      ),
+    );
+    const failure = await failureOf(collect);
+    expect(failure.kind).toBe("http");
+    expect(failure.status).toBe(429);
+    expect(failure.code).toBe("rate_limited");
+    expect(failure.retryAfter).toBe(60);
+  });
+
+  it("CA-5: un 429 sin Retry-After deja retryAfter sin definir", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ detail: { code: "rate_limited", message: "x" } }),
+        { status: 429, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const failure = await failureOf(collect);
+    expect(failure.status).toBe(429);
+    expect(failure.retryAfter).toBeUndefined();
+  });
+});
+
+describe("parseRetryAfter", () => {
+  it("CA-4: acepta enteros de segundos", () => {
+    expect(parseRetryAfter("60")).toBe(60);
+    expect(parseRetryAfter("0")).toBe(0);
+  });
+
+  it("CA-5: da null con valores que no son enteros", () => {
+    for (const value of [
+      null,
+      "",
+      "abc",
+      "-5",
+      "1.5",
+      "Wed, 21 Oct 2026 07:28:00 GMT",
+    ]) {
+      expect(parseRetryAfter(value)).toBeNull();
+    }
+  });
+
+  it("CA-5: da null si el número no es un entero seguro", () => {
+    expect(parseRetryAfter("99999999999999999")).toBeNull();
+    expect(parseRetryAfter("9".repeat(400))).toBeNull();
+  });
+
+  it("CA-5: un entero seguro todavía se acepta", () => {
+    expect(parseRetryAfter("10000000000000")).toBe(10_000_000_000_000);
   });
 });

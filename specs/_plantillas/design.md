@@ -13,7 +13,7 @@ Decisión principal y por qué (alternativa descartada en una línea).
 
 ## Contratos
 
-Endpoints de la API que se usan (tipos de `src/lib/api/schema.d.ts`), eventos SSE, estados de la interfaz.
+Endpoints de la API que se usan (tipos de `src/lib/api/schema.d.ts`), eventos SSE, estados de la interfaz. Y lo que toca un test: lo que exporta cada módulo nuevo y su firma, las props y los campos del estado que lee un test. Lo que ningún test toca no va: lo decide el implementador.
 
 ## Dirección visual
 

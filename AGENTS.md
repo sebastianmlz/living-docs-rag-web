@@ -69,4 +69,6 @@ motivo: máximo 3 líneas
 archivos: lista de rutas tocadas
 ```
 
+El evaluador suma una línea, `observaciones:`, con lo menor que no bloquea (máximo 3 líneas, o `ninguna`).
+
 Commits: uno por tarea, en inglés, con la forma `feat(<feature>): T3 <description> [CA-2]` (o `fix`, `test`, `chore`, `docs`). Sin `Co-Authored-By` de ningún agente.

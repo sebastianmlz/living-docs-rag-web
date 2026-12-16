@@ -1,9 +1,14 @@
+import type { AskSource } from "./events";
+import type { AskError } from "./failure";
+import { couldBeNoAnswer, isNoAnswer } from "./no-answer";
+
 export type AskPhase =
   | "idle"
   | "searching"
   | "generating"
   | "writing"
   | "complete"
+  | "not_found"
   | "failed";
 
 export type AskState = {
@@ -11,27 +16,33 @@ export type AskState = {
   id: number;
   question: string;
   text: string;
+  sources: AskSource[] | null;
   doneReceived: boolean;
   startedAt: number;
   finishedAt: number | null;
+  notFound: boolean;
+  error: AskError | null;
 };
 
 export type AskAction =
   | { type: "submit"; question: string; now: number }
-  | { type: "sources" }
+  | { type: "sources"; sources: AskSource[] }
   | { type: "delta"; text: string }
-  | { type: "done" }
+  | { type: "done"; llmCalled: boolean }
   | { type: "revealed"; now: number }
-  | { type: "fail"; now: number };
+  | { type: "fail"; now: number; error: AskError };
 
 export const initialAskState: AskState = {
   phase: "idle",
   id: 0,
   question: "",
   text: "",
+  sources: null,
   doneReceived: false,
   startedAt: 0,
   finishedAt: null,
+  notFound: false,
+  error: null,
 };
 
 export function isBusy(state: AskState): boolean {
@@ -47,6 +58,12 @@ export function completedSeconds(state: AskState): number {
   return Math.max(1, Math.round((state.finishedAt - state.startedAt) / 1000));
 }
 
+export function visibleText(state: AskState): string {
+  if (state.notFound) return "";
+  if (state.doneReceived) return state.text;
+  return couldBeNoAnswer(state.text) ? "" : state.text;
+}
+
 export function askReducer(state: AskState, action: AskAction): AskState {
   switch (action.type) {
     case "submit":
@@ -55,13 +72,16 @@ export function askReducer(state: AskState, action: AskAction): AskState {
         id: state.id + 1,
         question: action.question,
         text: "",
+        sources: null,
         doneReceived: false,
         startedAt: action.now,
         finishedAt: null,
+        notFound: false,
+        error: null,
       };
     case "sources":
       if (state.phase !== "searching") return state;
-      return { ...state, phase: "generating" };
+      return { ...state, phase: "generating", sources: action.sources };
     case "delta":
       if (!isBusy(state)) return state;
       return {
@@ -71,12 +91,16 @@ export function askReducer(state: AskState, action: AskAction): AskState {
       };
     case "done":
       if (!isBusy(state)) return state;
-      return { ...state, doneReceived: true };
+      return {
+        ...state,
+        doneReceived: true,
+        notFound: !action.llmCalled || isNoAnswer(state.text),
+      };
     case "revealed":
       if (!state.doneReceived || !isBusy(state)) return state;
       return {
         ...state,
-        phase: "complete",
+        phase: state.notFound ? "not_found" : "complete",
         finishedAt: action.now,
       };
     case "fail":
@@ -85,6 +109,7 @@ export function askReducer(state: AskState, action: AskAction): AskState {
         ...state,
         phase: "failed",
         finishedAt: action.now,
+        error: action.error,
       };
   }
 }

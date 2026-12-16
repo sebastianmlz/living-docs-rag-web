@@ -77,3 +77,169 @@ export async function mockAsk(
   });
   return { requests };
 }
+
+export const DONE = {
+  retrieval_ms: 40,
+  llm_called: true,
+  model: "m",
+  first_token_ms: 300,
+  total_ms: 900,
+  input_tokens: 10,
+  output_tokens: 5,
+};
+
+export const sampleSources = [
+  {
+    id: 1,
+    section: "Query Parameters > Optional parameters",
+    url: "https://fastapi.tiangolo.com/tutorial/query-params/#optional-parameters",
+    path: "tutorial/query-params.md",
+  },
+  {
+    id: 2,
+    section: "Tutorial - User Guide > Dependencies > First Steps",
+    url: "https://fastapi.tiangolo.com/tutorial/dependencies/#first-steps",
+    path: "tutorial/dependencies/index.md",
+  },
+  {
+    id: 3,
+    section: "Features",
+    url: "https://fastapi.tiangolo.com/features/",
+    path: "features.md",
+  },
+  {
+    id: 4,
+    section: "Deployment > Docker",
+    url: "https://fastapi.tiangolo.com/deployment/docker/",
+    path: "deployment/docker.md",
+  },
+];
+
+// 5 fuentes con rutas y títulos largos: una lista alta para una respuesta corta.
+export const longSources = Array.from({ length: 5 }, (_, i) => ({
+  id: i + 1,
+  section: `Tutorial - User Guide > Path Operation Configuration > Response description and deprecation of path operations in the generated OpenAPI schema, part ${i + 1}`,
+  url: `https://fastapi.tiangolo.com/tutorial/path-operation-configuration/#part-${i + 1}`,
+  path: "tutorial/path-operation-configuration.md",
+}));
+
+// Apariciones: 0 → fuente 1, 1 → 2, 2 → 3, 3 → 1, 4 → 2. Nunca cita la 4.
+// Tiene una cita partida entre dos deltas y casos que quedan como texto.
+export const citedDeltas = [
+  "Usa `None` como valor por defecto [",
+  "1]. Las dependencias se declaran con `Depends` [2][3], y se combinan [1, 2].\n\n",
+  "Sin fuente: [7], [1-3] y `[2]`.\n\n```python\nitems = [1]\n```",
+];
+
+// Una respuesta larga: una cita al principio y otra al final.
+export const longDeltas = [
+  "Primero [1].\n\n",
+  ...Array.from({ length: 60 }, () => "Párrafo de relleno para alargar la respuesta.\n\n"),
+  "Final [2].",
+];
+
+// La frase fija de "no encontrado" del backend (`NO_ANSWER` en `src/ldr/generate/prompts.py`).
+export const NO_ANSWER =
+  "No encontré esto en la documentación de FastAPI que tengo indexada. Prueba reformulando la pregunta o con términos más específicos.";
+
+// El `done` de una respuesta sin búsqueda: no se llamó al LLM.
+export const DONE_NO_LLM = { retrieval_ms: 40, llm_called: false };
+
+// sources + deltas + done (sin done si withDone es false; `done` es el que se manda).
+export function answerBody(
+  sources: unknown[],
+  deltas: string[],
+  withDone = true,
+  done: unknown = DONE,
+): string {
+  return sse([
+    ["sources", sources],
+    ...deltas.map((text): SseEvent => ["delta", { text }]),
+    ...(withDone ? [["done", done] as SseEvent] : []),
+  ]);
+}
+
+// Respuesta HTTP de error con { detail: { code, message } }, CORS y headers extra.
+export function fulfillError(
+  route: Route,
+  status: number,
+  code: string,
+  headers: Record<string, string> = {},
+) {
+  return route.fulfill({
+    status,
+    contentType: "application/json",
+    headers: { "Access-Control-Allow-Origin": "*", ...headers },
+    body: JSON.stringify({ detail: { code, message: "mensaje-interno-api" } }),
+  });
+}
+
+// Vigila desde ahora todo lo que se ve en la página. `seen()` dice si `text` estuvo visible en algún
+// momento, aunque después haya desaparecido. Se llama con la página ya cargada.
+export async function watchForText(page: Page, text: string) {
+  await page.evaluate((needle) => {
+    const w = window as unknown as { __textSeen: boolean };
+    const check = () => {
+      if (document.body.innerText.includes(needle)) w.__textSeen = true;
+    };
+    w.__textSeen = false;
+    check();
+    new MutationObserver(check).observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    });
+  }, text);
+
+  return {
+    seen: () => page.evaluate(() => (window as unknown as { __textSeen: boolean }).__textSeen),
+  };
+}
+
+// Un stream que el test alimenta a mano. `route.fulfill` entrega el cuerpo entero de una vez, así que
+// para probar lo que pasa mientras llegan los deltas se reemplaza `fetch` de `POST ${API_URL}/ask`.
+export async function streamAskByHand(page: Page) {
+  await page.addInitScript((apiUrl) => {
+    type Hand = {
+      __askController?: ReadableStreamDefaultController<string>;
+      __askPush?: (chunk: string) => void;
+      __askClose?: () => void;
+      __askFail?: () => void;
+    };
+    const w = window as unknown as Hand;
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
+      if (url !== `${apiUrl}/ask`) return realFetch(input, init);
+      const body = new ReadableStream<string>({
+        start(controller) {
+          w.__askController = controller;
+        },
+      }).pipeThrough(new TextEncoderStream());
+      return Promise.resolve(
+        new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } }),
+      );
+    };
+    w.__askPush = (chunk) => w.__askController?.enqueue(chunk);
+    w.__askClose = () => {
+      // Tras `done` el cliente cancela el lector y el stream ya no se puede cerrar.
+      try {
+        w.__askController?.close();
+      } catch {
+        // ya estaba cerrado
+      }
+    };
+    // Corta el stream a mitad de camino: la lectura siguiente rechaza.
+    w.__askFail = () => w.__askController?.error(new TypeError("network error"));
+  }, API_URL);
+
+  return {
+    fail: () =>
+      page.evaluate(() => (window as unknown as { __askFail: () => void }).__askFail()),
+    push: (chunk: string) =>
+      page.evaluate((c) => (window as unknown as { __askPush: (c: string) => void }).__askPush(c), chunk),
+    close: () =>
+      page.evaluate(() => (window as unknown as { __askClose: () => void }).__askClose()),
+  };
+}

@@ -12,23 +12,28 @@ Lo aplicamos por tres razones:
 
 ## El equipo
 
-Cinco roles: Claude planifica, testea y evalúa; Gemini implementa. Así nadie revisa su propio trabajo.
+Seis roles: Claude planifica, testea y evalúa; Gemini implementa; GPT audita. Así nadie revisa su propio trabajo.
 
 | Rol | Modelo | Recibe | Entrega |
 | --- | --- | --- | --- |
-| Orquestador | Orca | Mi pedido | Coordina el flujo; no escribe código |
+| Orquestador | Claude en Orca: una sesión que arranca y cierra la feature, y un worker (Sonnet) por tarea | Mi pedido | Coordina el flujo; no escribe código |
 | Planificador | Claude Opus 5.5 | Mi idea + memorias relevantes de Engram | `requirements.md`, `design.md`, `tasks.md` |
+| Auditor | GPT-6.3 Astra (Codex), esfuerzo high, solo lectura | Ruta a la spec, o la rama terminada | Hallazgos ordenados por gravedad; no bloquea |
 | Tester | Claude Sonnet 5.5 | Ruta a los criterios de aceptación | Tests que fallan hasta que la tarea esté hecha |
-| Implementador | Gemini 4 Neon, esfuerzo xhigh (Carbon high si falla dos veces) | Ruta a una tarea + ruta a sus tests | Código que pasa los tests |
-| Evaluador | Claude Opus 5.5 | Diff + ruta a la spec | Aprobado o rechazado + motivo |
+| Implementador | Gemini 4 Neon, esfuerzo high (Carbon high si falla dos veces). A prueba: GPT-6.3 Astra high en las tareas con `implementador: astra` | Ruta a una tarea + ruta a sus tests | Código que pasa los tests, refactorizado |
+| Evaluador | Claude Opus 5.5 | Diff con los checks en verde + ruta a la spec | Aprobado o rechazado + motivo y observaciones |
 
 Por qué cada modelo:
 
 - **Opus en planificación y evaluación:** son los dos puntos donde un error cuesta más. Uno lo introduce en todo lo que sigue; el otro es la última barrera.
 - **Sonnet en tests:** escribir tests desde criterios claros es mecánico, y Sonnet es fuerte en código. Además es de otro provider que el implementador, así no comparten puntos ciegos.
 - **Neon con escalamiento a Carbon:** la implementación es el rol que más tokens consume. Carbon se usa solo en tareas marcadas `complejidad: alta` o tras dos rechazos.
+- **Esfuerzo high, no xhigh, y sin repetir al evaluador (desde la 004):** lo que gasta no es el razonamiento sino la cantidad de llamadas, porque cada una reenvía todo el contexto. En la 004, las tareas más caras hicieron 65 a 73 llamadas, y cerca de un tercio fue revisar la app en Chrome y esperar la suite e2e, dos cosas que el evaluador vuelve a hacer. Por eso el implementador corre solo los tests de su tarea mientras trabaja y la suite completa una vez al final, y no abre el navegador: la revisión visual es solo del evaluador. Las tareas ya llegan chicas y con su contexto, así que xhigh no agrega calidad. Los números están en `specs/004-fuentes-y-citas/metricas.md`.
+- **Astra como auditor:** en las features 002 y 003 el evaluador no rechazó ninguna tarea, y lo que se escapó vino de huecos de la spec. Un modelo de otro provider mira la spec antes de que yo la apruebe y la rama antes del PR, donde Claude no ve sus propios puntos ciegos. Su informe no bloquea: yo decido qué tomar.
+- **El evaluador como revisor de código (desde la 006):** además de verificar la spec, juzga lo que una máquina no puede: si cada test fallaría con el código roto, la complejidad, la duplicación y cómo encaja la tarea con las anteriores. Lo menor va en `observaciones`, que antes se perdía, y los checks los corre el worker antes, para no gastar Opus en eso. Se calibró metiendo bugs a propósito en la T5 de la 005, de a uno: el contador que rueda con movimiento reducido, la caja que no se desbloquea con su test debilitado, y lógica duplicada en vez de usar la función que ya existía. El evaluador anterior atrapó los dos bugs y aprobó la duplicación. El nuevo rechazó los tres en menos de un minuto cada uno, y aprobó la T5 limpia con una observación de foco que en la 005 recién encontró la auditoría de la rama. Si cambia su prompt, la calibración se repite: un clon con `main` antes de la feature, el diff de una tarea aprobada más un bug, y `claude --agent evaluador -p "<el pedido del worker>"`.
+- **Astra como implementador, a prueba:** solo en las tareas que marco con `implementador: astra`, para compararlo con Neon con las métricas de `metricas.md`. Si un reintento falla, escala a Carbon igual que Neon.
 
-Regla: no se duplican roles entre providers. Si falta cuota de Opus, el primero que baja a Sonnet es el planificador en features chicas; el evaluador nunca.
+Regla: no se duplican roles entre providers, salvo la prueba de Astra como implementador. Si falta cuota de Opus, el primero que baja a Sonnet es el planificador en features chicas; el evaluador nunca.
 
 ## Estructura del repositorio
 
@@ -49,8 +54,14 @@ proyecto/
 ├── .agents/                   ← lo de Antigravity (agy)
 │   ├── agents/
 │   │   └── implementador.md   ← el rol de Gemini, con sus MCPs
-│   └── skills/                ← skills del implementador
+│   ├── hooks.json             ← reglas que agy aplica antes de cada herramienta
+│   ├── hooks/reglas.mjs
+│   └── skills/                ← skills del implementador (también las lee Codex)
 │       └── <skill>/SKILL.md
+├── .codex/                    ← lo de Codex
+│   ├── config.toml            ← sus MCPs, y Engram apagado
+│   └── roles/
+│       └── auditor.md         ← el rol del auditor
 └── .claude/                   ← lo de Claude Code
     ├── skills/                ← skills del planificador, el evaluador y el orquestador (flujo-sdd)
     ├── agents/
@@ -61,7 +72,12 @@ proyecto/
     └── settings.json          ← hooks y permisos
 ```
 
-El implementador es un agente de Antigravity, como los de Claude Code: un rol con su identidad, sus herramientas y sus MCPs. Orca lanza `agy` con un modelo pero sin poder elegir el agente, así que el orquestador abre él mismo la terminal con `agy --agent implementador --model <modelo>` y le pasa la tarea con `worker-start --terminal` (ver `flujo-sdd`). Corre sin pedir permisos (`--dangerously-skip-permissions`, como Claude Code en modo bypass) y con `--settings .sdd\agy-settings.json`, que marca el worktree como de confianza solo para esa sesión (así no aparece el diálogo de confianza en cada worktree nuevo) y le bloquea los `.env` a sus herramientas de archivos. Ese bloqueo no alcanza a su terminal: en Windows agy no tiene sandbox que lo aplique ahí, así que para la terminal queda la regla de `AGENTS.md`. Sus MCPs van en su propio frontmatter (`mcpServers`): así quedan versionados sin depender de la configuración global de cada compu.
+El implementador de Antigravity tiene su rol en `.agents/agents/implementador.md`, con sus herramientas y sus MCPs en el frontmatter, por si se lo abre a mano con `agy --agent implementador`. En el flujo lo lanza el worker de cada tarea como worker de Orca propio (`worker-start --agent antigravity --model <modelo>`), y Orca corre agy como `agy acp`, sin `--agent` ni `--settings`. Por eso el pedido empieza con la línea `Rol:`, como con Codex, y lo que el frontmatter aseguraba lo fuerza `.agents/hooks.json`, un hook que agy corre antes de cada herramienta: ningún agente nombra un `.env*` (ni por archivo ni por comando), el pedido del implementador solo usa las herramientas de su frontmatter y Context7, y el del auditor queda en solo lectura. El hook decide por el rol que nombra el pedido; si falla, niega la herramienta, porque agy dejaría pasar todo. Context7 va en la configuración global de agy (`agy mcp add`), porque agy no tiene MCPs por proyecto.
+
+Codex no tiene agentes que se puedan lanzar como sesión propia: sus roles de `.codex/agents/` son solo para los subagentes que abre una sesión de Codex. Por eso el rol va en un archivo y el pedido empieza por "lee tu rol en ...". Codex lee solo `AGENTS.md`, las skills de `.agents/skills/` y `.codex/config.toml` (este último, si el proyecto es de confianza en su configuración de usuario). Ese archivo le carga Context7 y le apaga Engram, que viene de la configuración de usuario.
+
+- **Auditor:** `codex exec` con sandbox de solo lectura (`-s read-only`), lanzado por el orquestador. Deja el informe en `.sdd/`. La auditoría de la rama también puede ir con Sonnet en agy, como worker de Orca; ahí la solo lectura la fuerza el hook (ver `flujo-sdd`).
+- **Implementador a prueba:** usa el mismo rol que agy (`.agents/agents/implementador.md`, sin el frontmatter). Corre sin sandbox, como agy: en el sandbox de Windows los e2e tardaron 9,8 minutos contra 28 segundos fuera de él. El sandbox tampoco puede bloquear los `.env`, porque Vite y Next los leen al arrancar, y un bloqueo deja un permiso `DENY` persistente en el archivo. Para los dos queda la regla de `AGENTS.md`.
 
 Reglas de la estructura:
 
@@ -80,9 +96,9 @@ Son dos capas distintas. La **carpeta** separa por herramienta. La **lista de ca
 | `flujo-sdd` (el flujo por tarea; solo a mano, `/flujo-sdd`) | `.claude/skills/` | ✓ | | | | |
 | `orchestration` y `orca-cli` (comandos de Orca) | config de usuario (Orca) | ✓ | | | | |
 | `grilling` (interroga antes de cerrar la spec; `grill-me` la llama) | `.claude/skills/` | | ✓ | | | |
-| `frontend-design` (dirección visual: el planificador la define en `DESIGN.md`, el implementador la aplica) | las dos | | ✓ | | ✓ | |
+| `frontend-design` (dirección visual: el planificador la define en `DESIGN.md`; el implementador la aplica desde `design.md` y no la vuelve a leer) | las dos | | ✓ | | | |
 | `systematic-debugging` | `.agents/skills/` | | | | ✓ | |
-| `modern-web-guidance` (accesibilidad, rendimiento) | las dos | | | | ✓ | ✓ |
+| `modern-web-guidance` (accesibilidad, rendimiento; el implementador, solo para una duda puntual) | las dos | | | | ✓ | ✓ |
 | `web-design-guidelines` (Vercel) | `.claude/skills/` | | | | | ✓ |
 
 El tester no lleva skills: escribe tests desde la spec y `AGENTS.md`.
@@ -93,17 +109,32 @@ El tester no lleva skills: escribe tests desde la spec y `AGENTS.md`.
 
 ### MCPs: dónde se instalan y quién usa cada uno
 
-Mismas dos capas. **Dónde:** `.mcp.json` del repo para Claude Code, el frontmatter del implementador (`mcpServers`) para Gemini, y Engram en la configuración de usuario. **Quién:** en los dos lados, el campo `tools:` de cada agente es una lista permitida; lo que no está ahí, no lo puede usar. En agy, además, `inheritMcp: false` hace que el implementador no herede ningún MCP, tampoco los globales (ahí queda Engram si lo usas en otros proyectos): solo tiene los dos que declara. Su `tools:` tiene que ser explícito: sin esa lista, agy no le da la terminal a un agente propio.
+Mismas dos capas. **Dónde:** `.mcp.json` del repo para Claude Code, el frontmatter del implementador (`mcpServers`) para Gemini, `.codex/config.toml` para Codex (los mismos que Gemini, y Engram apagado), y Engram en la configuración de usuario. **Quién:** en los dos lados, el campo `tools:` de cada agente es una lista permitida; lo que no está ahí, no lo puede usar. En agy, además, `inheritMcp: false` hace que el implementador no herede ningún MCP, tampoco los globales (ahí queda Engram si lo usas en otros proyectos): solo tiene el que declara (Context7). Su `tools:` tiene que ser explícito: sin esa lista, agy no le da la terminal a un agente propio. Eso vale cuando se lo abre con `--agent implementador`; en el flujo, Orca lo lanza sin el agente, así que carga los MCPs globales (Context7 y Engram) y la lista la aplica `.agents/hooks.json`, que le niega todo lo demás.
 
 | MCP | Planificador | Tester | Implementador (Gemini) | Evaluador |
 | --- | :-: | :-: | :-: | :-: |
 | Context7 (docs al día de shadcn, Tailwind, zod…; Next.js trae las suyas en `node_modules`) | ✓ | | ✓ | |
-| Chrome DevTools (abrir la app, consola, red) | | | ✓ | ✓ |
+| Chrome DevTools (abrir la app, consola, red; desde la 004, solo el evaluador) | | | | ✓ |
 | Engram | ✓ (lee) | | ✗ (no lo usa) | ✓ (escribe) |
 
 El orquestador es una sesión normal de Claude Code: carga todos los MCPs, pero solo usa la CLI de Orca y git.
 
 Sin MCP de GitHub ni de Docker: las CLIs `gh` y `docker` gastan menos contexto.
+
+## Quién decide qué
+
+Yo decido qué se construye y qué entra a `main`; los agentes hacen todo lo que queda en medio, sin pedirme permiso paso a paso, porque nada de eso toca `main`.
+
+| Paso | Quién |
+| --- | --- |
+| La idea, y aprobar la spec y el diseño | Yo |
+| Qué hallazgos de las auditorías se toman (spec y rama) | Yo |
+| El issue de la feature, la rama, el commit de cada tarea aprobada y las casillas del issue | El orquestador |
+| Detenerse por un test en disputa, una spec que no alcanza o un tercer rechazo | El orquestador se detiene; decido yo |
+| El push y el PR | El orquestador: abrir un PR es pedir revisión, no aprobar |
+| Revisar el PR y mergear | Yo, o el orquestador si se lo pido |
+| Los issues de seguimiento | El orquestador propone; elijo yo |
+| Cambios al proceso | Se proponen con datos; decido yo |
 
 ## El flujo
 
@@ -117,19 +148,29 @@ flowchart TD
     ok1 -- sí --> dis[Planificador: design.md y tasks.md]
     dis --> ok2{¿Apruebo el diseño?}
     ok2 -- no --> dis
-    ok2 -- sí --> test[Tester: tests que fallan]
-    test --> impl[Implementador: Gemini Neon]
-    impl --> eval{Evaluador}
+    ok2 -- sí --> aud1[Auditor: revisa la spec]
+    aud1 --> ok3{¿Tomo algún hallazgo?}
+    ok3 -- sí --> dis
+    ok3 -- no --> test[Tester: tests que fallan]
+    test --> impl[Implementador: Gemini Neon, o Astra a prueba]
+    impl --> checks{Checks: lint, tipos y tests}
+    checks -- en verde --> eval{Evaluador}
     eval -- aprobado --> commit[Commit de la tarea]
     commit -- quedan tareas --> test
-    commit -- no quedan --> pr([Rama lista: push y PR])
-    eval -- 1.er rechazo --> impl
-    eval -- 2.º rechazo --> carbon[Implementador: Gemini Carbon]
-    carbon --> eval
-    eval -- 3.er rechazo --> stop([Orca se detiene y me pregunta])
+    commit -- no quedan --> aud2[Auditor: revisa la rama]
+    aud2 --> ok4{¿Tomo algún hallazgo?}
+    ok4 -- sí --> test
+    ok4 -- no --> pr[Push y PR]
+    pr --> merge([Reviso el PR y mergeo])
+    checks -- fallan --> rech{Rechazo}
+    eval -- rechazado --> rech
+    rech -- 1.º --> impl
+    rech -- 2.º --> carbon[Implementador: Gemini Carbon]
+    carbon --> checks
+    rech -- 3.º --> stop([Orca se detiene y me pregunta])
 ```
 
-El planificador repite hasta que apruebo la spec; después cada tarea de `tasks.md` recorre tester → implementador → evaluador. Un rechazo vuelve al implementador; el segundo escala a Carbon.
+El planificador repite hasta que apruebo la spec; después cada tarea de `tasks.md` recorre tester → implementador → checks → evaluador, en su propio worker de Orca. Los checks (lint, tipos y la suite completa) los corre el worker antes de llamar al evaluador; si fallan, es un rechazo y el evaluador no se gasta. Un rechazo vuelve al implementador; el segundo escala a Carbon. Si tomo hallazgos de la auditoría de la rama u observaciones del evaluador, se vuelven una tarea más.
 
 Mi segunda aprobación es el diseño: reviso `design.md` y `tasks.md` antes de que empiece el tester. Revisar una página toma 5 minutos; corregir código hecho sobre una spec mal escrita toma la tarde.
 
@@ -220,14 +261,18 @@ motivo: máximo 3 líneas
 archivos: lista de rutas tocadas
 ```
 
-4. **Una tarea, una sesión.** Al cerrar cada tarea: commit, resumen en Engram (lo escribe el evaluador), y la siguiente arranca limpia.
+El evaluador suma `observaciones:`, con lo menor que no bloquea. El worker las anota en `metricas.md` y yo elijo cuáles tomar al cerrar la feature, junto con la auditoría de la rama.
+
+4. **Una tarea, una sesión.** Al cerrar cada tarea: commit, resumen en Engram (lo escribe el evaluador), y la siguiente arranca limpia. Vale también para el orquestador: cada tarea la coordina un worker de Orca nuevo, y la sesión principal solo recibe su contrato. En la 004, con una sola sesión para toda la feature, el orquestador hizo 180 llamadas que reenviaban un historial de hasta 150k tokens: fue lo que más gastó de Claude.
 5. **Menos ruido de herramientas.** Tests en modo silencioso mostrando solo fallos (`vitest run --reporter=dot`, `playwright test --reporter=line`), grep antes que leer archivos completos, nunca `node_modules`, lockfiles ni logs grandes.
 6. **Herramientas mínimas por agente.** El campo `tools:` del frontmatter filtra; un agente que no usa Engram ni el navegador no los recibe (ver las tablas de skills y MCPs en Estructura).
 7. **Archivos base cortos y estables.** Lo que no cambia se cachea y sale más barato (ver Caché).
 
 | Agente | Límite |
 | --- | --- |
+| Orquestador | Una sesión principal por feature (arranque y cierre) y un worker por tarea |
 | Planificador | Una sesión por feature |
+| Auditor | Una sesión por auditoría: dos por feature (spec y rama) |
 | Tester | Una sesión por tarea |
 | Implementador | Una sesión por tarea, máximo 2 reintentos |
 | Evaluador | Una sesión por tarea; guarda el resumen en Engram |
@@ -271,18 +316,21 @@ Reglas de Engram:
 - El planificador lee Engram al armar la spec. El tester no lo necesita.
 - El implementador (Gemini) **no** recibe Engram: trabaja solo con su tarea y sus tests. Si algo de la memoria le sirve, el planificador lo deja escrito en `design.md` y le llega por la spec. Si con el uso se ve que le falta contexto, se agrega.
 - Engram se configura en la configuración de usuario de Claude Code (no en el repo). Si Antigravity también lo tiene por otros proyectos, puede quedar: el agente `implementador` no hereda los MCPs globales (`inheritMcp: false`).
+- Codex tampoco lo usa, ni el auditor ni el implementador a prueba: `.codex/config.toml` apaga el MCP y el plugin de Engram que vienen de la configuración de usuario.
 
 Las ramas, los commits y los PRs siguen `docs/git.md`.
 
 ## Cuándo usarlo y cómo arrancar
 
-El flujo completo es para features medianas o grandes; un fix chico va directo con Claude Code. Saber cuándo no usarlo también es criterio.
+El flujo completo es para features medianas o grandes; un fix chico va directo con Claude Code. En medio, un issue de seguimiento que cabe en los criterios de una feature ya mergeada va con `/flujo-sdd NNN-<feature> #N`: una tarea por el pipeline (tester, implementador, checks y evaluador), sin planificador ni auditorías. Saber cuándo no usarlo también es criterio.
 
 Métricas por feature, anotadas en `metricas.md`:
 
 - Consumo de cuota por agente.
 - Tokens leídos del caché frente a tokens cobrados completos, si la herramienta lo muestra. Si es bajo, algo del prefijo cambia sin querer.
 - Rechazos del evaluador y escalamientos a Carbon.
+- Quién implementó cada tarea (Neon, Carbon o Astra), para comparar.
+- Hallazgos del auditor en la spec y en la rama, y cuántos tomé.
 - Bugs encontrados después de aprobar.
 - Tiempo total, comparado con hacerlo solo con Opus.
 
@@ -296,6 +344,7 @@ Primero se arma **toda** la base, con los agentes multi-provider incluidos, y re
 - [x] **Orca:** el flujo tester → implementador → evaluador, con la regla de 2 rechazos y el escalamiento a Carbon, en la skill `flujo-sdd`.
 - [x] **Prueba de humo:** una tarea mínima (por ejemplo, mostrar la versión de la API en el pie) que pase por todos los agentes, para confirmar los traspasos.
 - [x] **Feature 001** con el flujo completo: la misma prueba de humo (`specs/001-api-version/`, PR #6).
-- [ ] Tras 2 o 3 features, revisar métricas y ajustar modelos.
+- [x] Tras 2 o 3 features, revisar métricas y ajustar modelos: después de la 003 se sumó el auditor (GPT-6.3 Astra en Codex) y la prueba de Astra como implementador.
+- [ ] Después de la 004, decidir con sus métricas si el auditor y Astra como implementador se quedan.
 
 Compromiso personal: entender cada diff que aprueba el evaluador. Si no lo podría explicar en una entrevista, no lo entendí.

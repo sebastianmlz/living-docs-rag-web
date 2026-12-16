@@ -1,43 +1,58 @@
 import { CircleAlert } from "lucide-react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import type { AskError } from "@/lib/ask/failure";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
-import { cn } from "@/lib/utils";
 
-type ErrorCardTexts = Pick<
-  Dictionary["ask"],
-  "errorTitle" | "errorBody" | "errorHint"
->;
+import { RateLimitCountdown } from "./rate-limit-countdown";
 
 type ErrorCardProps = {
-  texts: ErrorCardTexts;
+  error: AskError | null;
+  remaining: number | null;
+  texts: Pick<Dictionary["ask"], "failures" | "retry" | "rateLimit">;
+  onRetry: () => void;
   className?: string;
 };
 
-export function ErrorCard({ texts, className }: ErrorCardProps) {
+export function ErrorCard({
+  error,
+  remaining,
+  texts,
+  onRetry,
+  className,
+}: ErrorCardProps) {
+  const kind = error?.kind ?? "generic";
+  const { title, body, hint } = texts.failures[kind];
+  const retryable =
+    kind === "unavailable" || kind === "network" || kind === "generic";
+
   return (
-    <div
+    <Alert
+      variant="destructive"
       data-testid="ask-error"
-      role="alert"
-      className={cn(
-        "flex items-start gap-3 rounded-lg border-l-[3px] border-l-destructive bg-muted px-4 py-3.5 text-foreground",
-        className,
-      )}
+      data-kind={kind}
+      className={className}
     >
-      <CircleAlert
-        aria-hidden="true"
-        className="mt-0.5 size-5 shrink-0 text-destructive"
-      />
-      <div className="min-w-0 space-y-1">
-        <h3 className="text-base font-semibold leading-[1.4] text-foreground">
-          {texts.errorTitle}
-        </h3>
-        <p className="text-base leading-[1.6] text-foreground">
-          {texts.errorBody}
-        </p>
-        <p className="pt-0.5 text-sm leading-[1.4] text-muted-foreground">
-          {texts.errorHint}
-        </p>
-      </div>
-    </div>
+      <CircleAlert aria-hidden="true" />
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription>
+        <p>{body}</p>
+        {error?.kind === "rate_limited" && error.retryAt !== null && remaining !== null ? (
+          <RateLimitCountdown
+            retryAt={error.retryAt}
+            remaining={remaining}
+            texts={texts.rateLimit}
+          />
+        ) : (
+          <p>{hint}</p>
+        )}
+      </AlertDescription>
+      {retryable && (
+        <Button variant="outline" size="lg" onClick={onRetry}>
+          {texts.retry}
+        </Button>
+      )}
+    </Alert>
   );
 }

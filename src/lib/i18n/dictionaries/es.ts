@@ -32,12 +32,59 @@ export const es = {
     complete: "Respuesta completa en {seconds} s",
     copyCode: "Copiar código",
     copied: "Copiado",
+    sourcesTitle: "Fuentes",
+    citationLabel: "Fuente {id}: {title}",
+    uncited: "no citada",
     notifications: "Notificaciones",
     dismiss: "Cerrar aviso",
-    errorTitle: "No se pudo completar la respuesta",
-    errorBody:
-      "Algo falló al consultar la documentación: puede ser la conexión o el servidor.",
-    errorHint: "Intenta de nuevo en un momento.",
+    notFound: {
+      title: "No encontré esto en la documentación",
+      body: "La búsqueda no trajo ninguna sección de la documentación de FastAPI relacionada con tu pregunta.",
+      bodyReviewedOne:
+        "Revisé 1 sección de la documentación, pero no responde tu pregunta.",
+      bodyReviewedOther:
+        "Revisé {count} secciones de la documentación, pero ninguna responde tu pregunta.",
+      hint: "Prueba reformulando la pregunta con términos más específicos.",
+      hintReviewed:
+        "Prueba reformulando la pregunta con términos más específicos, o lee las secciones revisadas.",
+      sourcesTitle: "Secciones revisadas",
+    },
+    retry: "Reintentar",
+    rateLimit: {
+      resetsAt: "Se renueva a las {time} (en {remaining}).",
+      hoursMinutes: "{hours} h {minutes} min",
+      hours: "{hours} h",
+      minutes: "{minutes} min",
+      lessThanMinute: "menos de 1 min",
+      expired: "Ya puedes preguntar de nuevo.",
+    },
+    failures: {
+      rate_limited: {
+        title: "Llegaste al límite de preguntas de hoy",
+        body: "Esta demo tiene un límite diario de preguntas por visitante.",
+        hint: "Vuelve más tarde.",
+      },
+      quota_exhausted: {
+        title: "La demo agotó sus preguntas de hoy",
+        body: "El modelo que responde tiene un límite diario compartido por todos los visitantes, y ya se alcanzó.",
+        hint: "Vuelve mañana.",
+      },
+      unavailable: {
+        title: "El modelo no está disponible ahora",
+        body: "El servidor respondió, pero no pudo generar la respuesta.",
+        hint: "Intenta de nuevo en un momento.",
+      },
+      network: {
+        title: "No se pudo conectar con el servidor",
+        body: "La pregunta no llegó al servidor: puede ser tu conexión, o que el servidor esté arrancando.",
+        hint: "Intenta de nuevo en un momento.",
+      },
+      generic: {
+        title: "No se pudo completar la respuesta",
+        body: "Algo falló al consultar la documentación: puede ser la conexión o el servidor.",
+        hint: "Intenta de nuevo en un momento.",
+      },
+    },
   },
   footer: {
     apiUnavailable: "no disponible",
