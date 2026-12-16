@@ -7,7 +7,7 @@
 | Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
 | --- | --- | --- | --- | --- |
 | T1 | agy (Gemini 4 Neon high) | 0 | No | Aprobada al primer intento |
-| T2 | | | | |
+| T2 | agy (Gemini 4 Neon high) | 1 | No | El aviso reaparecía un instante al volver a una página oculta; los e2e, con movimiento reducido, no lo detectaban |
 | T3 | | | | |
 | T4 | | | | |
 
@@ -18,6 +18,8 @@
 | Tarea | Observación | ¿Se tomó? |
 | --- | --- | --- |
 | T1 | El parámetro `signal` de `fetchApiVersion` (`src/lib/api/health.ts`) ya no lo usa nadie; la spec dice que ese archivo no cambia | |
+| T2 | Al aparecer y al irse, el aviso de carga empuja la caja unos 42px (CLS 0,006 cada vez, bajo el umbral de 0,1). La spec no pide reservar el espacio | |
+| T2 | `WakeNotice` maneja la salida con estado propio, una guarda `onScreen` para las páginas ocultas y un temporizador de respaldo: si se toca, con cuidado | |
 
 ## Auditor (GPT-6.3 Astra)
 

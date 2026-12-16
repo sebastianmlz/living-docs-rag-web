@@ -146,6 +146,15 @@
   }
 }
 
+@keyframes wake-bar-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
 @keyframes caret-blink {
   0%,
   100% {
@@ -159,6 +168,31 @@
 .word,
 .sources-in {
   animation: word-in var(--duration-base) var(--ease-out) both;
+}
+
+.wake-notice {
+  opacity: 1;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+@starting-style {
+  .wake-notice {
+    opacity: 0;
+  }
+}
+
+.wake-notice[data-exiting] {
+  opacity: 0;
+  transition-duration: var(--duration-fast);
+}
+
+.wake-bar::after {
+  content: "";
+  display: block;
+  width: calc(100% / 3);
+  height: 100%;
+  background-color: var(--muted-foreground);
+  animation: wake-bar-sweep 1.4s ease-in-out infinite;
 }
 
 .answer[aria-busy="true"]
@@ -262,8 +296,13 @@
 
   .word,
   .sources-in,
+  .wake-bar::after,
   .answer[aria-busy="true"] ::after,
   .answer[aria-busy="true"]::after {
     animation: none;
+  }
+
+  .wake-notice {
+    transition: none;
   }
 }

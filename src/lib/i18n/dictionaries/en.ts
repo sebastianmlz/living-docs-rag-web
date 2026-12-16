@@ -28,6 +28,8 @@ export const en = {
     label: "Your question",
     placeholder: "Ask something about FastAPI…",
     submit: "Ask",
+    waking: "Getting the search ready…",
+    wakingHint: "The first question of the day can take up to a minute.",
     searching: "Searching the docs…",
     generating: "Generating the answer…",
     elapsed: "{seconds} s",

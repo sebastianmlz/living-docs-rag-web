@@ -13,8 +13,10 @@ import {
   ViewTransition,
 } from "react";
 
+import { useHealth } from "@/components/health/use-health";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { completedSeconds, isBusy, visibleText } from "@/lib/ask/state";
+import { statusPhase } from "@/lib/ask/status";
 import { fill } from "@/lib/i18n/format";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
 import { cn } from "@/lib/utils";
@@ -29,6 +31,7 @@ import { useAsk } from "./use-ask";
 import { useCitedIds } from "./use-cited-ids";
 import { useCountdown } from "./use-countdown";
 import { useReveal } from "./use-reveal";
+import { wakeMessage, WakeNotice } from "./wake-notice";
 
 // Carga diferida: evita incluir `motion` ni `sonner` en la hidratación inicial de la portada.
 const loadAskStatus = () =>
@@ -68,6 +71,7 @@ type AskPanelProps = {
 
 export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   const { state, submit, markRevealed } = useAsk();
+  const health = useHealth();
   const toasterId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const composerWrapRef = useRef<HTMLDivElement | null>(null);
@@ -81,6 +85,8 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   const toastOffset = composerSpace + TOAST_GAP;
 
   const isIdle = state.phase === "idle";
+  const waking = health.kind === "waking";
+  const showWakeNotice = isIdle && waking;
   const notFound = state.phase === "not_found";
   const restoreQuestion = state.phase === "failed" || notFound;
   const busy = isBusy(state);
@@ -95,15 +101,12 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   );
   const cited = useCitedIds(state.text, ids, state.phase === "complete");
   const visible = visibleText(state);
-  const statusPhase =
-    busy && visible === ""
-      ? state.phase === "searching"
-        ? "searching"
-        : "generating"
-      : null;
+  const phase = statusPhase(state, visible, waking);
   let statusAnnouncement = "";
-  if (statusPhase) {
-    statusAnnouncement = texts[statusPhase];
+  if (phase) {
+    statusAnnouncement = texts[phase];
+  } else if (showWakeNotice) {
+    statusAnnouncement = wakeMessage(texts);
   } else if (notFound) {
     const { title, body, hint } = notFoundCopy(sources.length, texts.notFound);
     statusAnnouncement = `${title}. ${body} ${hint}`;
@@ -225,7 +228,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
         isIdle ? "pt-[clamp(3.5rem,18svh,10.5rem)]" : "pt-4 sm:pt-6",
       )}
     >
-      {/* Región persistente: los lectores de pantalla anuncian cambios de fase y "no encontrado" sin desmontarla. */}
+      {/* Región persistente: los lectores de pantalla anuncian la carga, cambios de fase y "no encontrado" sin desmontarla. */}
       <span role="status" className="sr-only">
         {statusAnnouncement}
       </span>
@@ -275,9 +278,9 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                   <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
                     {state.question}
                   </h2>
-                  {statusPhase && (
+                  {phase && (
                     <AskStatus
-                      phase={statusPhase}
+                      phase={phase}
                       startedAt={state.startedAt}
                       texts={texts}
                     />
@@ -331,6 +334,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
             !isIdle && "mx-auto",
           )}
         >
+          {isIdle && <WakeNotice open={waking} texts={texts} />}
           <Composer
             texts={texts}
             busy={busy || locked}

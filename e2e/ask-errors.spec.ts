@@ -10,8 +10,14 @@ import {
   streamAskByHand,
   watchForText,
 } from "./support/ask";
+import { mockHealth } from "./support/health";
 
 test.use({ reducedMotion: "reduce" });
+
+// Sin esto, `/health` depende del DNS y podría aparecer el estado de la carga.
+test.beforeEach(async ({ page }) => {
+  await mockHealth(page);
+});
 
 const cors = { "Access-Control-Allow-Origin": "*" };
 

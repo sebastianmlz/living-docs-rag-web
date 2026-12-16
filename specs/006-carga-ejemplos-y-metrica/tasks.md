@@ -14,7 +14,7 @@ Rama: feat/006-wake-examples-and-metric
   - archivos: `src/lib/api/health-status.ts` (nuevo), `src/components/health/use-health.ts` (nuevo), `src/components/api-version.tsx`; tests: `src/lib/api/health-status.test.ts` (nuevo)
   - complejidad: media
 
-- [ ] T2: El aviso de carga y el estado "Preparando el buscador…".
+- [x] T2: El aviso de carga y el estado "Preparando el buscador…".
   - Agrega `statusPhase` (pura), y `AskStatus` suma la fase `waking`. Si llega un evento de la respuesta durante la carga (las fuentes, o un texto sin fuentes), el estado sigue como hoy.
   - Agrega `WakeNotice`, con la barra de `DESIGN.md` y su animación en `globals.css`. Va encima de la caja, solo en la portada y durante la carga, y sigue en el idioma nuevo si se cambia de idioma, sin otro pedido a `/health`.
   - `AskPanel` lee `useHealth`, usa `statusPhase`, y la región `role="status"` anuncia el aviso.

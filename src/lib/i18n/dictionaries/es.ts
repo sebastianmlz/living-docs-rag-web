@@ -26,6 +26,8 @@ export const es = {
     label: "Tu pregunta",
     placeholder: "Pregunta algo sobre FastAPI…",
     submit: "Preguntar",
+    waking: "Preparando el buscador…",
+    wakingHint: "La primera pregunta del día puede tardar hasta un minuto.",
     searching: "Buscando en la documentación…",
     generating: "Generando respuesta…",
     elapsed: "{seconds} s",
