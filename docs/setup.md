@@ -4,7 +4,7 @@ Lo que vive en el repo llega con `git clone`: agentes, skills, MCPs del proyecto
 
 ## 1. Herramientas
 
-- Node.js 24.15 o más nuevo, y pnpm 11: `npm install -g pnpm@11`.
+- Node.js 24 (24.15 o más nuevo dentro de la 24), y pnpm 11: `npm install -g pnpm@11`.
 - Git y GitHub CLI: `winget install --id GitHub.cli --scope user`. Después:
   - `gh auth login`: cuenta personal, HTTPS, y acepta "Authenticate Git with your GitHub credentials" para que git use esta sesión y no otra cuenta guardada en Windows.
   - `gh auth refresh -s workflow`: sin ese permiso, GitHub rechaza los push que tocan `.github/workflows/`.

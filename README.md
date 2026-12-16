@@ -30,7 +30,7 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui, zod, V
 
 ## Development
 
-Requires Node.js 24.15+ and pnpm 11.
+Requires Node.js 24 (24.15 or later) and pnpm 11.
 
 ```bash
 pnpm install
