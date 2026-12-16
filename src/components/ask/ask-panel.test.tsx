@@ -40,6 +40,11 @@ vi.mock("@/lib/ask/client", () => ({
   },
 }));
 
+// Montar el panel nunca tiene que pedir `/health`.
+vi.mock("@/components/health/use-health", () => ({
+  useHealth: () => ({ kind: "unavailable" }),
+}));
+
 // El aviso se carga con import() al montar: sin este mock, el import termina después del cierre de jsdom.
 vi.mock("@/components/ui/toast", () => ({
   Toaster: () => null,
@@ -80,6 +85,7 @@ test("CA-1: las fuentes aparecen apenas llegan, antes de que llegue el texto", a
   render(
     <AskPanel
       texts={getDictionary("es").ask}
+      lang="es"
       welcome={<p>w</p>}
       compactHeader={<p>c</p>}
     />,

@@ -7,28 +7,35 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   ViewTransition,
 } from "react";
 
+import { useHealth } from "@/components/health/use-health";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { completedSeconds, isBusy, visibleText } from "@/lib/ask/state";
+import { statusPhase } from "@/lib/ask/status";
 import { fill } from "@/lib/i18n/format";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
+import type { Locale } from "@/lib/i18n/locales";
 import { cn } from "@/lib/utils";
 
 import { Answer } from "./answer";
 import { CitationsProvider } from "./citations-context";
 import { Composer } from "./composer";
 import { ErrorCard } from "./error-card";
+import { ExampleQuestions } from "./example-questions";
 import { NotFoundCard, notFoundCopy } from "./not-found-card";
+import { SearchTime } from "./search-time";
 import { SourceList } from "./source-list";
 import { useAsk } from "./use-ask";
 import { useCitedIds } from "./use-cited-ids";
 import { useCountdown } from "./use-countdown";
 import { useReveal } from "./use-reveal";
+import { wakeMessage, WakeNotice } from "./wake-notice";
 
 // Carga diferida: evita incluir `motion` ni `sonner` en la hidratación inicial de la portada.
 const loadAskStatus = () =>
@@ -60,14 +67,45 @@ const ASK_COMPOSER_MOVE = {
   default: "none",
 } as const;
 
+function keepFocusedVisible(
+  panelEl: HTMLElement | null,
+  composerEl: HTMLElement | null,
+) {
+  const active = document.activeElement;
+  if (
+    !panelEl ||
+    !composerEl ||
+    !(active instanceof HTMLElement) ||
+    !panelEl.contains(active) ||
+    composerEl.contains(active)
+  ) {
+    return;
+  }
+  const { top, bottom } = active.getBoundingClientRect();
+  const limit = composerEl.getBoundingClientRect().top;
+  const clearance = 8;
+  if (bottom + clearance > limit) {
+    window.scrollBy({ top: bottom + clearance - limit, behavior: "auto" });
+  } else if (top < clearance) {
+    window.scrollBy({ top: top - clearance, behavior: "auto" });
+  }
+}
+
 type AskPanelProps = {
   texts: Dictionary["ask"];
+  lang: Locale;
   welcome: ReactNode;
   compactHeader: ReactNode;
 };
 
-export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
+export function AskPanel({
+  texts,
+  lang,
+  welcome,
+  compactHeader,
+}: AskPanelProps) {
   const { state, submit, markRevealed } = useAsk();
+  const health = useHealth();
   const toasterId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const composerWrapRef = useRef<HTMLDivElement | null>(null);
@@ -78,9 +116,12 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   const lastToastIdRef = useRef<string | number | null>(null);
   const sourceFlashedRef = useRef(false);
   const [composerSpace, setComposerSpace] = useState(INITIAL_COMPOSER_SPACE);
+  const [markdownReady, setMarkdownReady] = useState(false);
   const toastOffset = composerSpace + TOAST_GAP;
 
   const isIdle = state.phase === "idle";
+  const waking = health.kind === "waking";
+  const showWakeNotice = isIdle && waking;
   const notFound = state.phase === "not_found";
   const restoreQuestion = state.phase === "failed" || notFound;
   const busy = isBusy(state);
@@ -95,15 +136,12 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   );
   const cited = useCitedIds(state.text, ids, state.phase === "complete");
   const visible = visibleText(state);
-  const statusPhase =
-    busy && visible === ""
-      ? state.phase === "searching"
-        ? "searching"
-        : "generating"
-      : null;
+  const phase = statusPhase(state, visible, waking);
   let statusAnnouncement = "";
-  if (statusPhase) {
-    statusAnnouncement = texts[statusPhase];
+  if (phase) {
+    statusAnnouncement = texts[phase];
+  } else if (showWakeNotice) {
+    statusAnnouncement = wakeMessage(texts);
   } else if (notFound) {
     const { title, body, hint } = notFoundCopy(sources.length, texts.notFound);
     statusAnnouncement = `${title}. ${body} ${hint}`;
@@ -122,6 +160,19 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
   const handleFlashChange = useCallback((active: boolean) => {
     sourceFlashedRef.current = active;
   }, []);
+
+  const handleAnswerReady = useCallback(() => {
+    setMarkdownReady(true);
+  }, []);
+
+  // Mueve el foco a la caja antes de desmontar el botón disparador (ejemplo o "Reintentar").
+  const submitKeepingFocus = useCallback(
+    (question: string) => {
+      composerWrapRef.current?.focus({ preventScroll: true });
+      submit(question);
+    },
+    [submit],
+  );
 
   // Precarga el estado y los avisos tras hidratar para que aparezcan sin demora.
   useEffect(() => {
@@ -155,6 +206,13 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
       window.removeEventListener("scroll", updateOffset);
     };
   }, []);
+
+  // Si el aviso aparece con un elemento del panel enfocado (como un ejemplo), desplaza lo justo para no taparlo.
+  useLayoutEffect(() => {
+    if (showWakeNotice) {
+      keepFocusedVisible(panelRef.current, composerWrapRef.current);
+    }
+  }, [showWakeNotice]);
 
   // Completa la respuesta recién cuando llegó `done` y el texto revelado alcanzó al recibido.
   useEffect(() => {
@@ -222,23 +280,31 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
       style={{ "--composer-space": `${composerSpace}px` } as CSSProperties}
       className={cn(
         "flex flex-1 flex-col",
-        isIdle ? "pt-[clamp(3.5rem,18svh,10.5rem)]" : "pt-4 sm:pt-6",
+        isIdle
+          ? "max-sm:min-h-[calc(100svh-4.75rem)] pt-[clamp(0rem,calc(35svh-14rem),8rem)]"
+          : "pt-4 sm:pt-6",
       )}
     >
-      {/* Región persistente: los lectores de pantalla anuncian cambios de fase y "no encontrado" sin desmontarla. */}
+      {/* Región persistente: los lectores de pantalla anuncian la carga, cambios de fase y "no encontrado" sin desmontarla. */}
       <span role="status" className="sr-only">
         {statusAnnouncement}
       </span>
-      <div className="flex flex-1 flex-col pb-8">
+      <div className={cn("flex flex-1 flex-col", isIdle ? "pb-3" : "pb-8")}>
         {isIdle ? (
-          <ViewTransition
-            key="welcome"
-            name="ask-brand"
-            share={ASK_BRAND_SHARE}
-            default="none"
-          >
-            {welcome}
-          </ViewTransition>
+          <>
+            <ViewTransition
+              key="welcome"
+              name="ask-brand"
+              share={ASK_BRAND_SHARE}
+              default="none"
+            >
+              {welcome}
+            </ViewTransition>
+            <ExampleQuestions
+              texts={texts.examples}
+              onPick={submitKeepingFocus}
+            />
+          </>
         ) : (
           // El compacto sube a la fila del encabezado del sitio (mismo alto y mismo contenedor):
           // en el lugar del nombre debajo de 1280px, y centrado desde ahí.
@@ -275,9 +341,9 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                   <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
                     {state.question}
                   </h2>
-                  {statusPhase && (
+                  {phase && (
                     <AskStatus
-                      phase={statusPhase}
+                      phase={phase}
                       startedAt={state.startedAt}
                       texts={texts}
                     />
@@ -289,6 +355,7 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                         busy={busy}
                         texts={texts}
                         sources={sources}
+                        onReady={handleAnswerReady}
                       />
                       {notFound && (
                         <NotFoundCard reviewed={sources.length} texts={texts.notFound} />
@@ -298,13 +365,20 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
                           error={state.error}
                           remaining={remaining}
                           texts={texts}
-                          onRetry={() => {
-                            composerWrapRef.current?.focus({ preventScroll: true });
-                            submit(state.question);
-                          }}
+                          onRetry={() => submitKeepingFocus(state.question)}
                           className={shown ? "mt-5" : undefined}
                         />
                       )}
+                      {state.retrievalMs !== null &&
+                        (notFound ||
+                          (state.phase === "complete" &&
+                            (markdownReady || shown === ""))) && (
+                          <SearchTime
+                            ms={state.retrievalMs}
+                            lang={lang}
+                            template={texts.searchTime}
+                          />
+                        )}
                     </div>
                     {sources.length > 0 && (
                       <SourceList
@@ -322,29 +396,36 @@ export function AskPanel({ texts, welcome, compactHeader }: AskPanelProps) {
         )}
       </div>
 
-      <ViewTransition update={ASK_COMPOSER_MOVE} default="none">
-        <div
-          ref={composerWrapRef}
-          tabIndex={-1}
-          className={cn(
-            "sticky bottom-0 mt-auto w-full max-w-[68ch] bg-background pt-4 pb-2",
-            !isIdle && "mx-auto",
-          )}
-        >
-          <Composer
-            texts={texts}
-            busy={busy || locked}
-            onSubmit={submit}
-            textareaRef={textareaRef}
-            clearId={state.id}
-            restore={
-              restoreQuestion
-                ? { id: state.id, text: state.question }
-                : null
-            }
-          />
-        </div>
-      </ViewTransition>
+      <div
+        ref={composerWrapRef}
+        tabIndex={-1}
+        className={cn(
+          "sticky bottom-0 mt-auto w-full max-w-[68ch] bg-background pt-2 pb-2 sm:pt-4",
+          !isIdle && "mx-auto",
+        )}
+      >
+        <WakeNotice
+          open={showWakeNotice}
+          texts={texts}
+          className={!isIdle ? "xl:-translate-x-[10.5rem]" : undefined}
+        />
+        <ViewTransition update={ASK_COMPOSER_MOVE} default="none">
+          <div>
+            <Composer
+              texts={texts}
+              busy={busy || locked}
+              onSubmit={submit}
+              textareaRef={textareaRef}
+              clearId={state.id}
+              restore={
+                restoreQuestion
+                  ? { id: state.id, text: state.question }
+                  : null
+              }
+            />
+          </div>
+        </ViewTransition>
+      </div>
 
       <Toaster
         id={toasterId}

@@ -1,47 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
-import { fetchApiVersion } from "@/lib/api/health";
+import { useHealth } from "@/components/health/use-health";
 import { cn } from "@/lib/utils";
-
-type ApiVersionState =
-  | { status: "loading" }
-  | { status: "ok"; version: string }
-  | { status: "error" };
 
 type ApiVersionProps = {
   unavailableLabel: string;
 };
 
 export function ApiVersion({ unavailableLabel }: ApiVersionProps) {
-  const [state, setState] = useState<ApiVersionState>({ status: "loading" });
+  const health = useHealth();
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    // El setState queda en el `.then` para evitar actualizaciones sincrónicas en el efecto
-    // y se ignora si la petición fue abortada (p. ej. doble montaje en StrictMode).
-    void fetchApiVersion(controller.signal).then((version) => {
-      if (controller.signal.aborted) {
-        return;
-      }
-
-      setState(
-        version !== null ? { status: "ok", version } : { status: "error" },
-      );
-    });
-
-    return () => {
-      controller.abort();
-    };
-  }, []);
-
-  if (state.status === "loading") {
+  if (health.kind === "pending" || health.kind === "waking") {
     return null;
   }
 
-  const isAvailable = state.status === "ok";
+  const isAvailable = health.kind === "ready";
 
   return (
     <p
@@ -55,7 +28,7 @@ export function ApiVersion({ unavailableLabel }: ApiVersionProps) {
           isAvailable ? "bg-emerald-500" : "bg-destructive",
         )}
       />
-      {isAvailable ? `API: ${state.version}` : `API: ${unavailableLabel}`}
+      {isAvailable ? `API: ${health.version}` : `API: ${unavailableLabel}`}
     </p>
   );
 }

@@ -102,6 +102,27 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 - **Bloques de código:** `CodeBlock` de RareUI con el acento `#009688`, el teal de FastAPI. Los colores de sintaxis salen de ese acento, en los dos temas.
 - **Error:** un bloque sobre la superficie, con borde izquierdo de 3px en `--destructive`, ícono de alerta, título, explicación y qué hacer. Va en el lugar de la respuesta, debajo del texto parcial si lo hay. Desde la 005 es el `Alert` de shadcn (ver "Estados de la respuesta").
 - **Aviso final:** abajo al centro, por encima de la caja, sobre `--popover`, con borde de regla y check teal. Se va solo a los 3 s.
+- **Métrica (desde la 006):** debajo de la respuesta o del bloque "no encontrado", 1rem más abajo, una sola línea en grafito a 0.875rem/1.4 con cifras tabulares: "Búsqueda: 0,7 s". Es una nota al pie, no un panel de estadísticas.
+
+### Portada: carga y ejemplos (desde la 006)
+
+```
+│     ⚡ (logo FastAPI)                                                  │
+│     ¿Qué quieres saber de FastAPI?                                     │
+│     Las respuestas salen de la documentación…                          │
+│                                                                        │
+│     Pregunta con un clic:                                              │  etiqueta en grafito
+│     ¿Cómo declaro un parámetro de query opcional?                      │  preguntas en teal,
+│     ¿Cómo comparto lógica entre endpoints con Depends?                 │  una por línea
+│     ¿Cómo lanzo varios workers de Uvicorn?                             │
+│                                                                        │
+│     Preparando el buscador… La primera pregunta del día puede tardar…  │  aviso de carga (solo si tarda)
+│     ━━━━━━━━━──────────────────────────────────────────────            │  pista de 2px
+│     [ caja de pregunta ]                                               │
+```
+
+- **Los ejemplos:** debajo de la bajada, con 2rem de aire arriba. La etiqueta va en grafito a 0.875rem/1.4. Cada pregunta es un botón `link` en su propia línea: teal a 1rem, alineada a la izquierda, subrayada solo con el hover, con 36px de alto como mínimo. No son chips ni tarjetas, y no llevan íconos ni flechas. Se van con la primera pregunta.
+- **El aviso de carga:** aparece solo si el buscador tarda más de 2 s en responder al cargar la página, y solo en la portada. Va encima de la caja, alineado con ella: una línea en grafito a 0.875rem/1.4, y debajo una pista de 2px de alto y de todo el ancho, en el color de la regla, por la que cruza sin fin un tramo de un tercio del ancho en grafito. Sin teal, porque no se puede tocar. Habla de "el buscador", nunca de "el servidor".
 
 ### Fuentes y citas (desde la 004)
 
@@ -161,7 +182,7 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 1. **El texto primero.** Las respuestas son documentos cortos: columna angosta, interlineado generoso, código bien distinguible.
 2. **Las fuentes son estructura, no adorno.** Van al margen, como notas de un manual técnico. El marcador amarillo existe solo para unir una cita `[n]` con su fuente.
 3. **Un solo acento.** El teal marca lo que se puede tocar y el foco. Nada más lleva color. La única excepción son los colores de sintaxis dentro de los bloques de código, que salen del mismo teal.
-4. **Movimiento solo como respuesta a una acción:** cambiar de tema, cambiar de idioma, enviar una pregunta y el texto que llega en streaming. Sin animaciones de entrada al cargar la página. Con `prefers-reduced-motion`, todo es instantáneo.
+4. **Movimiento solo como respuesta a una acción:** cambiar de tema, cambiar de idioma, enviar una pregunta y el texto que llega en streaming. Sin animaciones de entrada al cargar la página. Con `prefers-reduced-motion`, todo es instantáneo. Las únicas excepciones muestran una espera real: la cuenta del límite (005) y la barra de carga (006).
 5. **Lo que se evita:** grillas de tarjetas iguales, degradados, vidrio, etiquetas en mayúsculas sobre los títulos, etiquetas en monoespaciada, cadenas con puntos medios (`A · B · C`) y flechas `→` en botones o links.
 
 ## Movimiento
@@ -180,7 +201,8 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 - **Mientras escribe:** cada palabra aparece con un fundido de `--duration-base`, a un ritmo que se acelera si se acumula texto. Al final del texto parpadea un cursor teal de 2px.
 - **Al terminar:** el aviso de "respuesta completa" entra con un check animado.
 - **Fuentes (desde la 004):** la lista entra con un fundido de `--duration-base`. El marcador aparece y se va en `--duration-fast`. El clic en una cita baja suave hasta su fuente.
-- **Cuenta del límite (desde la 005):** los números ruedan en `--duration-base` cuando cambia el minuto. Es la única animación que no responde a una acción, y se acepta porque cuenta un tiempo real. Con movimiento reducido, el número cambia sin rodar.
+- **Cuenta del límite (desde la 005):** los números ruedan en `--duration-base` cuando cambia el minuto. No responde a una acción, y se acepta porque cuenta un tiempo real. Con movimiento reducido, el número cambia sin rodar.
+- **Carga (desde la 006):** el aviso entra con un fundido de `--duration-base` y se va con uno de `--duration-fast`. El tramo de la barra cruza la pista cada 1,4 s, con `ease-in-out`, sin fin. Como la cuenta, no responde a una acción: muestra una espera real. Con movimiento reducido, el tramo queda quieto al principio de la pista y no hay fundidos.
 
 ## Marcas ajenas y piezas externas
 

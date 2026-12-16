@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import type { Options } from "react-markdown";
 
 import type { AskSource } from "@/lib/ask/events";
@@ -15,6 +15,7 @@ type MarkdownAnswerProps = {
   text: string;
   texts: AnswerTexts;
   sources: AskSource[];
+  onReady?: () => void;
 };
 
 // Carga diferida: evita incluir `react-markdown`, `remark-gfm` y `prism-react-renderer` en la hidratación inicial de la portada.
@@ -31,7 +32,16 @@ const MarkdownAnswer = dynamic(
     ]);
     const remarkPlugins = [remarkGfm];
 
-    return function MarkdownAnswer({ text, texts, sources }: MarkdownAnswerProps) {
+    return function MarkdownAnswer({
+      text,
+      texts,
+      sources,
+      onReady,
+    }: MarkdownAnswerProps) {
+      useLayoutEffect(() => {
+        onReady?.();
+      }, [onReady]);
+
       const sourceIds = sources.map((source) => source.id).join(",");
       const rehypePlugins = useMemo<Options["rehypePlugins"]>(() => {
         const ids = sourceIds ? sourceIds.split(",").map(Number) : [];
@@ -64,14 +74,19 @@ type AnswerProps = MarkdownAnswerProps & {
   busy: boolean;
 };
 
-export function Answer({ text, busy, texts, sources }: AnswerProps) {
+export function Answer({ text, busy, texts, sources, onReady }: AnswerProps) {
   return (
     <section
       data-testid="answer"
       aria-busy={busy}
       className="answer min-w-0 break-words text-base leading-[1.6] text-foreground [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
     >
-      <MarkdownAnswer text={text} texts={texts} sources={sources} />
+      <MarkdownAnswer
+        text={text}
+        texts={texts}
+        sources={sources}
+        onReady={onReady}
+      />
     </section>
   );
 }

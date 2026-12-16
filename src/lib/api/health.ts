@@ -20,16 +20,14 @@ function extractVersion(data: unknown): HealthResponse["version"] | null {
 
 // Pide GET /health al backend y devuelve los primeros 7 caracteres de `version`,
 // o `null` ante cualquier fallo de red, estado no 2xx o cuerpo inválido.
-export async function fetchApiVersion(
-  signal?: AbortSignal,
-): Promise<string | null> {
+export async function fetchApiVersion(): Promise<string | null> {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
   if (!baseUrl) {
     return null;
   }
 
   try {
-    const response = await fetch(`${baseUrl}/health`, { signal });
+    const response = await fetch(`${baseUrl}/health`);
     if (!response.ok) {
       return null;
     }
