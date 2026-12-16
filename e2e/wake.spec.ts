@@ -11,6 +11,7 @@ import {
   watchForText,
 } from "./support/ask";
 import { holdHealth, mockHealth, type HealthReply } from "./support/health";
+import { recordNotice } from "./support/notice-record";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -254,4 +255,115 @@ test("CA-4: al preguntar antes de los 2 s el estado cambia recién cuando empiez
   await expect(announced(page, es.waking)).toHaveText(es.waking);
   await expect(page.getByTestId("wake-notice")).toHaveCount(0);
   hold.resolve();
+});
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 360, height: 640 },
+]) {
+  test(`CA-1: a ${viewport.width}x${viewport.height} la caja no se mueve cuando el aviso aparece ni cuando se va`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    const health = await holdHealth(page);
+    await gotoPaused(page, "/es");
+    await health.requested;
+    await page.evaluate(() => document.fonts.ready);
+    const box = page.getByRole("textbox", { name: es.label });
+    await expect(box).toBeInViewport({ ratio: 1 });
+    const boxY = async () => (await box.boundingBox())!.y;
+    const notice = page.getByTestId("wake-notice");
+    await expect(notice).toHaveCount(0);
+    const before = await boxY();
+
+    await page.clock.runFor(2_000);
+    await expect(notice).toBeVisible();
+    await page.clock.resume();
+    expect(Math.abs((await boxY()) - before)).toBeLessThanOrEqual(1);
+    await expect(notice).toBeInViewport({ ratio: 1 });
+
+    await health.release("ok");
+    await expect(notice).toHaveCount(0);
+    await expect(apiVersion(page)).toHaveText("API: 6e6ba69");
+    expect(Math.abs((await boxY()) - before)).toBeLessThanOrEqual(1);
+  });
+}
+
+// El fundido solo existe sin movimiento reducido.
+test.describe("salida del aviso", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  async function submitDuringWake(page: Page) {
+    await holdHealth(page);
+    const hold = deferred();
+    await mockAsk(page, async (route) => {
+      await hold.promise;
+      await fulfillSse(route, happyBody);
+    });
+    await page.goto("/es");
+    const notice = page.getByTestId("wake-notice");
+    await expect(notice).toBeVisible();
+    await expect(notice).toHaveCSS("opacity", "1");
+    await page.getByRole("textbox", { name: es.label }).fill("¿Qué es Depends?");
+    const read = await recordNotice(page);
+
+    await page.getByRole("button", { name: es.button }).click();
+
+    await expect(page.getByTestId("ask-status")).toContainText(es.waking);
+    // Margen de sobra para la salida: después no puede quedar ni volver.
+    await page.waitForTimeout(800);
+    await expect(notice).toHaveCount(0);
+    const { sentAt, samples } = await read();
+    expect(sentAt).not.toBeNull();
+    const after = samples.filter((sample) => sample.at > sentAt!);
+    hold.resolve();
+    return { sentAt: sentAt!, after };
+  }
+
+  test("CA-4: al preguntar durante la carga el aviso se desvanece antes de irse", async ({ page }) => {
+    const { sentAt, after } = await submitDuringWake(page);
+
+    const gone = after.findIndex((sample) => sample.opacity === null);
+    expect(gone).toBeGreaterThan(0);
+    const shown = after.slice(0, gone);
+    const opacities = shown.map((sample) => sample.opacity!);
+    expect(opacities.some((opacity) => opacity > 0.02 && opacity < 0.98)).toBe(true);
+    // Solo baja, y una vez que se fue no vuelve.
+    expect(opacities).toEqual([...opacities].sort((a, b) => b - a));
+    expect(after.slice(gone).every((sample) => sample.opacity === null)).toBe(true);
+    const last = shown.at(-1)!.at - sentAt;
+    expect(last).toBeGreaterThanOrEqual(60);
+    expect(last).toBeLessThan(600);
+  });
+
+  test("CA-4: con movimiento reducido el aviso se va enseguida al preguntar", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const { sentAt, after } = await submitDuringWake(page);
+
+    const shown = after.filter((sample) => sample.opacity !== null);
+    expect(shown.filter((sample) => sample.at - sentAt > 80)).toEqual([]);
+  });
+
+  test("CA-3: al volver a una página oculta el aviso ya resuelto no reaparece", async ({ page }) => {
+    const health = await holdHealth(page);
+    await page.goto("/es");
+    const notice = page.getByTestId("wake-notice").filter({ visible: true });
+    await expect(notice).toHaveText(es.notice);
+    const language = (name: string, link: string) =>
+      page.getByRole("navigation", { name }).getByRole("link", { name: link });
+
+    await language("Idioma", "English").click();
+    await expect(notice).toHaveText(en.notice);
+    await health.release("ok");
+    await expect(notice).toHaveCount(0);
+
+    const read = await recordNotice(page);
+    await language("Language", "Español").click();
+    await expect(page.getByRole("textbox", { name: es.label })).toBeVisible();
+    await page.waitForTimeout(800);
+
+    const { samples } = await read();
+    expect(samples.length).toBeGreaterThan(0);
+    expect(samples.filter((sample) => sample.opacity !== null)).toEqual([]);
+  });
 });

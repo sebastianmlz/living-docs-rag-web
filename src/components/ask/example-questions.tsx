@@ -24,7 +24,7 @@ export function ExampleQuestions({ texts, onPick }: ExampleQuestionsProps) {
       <ul
         role="list"
         aria-labelledby={labelId}
-        className="mt-1.5 flex w-full flex-col items-start gap-0.5"
+        className="mt-1 flex w-full flex-col items-start sm:mt-1.5 sm:gap-0.5"
       >
         {texts.questions.map((question) => (
           <li key={question} className="max-w-full">
@@ -32,7 +32,7 @@ export function ExampleQuestions({ texts, onPick }: ExampleQuestionsProps) {
               type="button"
               variant="link"
               onClick={() => onPick(question)}
-              className="h-auto min-h-9 max-w-full shrink scroll-mb-[calc(var(--composer-space,8rem)+1rem)] justify-start px-0 py-1.5 text-left text-base font-normal leading-[1.5] whitespace-normal break-words"
+              className="h-auto min-h-9 max-w-full scroll-mb-[calc(var(--composer-space,8rem)+1rem)] justify-start px-0 py-1 text-left text-base font-normal leading-[1.35] whitespace-normal break-words sm:py-1.5 sm:leading-[1.5]"
             >
               {question}
             </Button>

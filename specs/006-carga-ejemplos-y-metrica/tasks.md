@@ -41,3 +41,15 @@ Rama: feat/006-wake-examples-and-metric
   - cubre: CA-7
   - archivos: `src/lib/ask/state.ts`, `src/components/ask/use-ask.ts`, `src/lib/ask/search-time.ts` (nuevo), `src/components/ask/search-time.tsx` (nuevo), `src/components/ask/ask-panel.tsx`, `src/app/[lang]/page.tsx`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`; tests: `src/lib/ask/search-time.test.ts` (nuevo), `src/lib/ask/state.test.ts`, `src/components/ask/ask-panel.test.tsx`, `e2e/search-time.spec.ts` (nuevo)
   - complejidad: media
+
+- [x] T5: Arreglos de la auditoría de la rama.
+  - Ejemplos visibles al cargar (observación T3): a 360×640, con `/health` ya respondido y sin desplazar la página, las tres preguntas de ejemplo se ven enteras por encima de la caja fija (el borde inferior de cada botón queda sobre el borde superior del contenedor de la caja).
+  - Ejemplo con foco y aviso (hallazgo 1): a 320×640, con un ejemplo enfocado con el teclado y `/health` sin responder, cuando aparece el aviso a los 2 s (con el reloj controlado), ese ejemplo queda entero a la vista, sin que lo tape la caja ni el aviso. Vale para cualquiera de los tres ejemplos.
+  - La caja no salta con el aviso (observación T2): cuando el aviso aparece y cuando se va, el campo de texto de la caja queda en la misma posición vertical en la pantalla (1 px de tolerancia), a 1280×800 y a 360×640. Esto no puede romper los dos puntos anteriores.
+  - Fundido de salida al enviar (hallazgo 3): si se envía una pregunta durante la carga, el aviso no se desmonta de golpe: hace su salida de 120 ms y después deja de estar en el DOM. Con `prefers-reduced-motion` se va enseguida, como hoy. El aviso ya maneja la salida con estado propio, la guarda `onScreen` de las páginas ocultas y un temporizador de respaldo (observación T2): el arreglo no puede volver a traer el rechazo de T2 (el aviso que reaparecía al volver a una página oculta).
+  - La métrica después del texto (hallazgo 2): con la respuesta completa (`done` recibido y el texto revelado) pero el componente de Markdown todavía cargando, la métrica no aparece; aparece cuando el texto de la respuesta ya está en pantalla. Se prueba retrasando la carga del Markdown. El "no encontrado" sin texto de respuesta sigue mostrando la métrica como hoy.
+  - Limpieza (observaciones T1 y T3): `fetchApiVersion` (`src/lib/api/health.ts`) deja el parámetro `signal`, que nadie usa; el botón de `example-questions.tsx` deja la clase `shrink`, que no hace nada.
+  - Todo lo demás sigue igual: los e2e y unitarios existentes pasan sin cambiar lo que comprueban.
+  - cubre: CA-1, CA-4, CA-5, CA-7
+  - archivos: `src/components/ask/ask-panel.tsx`, `src/components/ask/wake-notice.tsx`, `src/components/ask/example-questions.tsx`, `src/components/ask/answer.tsx`, `src/lib/api/health.ts`, `src/app/globals.css`; tests: `e2e/examples.spec.ts`, `e2e/wake.spec.ts`, `e2e/search-time.spec.ts`, `src/components/ask/ask-panel.test.tsx`
+  - complejidad: alta

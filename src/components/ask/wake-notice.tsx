@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
+import { cn } from "@/lib/utils";
 
 const EXIT_FALLBACK_MS = 200;
 
@@ -23,10 +24,11 @@ function prefersReducedMotion(): boolean {
 type WakeNoticeProps = {
   open: boolean;
   texts: WakeNoticeTexts;
+  className?: string;
 };
 
 // Aviso discreto sobre la caja mientras /health tarda más de 2 s; el anuncio sale de la región role="status" del panel.
-export function WakeNotice({ open, texts }: WakeNoticeProps) {
+export function WakeNotice({ open, texts, className }: WakeNoticeProps) {
   const [prevOpen, setPrevOpen] = useState(open);
   const [exiting, setExiting] = useState(false);
   const [onScreen, setOnScreen] = useState(false);
@@ -64,7 +66,7 @@ export function WakeNotice({ open, texts }: WakeNoticeProps) {
       data-testid="wake-notice"
       data-exiting={exiting ? "" : undefined}
       aria-hidden={exiting || undefined}
-      className="wake-notice mb-3 flex flex-col gap-2"
+      className={cn("wake-notice mb-3 flex flex-col gap-2", className)}
       onTransitionEnd={(event) => {
         if (
           exiting &&

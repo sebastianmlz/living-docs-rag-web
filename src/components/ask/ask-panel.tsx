@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -66,6 +67,30 @@ const ASK_COMPOSER_MOVE = {
   default: "none",
 } as const;
 
+function keepFocusedVisible(
+  panelEl: HTMLElement | null,
+  composerEl: HTMLElement | null,
+) {
+  const active = document.activeElement;
+  if (
+    !panelEl ||
+    !composerEl ||
+    !(active instanceof HTMLElement) ||
+    !panelEl.contains(active) ||
+    composerEl.contains(active)
+  ) {
+    return;
+  }
+  const { top, bottom } = active.getBoundingClientRect();
+  const limit = composerEl.getBoundingClientRect().top;
+  const clearance = 8;
+  if (bottom + clearance > limit) {
+    window.scrollBy({ top: bottom + clearance - limit, behavior: "auto" });
+  } else if (top < clearance) {
+    window.scrollBy({ top: top - clearance, behavior: "auto" });
+  }
+}
+
 type AskPanelProps = {
   texts: Dictionary["ask"];
   lang: Locale;
@@ -91,6 +116,7 @@ export function AskPanel({
   const lastToastIdRef = useRef<string | number | null>(null);
   const sourceFlashedRef = useRef(false);
   const [composerSpace, setComposerSpace] = useState(INITIAL_COMPOSER_SPACE);
+  const [markdownReady, setMarkdownReady] = useState(false);
   const toastOffset = composerSpace + TOAST_GAP;
 
   const isIdle = state.phase === "idle";
@@ -135,6 +161,10 @@ export function AskPanel({
     sourceFlashedRef.current = active;
   }, []);
 
+  const handleAnswerReady = useCallback(() => {
+    setMarkdownReady(true);
+  }, []);
+
   // Mueve el foco a la caja antes de desmontar el botón disparador (ejemplo o "Reintentar").
   const submitKeepingFocus = useCallback(
     (question: string) => {
@@ -176,6 +206,13 @@ export function AskPanel({
       window.removeEventListener("scroll", updateOffset);
     };
   }, []);
+
+  // Si el aviso aparece con un elemento del panel enfocado (como un ejemplo), desplaza lo justo para no taparlo.
+  useLayoutEffect(() => {
+    if (showWakeNotice) {
+      keepFocusedVisible(panelRef.current, composerWrapRef.current);
+    }
+  }, [showWakeNotice]);
 
   // Completa la respuesta recién cuando llegó `done` y el texto revelado alcanzó al recibido.
   useEffect(() => {
@@ -243,14 +280,16 @@ export function AskPanel({
       style={{ "--composer-space": `${composerSpace}px` } as CSSProperties}
       className={cn(
         "flex flex-1 flex-col",
-        isIdle ? "pt-[clamp(3.5rem,18svh,10.5rem)]" : "pt-4 sm:pt-6",
+        isIdle
+          ? "max-sm:min-h-[calc(100svh-4.75rem)] pt-[clamp(0rem,calc(35svh-14rem),8rem)]"
+          : "pt-4 sm:pt-6",
       )}
     >
       {/* Región persistente: los lectores de pantalla anuncian la carga, cambios de fase y "no encontrado" sin desmontarla. */}
       <span role="status" className="sr-only">
         {statusAnnouncement}
       </span>
-      <div className="flex flex-1 flex-col pb-8">
+      <div className={cn("flex flex-1 flex-col", isIdle ? "pb-3" : "pb-8")}>
         {isIdle ? (
           <>
             <ViewTransition
@@ -316,6 +355,7 @@ export function AskPanel({
                         busy={busy}
                         texts={texts}
                         sources={sources}
+                        onReady={handleAnswerReady}
                       />
                       {notFound && (
                         <NotFoundCard reviewed={sources.length} texts={texts.notFound} />
@@ -329,8 +369,10 @@ export function AskPanel({
                           className={shown ? "mt-5" : undefined}
                         />
                       )}
-                      {(state.phase === "complete" || notFound) &&
-                        state.retrievalMs !== null && (
+                      {state.retrievalMs !== null &&
+                        (notFound ||
+                          (state.phase === "complete" &&
+                            (markdownReady || shown === ""))) && (
                           <SearchTime
                             ms={state.retrievalMs}
                             lang={lang}
@@ -354,30 +396,36 @@ export function AskPanel({
         )}
       </div>
 
-      <ViewTransition update={ASK_COMPOSER_MOVE} default="none">
-        <div
-          ref={composerWrapRef}
-          tabIndex={-1}
-          className={cn(
-            "sticky bottom-0 mt-auto w-full max-w-[68ch] bg-background pt-4 pb-2",
-            !isIdle && "mx-auto",
-          )}
-        >
-          {isIdle && <WakeNotice open={waking} texts={texts} />}
-          <Composer
-            texts={texts}
-            busy={busy || locked}
-            onSubmit={submit}
-            textareaRef={textareaRef}
-            clearId={state.id}
-            restore={
-              restoreQuestion
-                ? { id: state.id, text: state.question }
-                : null
-            }
-          />
-        </div>
-      </ViewTransition>
+      <div
+        ref={composerWrapRef}
+        tabIndex={-1}
+        className={cn(
+          "sticky bottom-0 mt-auto w-full max-w-[68ch] bg-background pt-2 pb-2 sm:pt-4",
+          !isIdle && "mx-auto",
+        )}
+      >
+        <WakeNotice
+          open={showWakeNotice}
+          texts={texts}
+          className={!isIdle ? "xl:-translate-x-[10.5rem]" : undefined}
+        />
+        <ViewTransition update={ASK_COMPOSER_MOVE} default="none">
+          <div>
+            <Composer
+              texts={texts}
+              busy={busy || locked}
+              onSubmit={submit}
+              textareaRef={textareaRef}
+              clearId={state.id}
+              restore={
+                restoreQuestion
+                  ? { id: state.id, text: state.question }
+                  : null
+              }
+            />
+          </div>
+        </ViewTransition>
+      </div>
 
       <Toaster
         id={toasterId}
