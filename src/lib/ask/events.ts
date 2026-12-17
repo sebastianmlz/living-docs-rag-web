@@ -11,13 +11,13 @@ const sourceSchema = z.object({
   path: z.string(),
 });
 
-const sourcesSchema = z.array(sourceSchema);
+export const sourcesSchema = z.array(sourceSchema);
 
 const deltaSchema = z.object({
   text: z.string(),
 });
 
-const doneSchema = z.object({
+export const doneSchema = z.object({
   retrieval_ms: z.number(),
   llm_called: z.boolean(),
   model: z.string().optional(),

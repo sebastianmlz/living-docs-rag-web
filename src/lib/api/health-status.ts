@@ -3,7 +3,7 @@ export const WAKE_DELAY_MS = 2000;
 export type HealthStatus =
   | { kind: "pending" }
   | { kind: "waking" }
-  | { kind: "ready"; version: string }
+  | { kind: "ready" }
   | { kind: "unavailable" };
 
 export type HealthStore = {
@@ -14,7 +14,7 @@ export type HealthStore = {
 
 // Store de estado para un único pedido a GET /health con umbral de carga.
 export function createHealthStore(
-  load: () => Promise<string | null>,
+  load: () => Promise<boolean>,
   delayMs: number = WAKE_DELAY_MS,
 ): HealthStore {
   let state: HealthStatus = { kind: "pending" };
@@ -61,12 +61,7 @@ export function createHealthStore(
       }, delayMs);
 
       void load().then(
-        (version) =>
-          settle(
-            version !== null
-              ? { kind: "ready", version }
-              : { kind: "unavailable" },
-          ),
+        (ok) => settle({ kind: ok ? "ready" : "unavailable" }),
         () => settle({ kind: "unavailable" }),
       );
     },

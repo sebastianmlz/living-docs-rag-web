@@ -18,6 +18,7 @@ const FLASH_DURATION_MS = 2000;
 
 type CitationsValue = {
   sourceById: ReadonlyMap<number, AskSource>;
+  active: boolean;
   citationLabel: string;
   target: MarkTarget | null;
   flashed: number | null;
@@ -33,17 +34,17 @@ const CitationsContext = createContext<CitationsValue | null>(null);
 
 type CitationsProviderProps = {
   sources: AskSource[];
+  active: boolean;
   texts: Pick<Dictionary["ask"], "citationLabel">;
   onJump(): void;
-  onFlashChange?: (active: boolean) => void;
   children: ReactNode;
 };
 
 export function CitationsProvider({
   sources,
+  active,
   texts,
   onJump,
-  onFlashChange,
   children,
 }: CitationsProviderProps) {
   const [pointed, setPointed] = useState<MarkTarget | null>(null);
@@ -61,38 +62,16 @@ export function CitationsProvider({
   useLayoutEffect(() => {
     return () => {
       window.clearTimeout(flashTimer.current);
-      onFlashChange?.(false);
       setFlashed(null);
       setPointed(null);
       setFocused(null);
     };
-  }, [onFlashChange]);
-
-  // Mientras la fuente está marcada tras un clic, si llegan deltas que desplazan el flujo, la mantiene a la vista.
-  useLayoutEffect(() => {
-    if (flashed === null || typeof ResizeObserver === "undefined") return;
-    const el = sourceElements.current.get(flashed);
-    if (!el) return;
-
-    const docTop = () => Math.round(el.getBoundingClientRect().top + window.scrollY);
-    let prevTop = docTop();
-
-    const observer = new ResizeObserver(() => {
-      const nextTop = docTop();
-      if (nextTop === prevTop) return;
-      el.scrollIntoView({ block: "nearest", behavior: "auto" });
-      prevTop = docTop();
-    });
-
-    observer.observe(document.body);
-    const grid = el.closest("aside")?.parentElement;
-    if (grid) observer.observe(grid);
-    return () => observer.disconnect();
-  }, [flashed]);
+  }, []);
 
   const value = useMemo<CitationsValue>(
     () => ({
       sourceById,
+      active,
       citationLabel: texts.citationLabel,
       target,
       flashed,
@@ -116,15 +95,11 @@ export function CitationsProvider({
           behavior: reduced ? "auto" : "smooth",
         });
         window.clearTimeout(flashTimer.current);
-        onFlashChange?.(true);
         setFlashed(id);
-        flashTimer.current = window.setTimeout(() => {
-          setFlashed(null);
-          onFlashChange?.(false);
-        }, FLASH_DURATION_MS);
+        flashTimer.current = window.setTimeout(() => setFlashed(null), FLASH_DURATION_MS);
       },
     }),
-    [sourceById, texts.citationLabel, target, flashed, onJump, onFlashChange],
+    [sourceById, active, texts.citationLabel, target, flashed, onJump],
   );
 
   return <CitationsContext value={value}>{children}</CitationsContext>;

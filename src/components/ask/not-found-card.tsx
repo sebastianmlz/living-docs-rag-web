@@ -19,8 +19,7 @@ export function notFoundCopy(
       : reviewed === 1
         ? texts.bodyReviewedOne
         : fill(texts.bodyReviewedOther, { count: reviewed });
-  const hint = reviewed === 0 ? texts.hint : texts.hintReviewed;
-  return { title: texts.title, body, hint };
+  return { title: texts.title, body, hint: texts.hint };
 }
 
 export function NotFoundCard({ reviewed, texts }: NotFoundCardProps) {

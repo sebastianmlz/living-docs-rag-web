@@ -1,0 +1,16 @@
+{
+  "examples": [
+    {
+      "question": "¿Cómo declaro un parámetro de query opcional?",
+      "answer": null
+    },
+    {
+      "question": "¿Cómo comparto lógica entre endpoints con Depends?",
+      "answer": null
+    },
+    {
+      "question": "¿Cómo lanzo varios workers de Uvicorn?",
+      "answer": null
+    }
+  ]
+}

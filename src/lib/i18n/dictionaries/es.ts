@@ -41,6 +41,7 @@ export const es = {
     elapsed: "{seconds} s",
     complete: "Respuesta completa en {seconds} s",
     searchTime: "Búsqueda: {seconds} s",
+    savedAnswer: "Respuesta guardada el {date}",
     copyCode: "Copiar código",
     copied: "Copiado",
     sourcesTitle: "Fuentes",
@@ -56,9 +57,6 @@ export const es = {
       bodyReviewedOther:
         "Revisé {count} secciones de la documentación, pero ninguna responde tu pregunta.",
       hint: "Prueba reformulando la pregunta con términos más específicos.",
-      hintReviewed:
-        "Prueba reformulando la pregunta con términos más específicos, o lee las secciones revisadas.",
-      sourcesTitle: "Secciones revisadas",
     },
     retry: "Reintentar",
     rateLimit: {
@@ -98,7 +96,6 @@ export const es = {
     },
   },
   footer: {
-    apiUnavailable: "no disponible",
     disclaimer: "Proyecto independiente, no afiliado a FastAPI.",
   },
 } as const;

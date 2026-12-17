@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { API_URL } from "./support/api";
+import { holdHealth, mockHealth, trackHealth } from "./support/health";
 
 const cors = { "Access-Control-Allow-Origin": "*" };
 
@@ -79,9 +80,63 @@ for (const t of languages) {
     await expect(page.getByText(t.subtitle)).toBeVisible();
 
     const footer = page.getByRole("contentinfo");
-    await expect(footer.getByTestId("api-version")).toHaveText(
-      "API: 6e6ba69",
-    );
     await expect(footer.getByTestId("disclaimer")).toHaveText(t.disclaimer);
+  });
+}
+
+for (const t of languages) {
+  for (const reply of ["ok", "503"] as const) {
+    test(`CA-1: en /${t.lang} el pie muestra solo la aclaración cuando /health responde (${reply}), con un solo GET`, async ({
+      page,
+    }) => {
+      const health = await mockHealth(page, reply);
+      const processed = await trackHealth(page);
+
+      await page.goto(`/${t.lang}`);
+      await processed();
+
+      const footer = page.getByRole("contentinfo");
+      await expect(footer).toHaveText(t.disclaimer, { useInnerText: true });
+      await expect(footer.getByTestId("disclaimer")).toHaveText(t.disclaimer);
+      expect(health.count()).toBe(1);
+    });
+  }
+
+  test(`CA-1: en /${t.lang} el pie muestra solo la aclaración mientras /health no responde`, async ({
+    page,
+  }) => {
+    const health = await holdHealth(page);
+    await page.goto(`/${t.lang}`);
+    await health.requested;
+
+    // El aviso de carga ya salió: la espera no agrega nada al pie.
+    await expect(page.getByTestId("wake-notice")).toBeVisible();
+
+    const footer = page.getByRole("contentinfo");
+    await expect(footer).toHaveText(t.disclaimer, { useInnerText: true });
+    expect(health.count()).toBe(1);
+  });
+}
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 360, height: 640 },
+]) {
+  test(`CA-1: a ${viewport.width}x${viewport.height} la aclaración queda alineada a la izquierda con el nombre del sitio`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await mockHealth(page);
+    const processed = await trackHealth(page);
+    await page.goto("/es");
+    await processed();
+    await page.evaluate(() => document.fonts.ready);
+
+    const name = page.getByRole("banner").getByText("living-docs-rag", { exact: true });
+    const disclaimer = page.getByRole("contentinfo").getByTestId("disclaimer");
+    const left = async () => (await disclaimer.boundingBox())!.x - (await name.boundingBox())!.x;
+
+    expect(Math.abs(await left())).toBeLessThanOrEqual(1);
+    await expect(disclaimer).toHaveCSS("text-align", /^(start|left)$/);
   });
 }

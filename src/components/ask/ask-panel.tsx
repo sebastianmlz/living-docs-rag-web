@@ -16,7 +16,7 @@ import {
 
 import { useHealth } from "@/components/health/use-health";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { completedSeconds, isBusy, visibleText } from "@/lib/ask/state";
+import { completedSeconds, isBusy, shownSources, visibleText } from "@/lib/ask/state";
 import { statusPhase } from "@/lib/ask/status";
 import { fill } from "@/lib/i18n/format";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
@@ -29,6 +29,7 @@ import { Composer } from "./composer";
 import { ErrorCard } from "./error-card";
 import { ExampleQuestions } from "./example-questions";
 import { NotFoundCard, notFoundCopy } from "./not-found-card";
+import { SavedNote, savedNoteText } from "./saved-note";
 import { SearchTime } from "./search-time";
 import { SourceList } from "./source-list";
 import { useAsk } from "./use-ask";
@@ -104,7 +105,8 @@ export function AskPanel({
   welcome,
   compactHeader,
 }: AskPanelProps) {
-  const { state, submit, markRevealed } = useAsk();
+  const { state, waitingExamples, submit, submitExample, markRevealed } =
+    useAsk(lang);
   const health = useHealth();
   const toasterId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -114,7 +116,6 @@ export function AskPanel({
   const focusedIdRef = useRef(0);
   const toastedIdRef = useRef(0);
   const lastToastIdRef = useRef<string | number | null>(null);
-  const sourceFlashedRef = useRef(false);
   const [composerSpace, setComposerSpace] = useState(INITIAL_COMPOSER_SPACE);
   const [markdownReady, setMarkdownReady] = useState(false);
   const toastOffset = composerSpace + TOAST_GAP;
@@ -130,13 +131,27 @@ export function AskPanel({
   );
   const locked = remaining !== null && remaining > 0;
   const sources = state.sources ?? [];
+  const listedSources = shownSources(state);
   const ids = useMemo(
     () => state.sources?.map((source) => source.id) ?? [],
     [state.sources],
   );
-  const cited = useCitedIds(state.text, ids, state.phase === "complete");
+  const { cited, ready: citedReady } = useCitedIds(
+    state.text,
+    ids,
+    state.phase === "complete" && listedSources.length > 0,
+  );
   const visible = visibleText(state);
-  const phase = statusPhase(state, visible, waking);
+  const { shown, caughtUp } = useReveal(visible, {
+    instant: state.phase === "failed" || state.savedAt !== null,
+  });
+  const answerVisible = markdownReady || shown === "";
+  const showSources = listedSources.length > 0 && answerVisible && citedReady;
+  const savedNote =
+    state.savedAt !== null && state.phase === "complete" && answerVisible
+      ? savedNoteText(state.savedAt, lang, texts.savedAnswer)
+      : null;
+  const phase = statusPhase(state, visible, waking && !waitingExamples);
   let statusAnnouncement = "";
   if (phase) {
     statusAnnouncement = texts[phase];
@@ -145,10 +160,9 @@ export function AskPanel({
   } else if (notFound) {
     const { title, body, hint } = notFoundCopy(sources.length, texts.notFound);
     statusAnnouncement = `${title}. ${body} ${hint}`;
+  } else if (savedNote) {
+    statusAnnouncement = savedNote;
   }
-  const { shown, caughtUp } = useReveal(visible, {
-    instant: state.phase === "failed",
-  });
 
   const dismissLastToast = useCallback(() => {
     const id = lastToastIdRef.current;
@@ -157,21 +171,21 @@ export function AskPanel({
     void loadToast().then(({ toast }) => toast.dismiss(id));
   }, []);
 
-  const handleFlashChange = useCallback((active: boolean) => {
-    sourceFlashedRef.current = active;
-  }, []);
-
   const handleAnswerReady = useCallback(() => {
     setMarkdownReady(true);
   }, []);
 
   // Mueve el foco a la caja antes de desmontar el botón disparador (ejemplo o "Reintentar").
-  const submitKeepingFocus = useCallback(
+  const focusComposer = useCallback(() => {
+    composerWrapRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const pickExample = useCallback(
     (question: string) => {
-      composerWrapRef.current?.focus({ preventScroll: true });
-      submit(question);
+      focusComposer();
+      submitExample(question);
     },
-    [submit],
+    [focusComposer, submitExample],
   );
 
   // Precarga el estado y los avisos tras hidratar para que aparezcan sin demora.
@@ -230,28 +244,30 @@ export function AskPanel({
       focusedIdRef.current !== state.id
     ) {
       focusedIdRef.current = state.id;
-      textareaRef.current?.focus({ preventScroll: sourceFlashedRef.current });
+      textareaRef.current?.focus();
     }
   }, [state.phase, state.id, restoreQuestion, locked]);
 
-  // Avisa cuando la respuesta se completa (una vez por `id`).
+  // Avisa cuando la respuesta se completa (una vez por `id`); una guardada no muestra aviso.
   useEffect(() => {
-    if (state.phase === "complete" && toastedIdRef.current !== state.id) {
+    if (
+      state.phase === "complete" &&
+      state.savedAt === null &&
+      toastedIdRef.current !== state.id
+    ) {
       toastedIdRef.current = state.id;
-      if (!sourceFlashedRef.current) {
-        const id = state.id;
-        const message = fill(texts.complete, {
-          seconds: completedSeconds(state),
+      const id = state.id;
+      const message = fill(texts.complete, {
+        seconds: completedSeconds(state),
+      });
+      void loadToast().then(({ toast }) => {
+        if (currentIdRef.current !== id) return;
+        lastToastIdRef.current = toast.success(message, {
+          duration: TOAST_DURATION_MS,
+          toasterId,
+          dismissLabel: texts.dismiss,
         });
-        void loadToast().then(({ toast }) => {
-          if (currentIdRef.current !== id || sourceFlashedRef.current) return;
-          lastToastIdRef.current = toast.success(message, {
-            duration: TOAST_DURATION_MS,
-            toasterId,
-            dismissLabel: texts.dismiss,
-          });
-        });
-      }
+      });
     }
   }, [state, texts.complete, texts.dismiss, toasterId]);
 
@@ -270,7 +286,6 @@ export function AskPanel({
   // Al enviar una pregunta, cierra avisos previos y vuelve arriba respetando movimiento reducido.
   useEffect(() => {
     currentIdRef.current = state.id;
-    sourceFlashedRef.current = false;
     if (state.id === 0) return;
     dismissLastToast();
     const reduced =
@@ -309,7 +324,7 @@ export function AskPanel({
             </ViewTransition>
             <ExampleQuestions
               texts={texts.examples}
-              onPick={submitKeepingFocus}
+              onPick={pickExample}
             />
           </>
         ) : (
@@ -340,9 +355,9 @@ export function AskPanel({
             <TooltipProvider delay={300}>
               <CitationsProvider
                 sources={sources}
+                active={showSources}
                 texts={texts}
                 onJump={dismissLastToast}
-                onFlashChange={handleFlashChange}
               >
                 <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-5">
                   <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
@@ -372,25 +387,28 @@ export function AskPanel({
                           error={state.error}
                           remaining={remaining}
                           texts={texts}
-                          onRetry={() => submitKeepingFocus(state.question)}
+                          onRetry={() => {
+                            focusComposer();
+                            submit(state.question);
+                          }}
                           className={shown ? "mt-5" : undefined}
                         />
                       )}
                       {state.retrievalMs !== null &&
                         (notFound ||
-                          (state.phase === "complete" &&
-                            (markdownReady || shown === ""))) && (
+                          (state.phase === "complete" && answerVisible)) && (
                           <SearchTime
                             ms={state.retrievalMs}
                             lang={lang}
                             template={texts.searchTime}
                           />
                         )}
+                      {savedNote && <SavedNote text={savedNote} />}
                     </div>
-                    {sources.length > 0 && (
+                    {showSources && (
                       <SourceList
-                        title={notFound ? texts.notFound.sourcesTitle : texts.sourcesTitle}
-                        sources={sources}
+                        title={texts.sourcesTitle}
+                        sources={listedSources}
                         texts={texts}
                         cited={cited}
                       />

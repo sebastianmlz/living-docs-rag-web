@@ -4,9 +4,9 @@ import { createHealthStore, WAKE_DELAY_MS } from "./health-status";
 
 // Un `load` que cada test resuelve o rechaza a mano.
 function manualLoad() {
-  let resolve!: (version: string | null) => void;
+  let resolve!: (ok: boolean) => void;
   let reject!: (reason: Error) => void;
-  const promise = new Promise<string | null>((res, rej) => {
+  const promise = new Promise<boolean>((res, rej) => {
     resolve = res;
     reject = rej;
   });
@@ -21,8 +21,8 @@ async function advance(ms: number) {
 
 const failures = [
   {
-    name: "load devuelve null",
-    fail: (api: ReturnType<typeof manualLoad>) => api.resolve(null),
+    name: "load devuelve false",
+    fail: (api: ReturnType<typeof manualLoad>) => api.resolve(false),
   },
   {
     name: "load rechaza",
@@ -58,13 +58,13 @@ describe("createHealthStore", () => {
     store.start();
     expect(api.load).toHaveBeenCalledTimes(1);
 
-    api.resolve("6e6ba69");
+    api.resolve(true);
     await advance(0);
     store.start();
     await advance(3_000);
 
     expect(api.load).toHaveBeenCalledTimes(1);
-    expect(store.getSnapshot()).toEqual({ kind: "ready", version: "6e6ba69" });
+    expect(store.getSnapshot()).toEqual({ kind: "ready" });
   });
 
   test("CA-1: sigue en pending a los 1999 ms y pasa a waking a los 2000 ms", async () => {
@@ -101,16 +101,16 @@ describe("createHealthStore", () => {
     expect(store.getSnapshot()).toEqual({ kind: "waking" });
   });
 
-  test("CA-3: estando en waking, una respuesta con versión pasa a ready", async () => {
+  test("CA-3: estando en waking, si load devuelve true pasa a ready", async () => {
     const api = manualLoad();
     const store = createHealthStore(api.load);
     store.start();
     await advance(2_000);
 
-    api.resolve("6e6ba69");
+    api.resolve(true);
     await advance(0);
 
-    expect(store.getSnapshot()).toEqual({ kind: "ready", version: "6e6ba69" });
+    expect(store.getSnapshot()).toEqual({ kind: "ready" });
   });
 
   for (const { name, fail } of failures) {
@@ -150,10 +150,10 @@ describe("createHealthStore", () => {
     store.start();
     await advance(500);
 
-    api.resolve("6e6ba69");
+    api.resolve(true);
     await advance(3_000);
 
-    expect(store.getSnapshot()).toEqual({ kind: "ready", version: "6e6ba69" });
+    expect(store.getSnapshot()).toEqual({ kind: "ready" });
     expect(seen).toEqual(["ready"]);
   });
 
@@ -173,7 +173,7 @@ describe("createHealthStore", () => {
     expect(leaving).toEqual(["waking"]);
 
     unsubscribe();
-    api.resolve("6e6ba69");
+    api.resolve(true);
     await advance(0);
 
     expect(staying).toEqual(["waking", "ready"]);
@@ -194,7 +194,7 @@ describe("createHealthStore", () => {
     expect(waking).not.toBe(pending);
     expect(store.getSnapshot()).toBe(waking);
 
-    api.resolve("6e6ba69");
+    api.resolve(true);
     await advance(0);
     const ready = store.getSnapshot();
     expect(ready).not.toBe(waking);

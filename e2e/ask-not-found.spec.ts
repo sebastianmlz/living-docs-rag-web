@@ -31,9 +31,7 @@ const languages = [
     hint: "Prueba reformulando la pregunta con términos más específicos.",
     reviewedOther:
       "Revisé 4 secciones de la documentación, pero ninguna responde tu pregunta.",
-    hintReviewed:
-      "Prueba reformulando la pregunta con términos más específicos, o lee las secciones revisadas.",
-    sourcesTitle: "Secciones revisadas",
+    invitation: /secciones revisadas/i,
     complete: /^Respuesta completa en \d+ s$/,
   },
   {
@@ -45,9 +43,7 @@ const languages = [
     hint: "Try rephrasing the question with more specific terms.",
     reviewedOther:
       "I reviewed 4 sections of the docs, but none of them answers your question.",
-    hintReviewed:
-      "Try rephrasing the question with more specific terms, or read the reviewed sections.",
-    sourcesTitle: "Reviewed sections",
+    invitation: /reviewed sections/i,
     complete: /^Answer complete in \d+ s$/,
   },
 ] as const;
@@ -87,30 +83,28 @@ for (const t of languages) {
     await expect(box).toBeFocused();
   });
 
-  test(`CA-2: en /${t.lang} con fuentes y la frase del LLM sale "Secciones revisadas"`, async ({
+  test(`CA-6: en /${t.lang} con fuentes y la frase del LLM nunca hay lista de fuentes`, async ({
     page,
   }) => {
-    await mockAsk(page, (route) =>
-      fulfillSse(route, answerBody(sampleSources, [NO_ANSWER])),
-    );
-    await ask(page, t.lang);
+    const hand = await streamAskByHand(page);
+    await page.goto(`/${t.lang}`);
+    const listed = await watchForSources(page);
+    await page.getByRole("textbox", { name: t.label }).fill(QUESTION);
+    await page.getByRole("button", { name: t.button }).click();
+
+    await hand.push(sse([["sources", sampleSources]]));
+    await hand.push(sse([["delta", { text: NO_ANSWER }]]));
+    await hand.push(sse([["done", DONE]]));
 
     const card = page.getByTestId("ask-not-found");
     await expect(card).toBeVisible();
-    await expect(card).toContainText(t.title);
-    await expect(card).toContainText(t.reviewedOther);
-    await expect(card).toContainText(t.hintReviewed);
+    await expect(page.getByTestId("sources")).toHaveCount(0);
+    expect(await listed.seen()).toBe(false);
 
-    const sources = page.getByTestId("sources");
-    await expect(sources).toBeVisible();
-    await expect(
-      sources.getByRole("heading", { level: 3, name: t.sourcesTitle }),
-    ).toBeVisible();
-    await expect(sources.getByRole("listitem")).toHaveCount(4);
-    await expect(sources.locator("[data-cited]")).toHaveCount(0);
-    await expect(
-      page.getByTestId("source-4").getByRole("link"),
-    ).toHaveAccessibleDescription("");
+    await expect(card).toContainText(t.title);
+    await expect(card.getByText(t.reviewedOther, { exact: true })).toBeVisible();
+    await expect(card.getByText(t.hint, { exact: true })).toBeVisible();
+    await expect(card).not.toContainText(t.invitation);
     await expect(page.getByText(t.complete)).toHaveCount(0);
 
     const box = page.getByRole("textbox", { name: t.label });
@@ -118,6 +112,39 @@ for (const t of languages) {
     await expect(box).toBeEnabled();
     await expect(box).toBeFocused();
   });
+}
+
+// Anota desde ahora si en algún momento hubo una lista de fuentes, una fuente o un link a una de ellas,
+// aunque después haya desaparecido. Se llama con la página ya cargada.
+async function watchForSources(page: Page) {
+  await page.evaluate(
+    (urls) => {
+      const selector = [
+        '[data-testid="sources"]',
+        '[data-testid^="source-"]',
+        ...urls.map((url) => `a[href="${url}"]`),
+      ].join(",");
+      const w = window as unknown as { __sourcesSeen: boolean };
+      const check = () => {
+        if (document.querySelector(selector)) w.__sourcesSeen = true;
+      };
+      w.__sourcesSeen = false;
+      check();
+      new MutationObserver(check).observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+      });
+    },
+    sampleSources.map((source) => source.url),
+  );
+
+  return {
+    seen: () =>
+      page.evaluate(
+        () => (window as unknown as { __sourcesSeen: boolean }).__sourcesSeen,
+      ),
+  };
 }
 
 // Guarda las regiones `role="status"` que hay ahora, para comprobar después que el aviso se escribió
@@ -206,7 +233,7 @@ for (const t of languages) {
     }
   });
 
-  test(`CA-2: en /${t.lang} el "no encontrado" del LLM se escribe en una región ya montada`, async ({
+  test(`CA-6: en /${t.lang} el "no encontrado" del LLM se escribe en una región ya montada`, async ({
     page,
   }) => {
     const hand = await streamAskByHand(page);
@@ -229,8 +256,11 @@ for (const t of languages) {
     await expectAnnouncedOnce(page, [
       t.title,
       t.reviewedOther,
-      t.hintReviewed,
+      t.hint,
     ]);
+    await expect(
+      page.getByRole("status").filter({ hasText: t.title }),
+    ).not.toContainText(t.invitation);
   });
 }
 
@@ -289,7 +319,7 @@ test("CA-1: done con llm_called false es \"no encontrado\" aunque el texto no se
   await expect(page.getByText(/^Respuesta completa en \d+ s$/)).toHaveCount(0);
 });
 
-test("CA-2: con una sola fuente el bloque dice 1 sección", async ({ page }) => {
+test("CA-6: con una sola fuente el bloque dice 1 sección, sin lista", async ({ page }) => {
   await mockAsk(page, (route) =>
     fulfillSse(route, answerBody(sampleSources.slice(0, 1), [NO_ANSWER])),
   );
@@ -298,6 +328,10 @@ test("CA-2: con una sola fuente el bloque dice 1 sección", async ({ page }) => 
   await expect(page.getByTestId("ask-not-found")).toContainText(
     "Revisé 1 sección de la documentación, pero no responde tu pregunta.",
   );
+  await expect(
+    page.getByTestId("ask-not-found").getByText(languages[0].hint, { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId("sources")).toHaveCount(0);
 });
 
 const variants: { name: string; deltas: string[] }[] = [
@@ -335,7 +369,7 @@ const emphasized = [
 ];
 
 for (const v of emphasized) {
-  test(`CA-2: en /en la frase ${v.name} sale como "not found"`, async ({
+  test(`CA-6: en /en la frase ${v.name} sale como "not found" sin fuentes`, async ({
     page,
   }) => {
     const t = languages.find((l) => l.lang === "en")!;
@@ -351,12 +385,9 @@ for (const v of emphasized) {
     await expect(card).toBeVisible();
     await expect(card).toContainText(t.title);
     await expect(card).toContainText(t.reviewedOther);
-    await expect(card).toContainText(t.hintReviewed);
-    await expect(
-      page
-        .getByTestId("sources")
-        .getByRole("heading", { level: 3, name: t.sourcesTitle }),
-    ).toBeVisible();
+    await expect(card.getByText(t.hint, { exact: true })).toBeVisible();
+    await expect(card).not.toContainText(t.invitation);
+    await expect(page.getByTestId("sources")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("que tengo indexada");
     await expect(page.getByText(t.complete)).toHaveCount(0);
 

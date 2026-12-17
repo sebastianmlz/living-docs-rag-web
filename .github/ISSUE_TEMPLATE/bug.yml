@@ -33,14 +33,6 @@ body:
     validations:
       required: false
   - type: input
-    id: api-version
-    attributes:
-      label: API version
-      description: The `API:` text at the bottom of the page.
-      placeholder: "API: 6e6ba69"
-    validations:
-      required: false
-  - type: input
     id: browser
     attributes:
       label: Browser and device

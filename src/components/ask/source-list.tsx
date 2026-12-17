@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { type CSSProperties, useId } from "react";
 
 import { safeUrl, splitSection } from "@/lib/ask/citations";
 import type { AskSource } from "@/lib/ask/events";
@@ -40,9 +40,10 @@ export function SourceList({ sources, title, texts, cited }: SourceListProps) {
           data-testid="sources-list"
           className="mt-2 space-y-3 leading-6 xl:min-h-0 xl:overflow-y-auto xl:py-1 xl:pr-1"
         >
-          {sources.map((source) => (
+          {sources.map((source, index) => (
             <SourceItem
               key={source.id}
+              index={index}
               source={source}
               cited={cited?.has(source.id)}
               uncitedLabel={texts.uncited}
@@ -55,12 +56,13 @@ export function SourceList({ sources, title, texts, cited }: SourceListProps) {
 }
 
 type SourceItemProps = {
+  index: number;
   source: AskSource;
   cited: boolean | undefined;
   uncitedLabel: string;
 };
 
-function SourceItem({ source, cited, uncitedLabel }: SourceItemProps) {
+function SourceItem({ index, source, cited, uncitedLabel }: SourceItemProps) {
   const descId = useId();
   const uncited = cited === false;
   const { target, flashed, point, unpoint, focus, blur, registerSource } =
@@ -79,7 +81,8 @@ function SourceItem({ source, cited, uncitedLabel }: SourceItemProps) {
       ref={(el) => registerSource(id, el)}
       onPointerEnter={() => point(item)}
       onPointerLeave={() => unpoint(item)}
-      className="group flex scroll-mt-6 scroll-mb-[calc(var(--composer-space,8rem)+1rem)] items-start gap-2 rounded-[4px] p-1 transition-colors duration-[var(--duration-fast)] data-[marked=true]:bg-highlight motion-reduce:transition-none"
+      style={{ "--source-index": index } as CSSProperties}
+      className="source-in group flex scroll-mt-6 scroll-mb-[calc(var(--composer-space,8rem)+1rem)] items-start gap-2 rounded-[4px] p-1 transition-colors duration-[var(--duration-fast)] data-[marked=true]:bg-highlight motion-reduce:transition-none"
     >
       <span
         className={cn(

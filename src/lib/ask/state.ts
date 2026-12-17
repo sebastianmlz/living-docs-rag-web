@@ -1,6 +1,7 @@
 import type { AskSource } from "./events";
 import type { AskError } from "./failure";
 import { couldBeNoAnswer, isNoAnswer } from "./no-answer";
+import type { SavedAnswer } from "./saved-examples";
 
 export type AskPhase =
   | "idle"
@@ -23,6 +24,7 @@ export type AskState = {
   notFound: boolean;
   error: AskError | null;
   retrievalMs: number | null;
+  savedAt: string | null;
 };
 
 export type AskAction =
@@ -31,6 +33,7 @@ export type AskAction =
   | { type: "delta"; text: string }
   | { type: "done"; llmCalled: boolean; retrievalMs: number }
   | { type: "revealed"; now: number }
+  | { type: "saved"; answer: SavedAnswer; now: number }
   | { type: "fail"; now: number; error: AskError };
 
 export const initialAskState: AskState = {
@@ -45,6 +48,7 @@ export const initialAskState: AskState = {
   notFound: false,
   error: null,
   retrievalMs: null,
+  savedAt: null,
 };
 
 export function isBusy(state: AskState): boolean {
@@ -66,6 +70,17 @@ export function visibleText(state: AskState): string {
   return couldBeNoAnswer(state.text) ? "" : state.text;
 }
 
+export function shownSources(state: AskState): AskSource[] {
+  if (!state.sources) return [];
+  if (
+    state.phase === "complete" ||
+    (state.phase === "failed" && visibleText(state) !== "")
+  ) {
+    return state.sources;
+  }
+  return [];
+}
+
 export function askReducer(state: AskState, action: AskAction): AskState {
   switch (action.type) {
     case "submit":
@@ -81,6 +96,7 @@ export function askReducer(state: AskState, action: AskAction): AskState {
         notFound: false,
         error: null,
         retrievalMs: null,
+        savedAt: null,
       };
     case "sources":
       if (state.phase !== "searching") return state;
@@ -106,6 +122,17 @@ export function askReducer(state: AskState, action: AskAction): AskState {
         ...state,
         phase: state.notFound ? "not_found" : "complete",
         finishedAt: action.now,
+      };
+    case "saved":
+      if (state.phase !== "searching") return state;
+      return {
+        ...state,
+        phase: "complete",
+        text: action.answer.text,
+        sources: action.answer.sources,
+        doneReceived: true,
+        finishedAt: action.now,
+        savedAt: action.answer.savedAt,
       };
     case "fail":
       if (!isBusy(state)) return state;

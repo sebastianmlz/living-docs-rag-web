@@ -7,6 +7,7 @@ import {
   completedSeconds,
   initialAskState,
   isBusy,
+  shownSources,
   visibleText,
 } from "./state";
 
@@ -26,6 +27,7 @@ const initial: State = {
   notFound: false,
   error: null,
   retrievalMs: null,
+  savedAt: null,
 };
 
 const sources: AskSource[] = [
@@ -63,6 +65,7 @@ describe("askReducer", () => {
       notFound: false,
       error: null,
       retrievalMs: null,
+      savedAt: null,
     });
   });
 
@@ -198,6 +201,7 @@ describe("askReducer", () => {
       notFound: false,
       error: null,
       retrievalMs: null,
+      savedAt: null,
     });
   });
 
@@ -375,5 +379,116 @@ describe("métrica", () => {
     expect(askReducer(initial, late).retrievalMs).toBeNull();
     expect(askReducer(failed, late).retrievalMs).toBeNull();
     expect(askReducer(complete, late).retrievalMs).toBe(712);
+  });
+});
+
+describe("shownSources", () => {
+  const generating = askReducer(searching, { type: "sources", sources });
+  const writing = askReducer(generating, { type: "delta", text: "Usa Depends [1]." });
+  const done = askReducer(writing, { type: "done", llmCalled: true, retrievalMs: 712 });
+  const fail = (state: State) => askReducer(state, { type: "fail", now: 3000, error: GENERIC });
+
+  test("CA-2: en complete devuelve las fuentes en el orden recibido", () => {
+    const reversed = [...sources].reverse();
+    const g = askReducer(searching, { type: "sources", sources: reversed });
+    const w = askReducer(g, { type: "delta", text: "x" });
+    const d = askReducer(w, { type: "done", llmCalled: true, retrievalMs: 712 });
+    const c = askReducer(d, { type: "revealed", now: 5000 });
+    expect(shownSources(c)).toEqual(reversed);
+  });
+
+  test("CA-2: en complete sin sources devuelve una lista vacía", () => {
+    const w = askReducer(searching, { type: "delta", text: "x" });
+    const d = askReducer(w, { type: "done", llmCalled: true, retrievalMs: 712 });
+    expect(shownSources(askReducer(d, { type: "revealed", now: 5000 }))).toEqual([]);
+  });
+
+  test("CA-2: antes de terminar no devuelve ninguna, tampoco con done recibido", () => {
+    expect(shownSources(initial)).toEqual([]);
+    expect(shownSources(searching)).toEqual([]);
+    expect(generating.phase).toBe("generating");
+    expect(shownSources(generating)).toEqual([]);
+    expect(writing.phase).toBe("writing");
+    expect(shownSources(writing)).toEqual([]);
+    expect(done.doneReceived).toBe(true);
+    expect(shownSources(done)).toEqual([]);
+  });
+
+  test.each([
+    ["con la frase del LLM", NO_ANSWER, true],
+    ["sin llamar al LLM", "Otro texto del servidor.", false],
+  ])("CA-6: en not_found %s devuelve una lista vacía y conserva las fuentes", (_name, text, llmCalled) => {
+    const w = askReducer(generating, { type: "delta", text });
+    const d = askReducer(w, { type: "done", llmCalled, retrievalMs: 712 });
+    const notFound = askReducer(d, { type: "revealed", now: 5000 });
+    expect(notFound.phase).toBe("not_found");
+    expect(shownSources(notFound)).toEqual([]);
+    // La cuenta de secciones del bloque sale de acá.
+    expect(notFound.sources).toEqual(sources);
+  });
+
+  test("CA-5: una falla con texto en pantalla devuelve las fuentes", () => {
+    expect(shownSources(fail(writing))).toEqual(sources);
+  });
+
+  test("CA-5: una falla con texto pero sin sources devuelve una lista vacía", () => {
+    const w = askReducer(searching, { type: "delta", text: "parcial" });
+    expect(shownSources(fail(w))).toEqual([]);
+  });
+
+  test("CA-5: una falla sin texto en pantalla no devuelve fuentes", () => {
+    const retained = askReducer(generating, { type: "delta", text: "No enc" });
+    expect(shownSources(fail(generating))).toEqual([]);
+    expect(shownSources(fail(retained))).toEqual([]);
+  });
+});
+
+describe("respuesta guardada", () => {
+  const answer = {
+    savedAt: "2026-12-17",
+    sources,
+    text: "Usa Depends [1].",
+    done: { retrieval_ms: 712, llm_called: true, model: "m" },
+  };
+  const saved = { type: "saved", answer, now: 5000 } as const;
+  const shown = askReducer(searching, saved);
+
+  test("CA-7: el estado inicial tiene savedAt en null", () => {
+    expect(initialAskState.savedAt).toBeNull();
+  });
+
+  test("CA-7: saved en searching pasa directo a complete con el texto y las fuentes", () => {
+    expect(shown).toEqual({
+      phase: "complete",
+      id: 1,
+      question: "¿Qué es Depends?",
+      text: "Usa Depends [1].",
+      sources,
+      doneReceived: true,
+      startedAt: 1000,
+      finishedAt: 5000,
+      notFound: false,
+      error: null,
+      retrievalMs: null,
+      savedAt: "2026-12-17",
+    });
+    expect(visibleText(shown)).toBe("Usa Depends [1].");
+    expect(shownSources(shown)).toEqual(sources);
+    expect(isBusy(shown)).toBe(false);
+  });
+
+  test("CA-7: saved fuera de searching no cambia nada", () => {
+    const generating = askReducer(searching, { type: "sources", sources });
+    const writing = askReducer(generating, { type: "delta", text: "x" });
+    const failed = askReducer(writing, { type: "fail", now: 3000, error: GENERIC });
+    for (const state of [initial, generating, writing, failed, shown]) {
+      expect(askReducer(state, saved)).toBe(state);
+    }
+  });
+
+  test("CA-7: submit limpia savedAt", () => {
+    const next = askReducer(shown, { type: "submit", question: "otra", now: 9000 });
+    expect(next.savedAt).toBeNull();
+    expect(next.phase).toBe("searching");
   });
 });

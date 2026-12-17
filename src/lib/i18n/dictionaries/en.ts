@@ -43,6 +43,7 @@ export const en = {
     elapsed: "{seconds} s",
     complete: "Answer complete in {seconds} s",
     searchTime: "Search: {seconds} s",
+    savedAnswer: "Saved answer from {date}",
     copyCode: "Copy code",
     copied: "Copied",
     sourcesTitle: "Sources",
@@ -58,9 +59,6 @@ export const en = {
       bodyReviewedOther:
         "I reviewed {count} sections of the docs, but none of them answers your question.",
       hint: "Try rephrasing the question with more specific terms.",
-      hintReviewed:
-        "Try rephrasing the question with more specific terms, or read the reviewed sections.",
-      sourcesTitle: "Reviewed sections",
     },
     retry: "Retry",
     rateLimit: {
@@ -100,7 +98,6 @@ export const en = {
     },
   },
   footer: {
-    apiUnavailable: "unavailable",
     disclaimer: "Independent project, not affiliated with FastAPI.",
   },
 } as const satisfies Dictionary;

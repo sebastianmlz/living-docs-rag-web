@@ -62,12 +62,12 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 │                                                       ┊  las fuentes   │
 │                                                       ┊  (004)         │
 │     [ caja de pregunta, anclada abajo (003) ]                         │
-│ ● API: 6e6ba69                Proyecto independiente, no afiliado…    │  pie
+│ Proyecto independiente, no afiliado a FastAPI.                        │  pie
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
 - **La bienvenida** arranca en el tercio superior, no centrada en la pantalla, y alineada con el nombre del sitio.
-- **El encabezado y el pie** usan el mismo contenedor que la columna, sin bordes ni sombras: los separa el espacio.
+- **El encabezado y el pie** usan el mismo contenedor que la columna, sin bordes ni sombras: los separa el espacio. Desde la 007, el pie lleva solo la aclaración de proyecto independiente, alineada a la izquierda con el nombre del sitio.
 - **Radios:** 6px en controles e inputs, nada de tarjetas redondeadas en serie. Sin sombras decorativas y sin degradados.
 
 ### Pregunta y respuesta (desde la 003)
@@ -102,7 +102,7 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 - **Bloques de código:** `CodeBlock` de RareUI con el acento `#009688`, el teal de FastAPI. Los colores de sintaxis salen de ese acento, en los dos temas.
 - **Error:** un bloque sobre la superficie, con borde izquierdo de 3px en `--destructive`, ícono de alerta, título, explicación y qué hacer. Va en el lugar de la respuesta, debajo del texto parcial si lo hay. Desde la 005 es el `Alert` de shadcn (ver "Estados de la respuesta").
 - **Aviso final:** abajo al centro, por encima de la caja, sobre `--popover`, con borde de regla y check teal. Se va solo a los 3 s.
-- **Métrica (desde la 006):** debajo de la respuesta o del bloque "no encontrado", 1rem más abajo, una sola línea en grafito a 0.875rem/1.4 con cifras tabulares: "Búsqueda: 0,7 s". Es una nota al pie, no un panel de estadísticas.
+- **Métrica (desde la 006):** debajo de la respuesta o del bloque "no encontrado", 1rem más abajo, una sola línea en grafito a 0.875rem/1.4 con cifras tabulares: "Búsqueda: 0,7 s". Es una nota al pie, no un panel de estadísticas. En un ejemplo guardado (desde la 007), la misma línea dice en cambio "Respuesta guardada el 17 de diciembre de 2026", sin ícono ni etiqueta.
 
 ### Portada: carga y ejemplos (desde la 006)
 
@@ -135,6 +135,7 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 ```
 
 - **Las fuentes son notas al margen**, no tarjetas:
+  - desde la 007, aparecen cuando la respuesta terminó, no mientras se escribe;
   - desde 1280px, una columna de 16rem a 2rem a la derecha de la respuesta, alineada con su primera línea, que sigue a la vista al bajar;
   - debajo de 1280px, después de la respuesta, separada por una regla arriba;
   - título "Fuentes" en 1rem/600;
@@ -146,6 +147,8 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
   - va arriba y centrada en un botón invisible de 36×36px, para que cada cita se pueda tocar sola: también en `[1][2]`, y con dos citas en líneas seguidas. Por eso queda un poco más de aire alrededor de la cita que un espacio, y una línea con cita queda un poco más alta que las demás.
 
   La misma pastilla numera las fuentes: es lo que las une a la vista.
+
+  Mientras no están las fuentes (desde la 007), la cita se ve igual pero con el número en grafito, y no se puede tocar. Pasa a teal, en `--duration-fast`, cuando aparecen.
 - **El marcador** (`--highlight`, con texto en tinta) une una cita con su fuente:
   - al señalar una cita con el puntero o el foco, pinta esa cita y su fuente, no las otras citas de la misma fuente;
   - al señalar una fuente de la lista, pinta la fuente y todas sus citas;
@@ -160,9 +163,9 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 ### Estados de la respuesta (desde la 005)
 
 ```
-          ▍ ⊘ No encontré esto en la documentación                 Secciones revisadas
-          ▍   Revisé 4 secciones de la documentación, pero…        ¹ Optional parameters
-          ▍   Prueba reformulando la pregunta…                       Query Parameters
+          ▍ ⊘ No encontré esto en la documentación
+          ▍   Revisé 4 secciones de la documentación, pero…
+          ▍   Prueba reformulando la pregunta…
 
           ▍ ⚠ Llegaste al límite de preguntas de hoy
           ▍   Esta demo tiene un límite diario de preguntas por visitante.
@@ -175,7 +178,7 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 - **El texto del backend no se muestra:** título y explicación salen del diccionario, según el tipo de error o el "no encontrado".
 - **"Reintentar":** botón `outline`, de 36px de alto, con borde de regla y texto en tinta, debajo del texto de la tarjeta. No es teal: el teal queda para "Preguntar".
 - **La cuenta del límite:** una frase en tinta con la hora local de renovación y lo que falta. Las horas y los minutos ruedan como un odómetro (`animated-counter` de RareUI), con cifras tabulares. No es un reloj grande ni una barra de progreso.
-- **Las fuentes de un "no encontrado"** son la misma lista con el título "Secciones revisadas", sin atenuar.
+- **Un "no encontrado" no muestra fuentes** (desde la 007): el bloque dice cuántas secciones revisó, y nada más.
 
 ## Principios
 
@@ -200,7 +203,7 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 - **Mientras espera:** el estado (`AiStatus` de RareUI) muestra un ícono por fase y un shimmer en tinta y grafito, con los segundos desde el envío.
 - **Mientras escribe:** cada palabra aparece con un fundido de `--duration-base`, a un ritmo que se acelera si se acumula texto. Al final del texto parpadea un cursor teal de 2px.
 - **Al terminar:** el aviso de "respuesta completa" entra con un check animado.
-- **Fuentes (desde la 004):** la lista entra con un fundido de `--duration-base`. El marcador aparece y se va en `--duration-fast`. El clic en una cita baja suave hasta su fuente.
+- **Fuentes (desde la 004; en cascada desde la 007):** al terminar la respuesta, cada fuente entra con un fundido de `--duration-base`, 120ms después de la anterior, y el título entra con la primera. Con movimiento reducido, todas juntas y sin fundido. El marcador aparece y se va en `--duration-fast`. El clic en una cita baja suave hasta su fuente.
 - **Cuenta del límite (desde la 005):** los números ruedan en `--duration-base` cuando cambia el minuto. No responde a una acción, y se acepta porque cuenta un tiempo real. Con movimiento reducido, el número cambia sin rodar.
 - **Carga (desde la 006):** el aviso entra con un fundido de `--duration-base` y se va con uno de `--duration-fast`. El tramo de la barra cruza la pista cada 1,4 s, con `ease-in-out`, sin fin. Como la cuenta, no responde a una acción: muestra una espera real. Con movimiento reducido, el tramo queda quieto al principio de la pista y no hay fundidos.
 

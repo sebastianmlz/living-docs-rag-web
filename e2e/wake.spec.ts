@@ -10,7 +10,7 @@ import {
   streamAskByHand,
   watchForText,
 } from "./support/ask";
-import { holdHealth, mockHealth, type HealthReply } from "./support/health";
+import { holdHealth, mockHealth, trackHealth, type HealthReply } from "./support/health";
 import { recordNotice } from "./support/notice-record";
 
 test.use({ reducedMotion: "reduce" });
@@ -49,8 +49,6 @@ async function ask(page: Page, t: (typeof languages)[number]) {
   await page.getByRole("textbox", { name: t.label }).fill("¿Qué es Depends?");
   await page.getByRole("button", { name: t.button }).click();
 }
-
-const apiVersion = (page: Page) => page.getByRole("contentinfo").getByTestId("api-version");
 
 // La región `role="status"` que anuncia la carga.
 const announced = (page: Page, text: string) =>
@@ -114,7 +112,7 @@ for (const t of languages) {
   });
 }
 
-test("CA-1: la carga y la versión del pie salen de un solo GET /health", async ({ page }) => {
+test("CA-1: el aviso de carga aparece y se va con un solo GET /health", async ({ page }) => {
   const health = await holdHealth(page);
   await gotoPaused(page, "/es");
   await health.requested;
@@ -123,7 +121,7 @@ test("CA-1: la carga y la versión del pie salen de un solo GET /health", async 
 
   await health.release("ok");
 
-  await expect(apiVersion(page)).toHaveText("API: 6e6ba69");
+  await expect(page.getByTestId("wake-notice")).toHaveCount(0);
   expect(health.count()).toBe(1);
 });
 
@@ -150,14 +148,14 @@ test("CA-1: al cambiar de idioma durante la carga el aviso sigue, sin otro GET /
 
   await health.release("ok");
   await expect(notice).toHaveCount(0);
-  await expect(apiVersion(page)).toHaveText("API: 6e6ba69");
   expect(health.count()).toBe(1);
 });
 
 test("CA-2: si /health responde antes de 2 s el aviso nunca aparece", async ({ page }) => {
   await mockHealth(page, "ok");
+  const processed = await trackHealth(page);
   await gotoPaused(page, "/es");
-  await expect(apiVersion(page)).toHaveText("API: 6e6ba69");
+  await processed();
   const watch = await watchForText(page, "Preparando el buscador");
 
   await page.clock.runFor(3_000);
@@ -166,14 +164,9 @@ test("CA-2: si /health responde antes de 2 s el aviso nunca aparece", async ({ p
   expect(await watch.seen()).toBe(false);
 });
 
-const replies: { reply: HealthReply; footer: string }[] = [
-  { reply: "ok", footer: "API: 6e6ba69" },
-  { reply: "503", footer: "API: no disponible" },
-  { reply: "abort", footer: "API: no disponible" },
-  { reply: "invalid", footer: "API: no disponible" },
-];
+const replies: HealthReply[] = ["ok", "503", "abort", "invalid"];
 
-for (const { reply, footer } of replies) {
+for (const reply of replies) {
   test(`CA-3: el aviso desaparece cuando /health responde (${reply})`, async ({ page }) => {
     const health = await holdHealth(page);
     await gotoPaused(page, "/es");
@@ -186,7 +179,10 @@ for (const { reply, footer } of replies) {
 
     await expect(page.getByTestId("wake-notice")).toHaveCount(0);
     await expect(announced(page, "Preparando el buscador")).toHaveCount(0);
-    await expect(apiVersion(page)).toHaveText(footer);
+    await expect(page.getByRole("contentinfo")).toHaveText(
+      "Proyecto independiente, no afiliado a FastAPI.",
+      { useInnerText: true },
+    );
   });
 }
 
@@ -284,7 +280,6 @@ for (const viewport of [
 
     await health.release("ok");
     await expect(notice).toHaveCount(0);
-    await expect(apiVersion(page)).toHaveText("API: 6e6ba69");
     expect(Math.abs((await boxY()) - before)).toBeLessThanOrEqual(1);
   });
 }

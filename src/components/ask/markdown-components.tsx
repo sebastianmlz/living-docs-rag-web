@@ -2,6 +2,7 @@ import type { ComponentPropsWithoutRef } from "react";
 import type { Components } from "react-markdown";
 
 import { CodeBlock } from "@/components/ui/code-block";
+import { safeUrl } from "@/lib/ask/citations";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
 import { codeText, languageOf } from "@/lib/markdown/code";
 import { cn } from "@/lib/utils";
@@ -82,17 +83,22 @@ const BASE_COMPONENTS: Components = {
   hr: ({ className }) => (
     <hr className={cn("my-6 border-0 border-t border-border", className)} />
   ),
-  a: ({ href, title, children, className }) => (
-    <a
-      href={href || undefined}
-      title={title}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(LINK_CLASS, className)}
-    >
-      {children}
-    </a>
-  ),
+  // Solo enlaza páginas web (http/https); cualquier otro destino queda como texto.
+  a: ({ href, title, children, className }) => {
+    const safeHref = href ? safeUrl(href) : null;
+    if (!safeHref) return <>{children}</>;
+    return (
+      <a
+        href={safeHref}
+        title={title}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(LINK_CLASS, className)}
+      >
+        {children}
+      </a>
+    );
+  },
   // No carga imágenes externas; solo muestra su texto alternativo.
   img: ({ alt }) =>
     alt ? <span className="text-muted-foreground">{alt}</span> : null,
