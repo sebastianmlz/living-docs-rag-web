@@ -24,7 +24,7 @@ Rama: feat/007-sources-last-and-saved-examples
   - archivos: `src/lib/ask/state.ts`, `src/components/ask/ask-panel.tsx`, `src/components/ask/citation.tsx`, `src/components/ask/citations-context.tsx`; tests: `src/lib/ask/state.test.ts`, `src/components/ask/ask-panel.test.tsx`, `e2e/ask-sources.spec.ts`, `e2e/ask-citations.spec.ts`, `e2e/ask-errors.spec.ts`
   - complejidad: media
 
-- [ ] T3: Las fuentes entran de a una.
+- [x] T3: Las fuentes entran de a una.
   - Cada fuente se funde 120 ms después de la anterior. Con movimiento reducido, todas juntas y sin animación.
   - La lista espera a saber cuáles no están citadas, para que ninguna cambie de color después de entrar. Si ese cálculo falla, las fuentes aparecen igual.
   - cubre: CA-3

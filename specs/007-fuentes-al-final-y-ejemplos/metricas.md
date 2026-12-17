@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- |
 | T1 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento |
 | T2 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento |
-| T3 | | | | |
+| T3 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento |
 | T4 | | | | |
 | T5 | | | | |
 | T6 | | | | |
@@ -26,6 +26,9 @@
 | T2 | Debajo de 1280px, con barras de scroll clásicas, al aparecer la lista sale la barra y la columna se corre unos 7,5px; se arregla con `scrollbar-gutter: stable` en `html` (T3 ya toca `globals.css`) | |
 | T2 | `holdMarkdown` quedó copiado en `e2e/ask-sources.spec.ts` y `e2e/search-time.spec.ts`; conviene llevarlo a `e2e/support/` | |
 | T2 | El evaluador no pudo registrar el veredicto que Engram pidió para su memoria nueva: no tiene `mem_judge` | |
+| T3 | Viene de T2: debajo de 1280px con barra de scroll clásica, la lista que aparece al final agrega la barra y el texto se corre 8px (CA-4); se arreglaría con `scrollbar-gutter: stable` en `html` | |
+| T3 | En `e2e/ask-sources.spec.ts`, comprobar que el título tiene `animation-delay` `0s` siempre pasa: el `h3` no tiene animación, lo que entra es el `aside` | |
+| T3 | La primera fuente se funde junto con el `aside`, así que su opacidad efectiva es el producto de las dos; en el navegador no se nota | |
 
 ## Auditor (GPT-6.3 Astra)
 

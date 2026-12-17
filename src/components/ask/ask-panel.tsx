@@ -134,7 +134,11 @@ export function AskPanel({
     () => state.sources?.map((source) => source.id) ?? [],
     [state.sources],
   );
-  const cited = useCitedIds(state.text, ids, state.phase === "complete");
+  const { cited, ready: citedReady } = useCitedIds(
+    state.text,
+    ids,
+    state.phase === "complete" && listedSources.length > 0,
+  );
   const visible = visibleText(state);
   const phase = statusPhase(state, visible, waking);
   let statusAnnouncement = "";
@@ -150,7 +154,7 @@ export function AskPanel({
     instant: state.phase === "failed",
   });
   const answerVisible = markdownReady || shown === "";
-  const showSources = listedSources.length > 0 && answerVisible;
+  const showSources = listedSources.length > 0 && answerVisible && citedReady;
 
   const dismissLastToast = useCallback(() => {
     const id = lastToastIdRef.current;

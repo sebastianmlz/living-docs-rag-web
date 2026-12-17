@@ -455,3 +455,159 @@ test("CA-7: si la respuesta falla ninguna fuente se atenúa", async ({ page }) =
   await expect(page.getByTestId("ask-error")).toBeVisible();
   await expect(page.getByTestId("sources").locator("[data-cited]")).toHaveCount(0);
 });
+
+type FirstList = { id: string | null; cited: string | null; opacity: string }[] | null;
+
+// Anota cómo estaba cada fuente la primera vez que hubo lista. Se llama antes de preguntar.
+async function watchFirstList(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __list: FirstList };
+    w.__list = null;
+    new MutationObserver(() => {
+      const list = document.querySelector('[data-testid="sources"]');
+      if (w.__list || !list) return;
+      w.__list = [...list.querySelectorAll("li")].map((li) => ({
+        id: li.getAttribute("data-testid"),
+        cited: li.getAttribute("data-cited"),
+        opacity: getComputedStyle(li).opacity,
+      }));
+    }).observe(document.body, { subtree: true, childList: true });
+  });
+  return () => page.evaluate(() => (window as unknown as { __list: FirstList }).__list);
+}
+
+// La animación de cada fuente, leída en el elemento `source-<id>`.
+function animationOf(page: Page, id: number) {
+  return page.getByTestId(`source-${id}`).evaluate((el) => {
+    const style = getComputedStyle(el);
+    // La opacidad inicial sale de los `@keyframes`: una animación ya terminada puede no estar en el elemento.
+    const rules: CSSRule[] = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
+    let startOpacity: string | null = null;
+    for (let i = 0; i < rules.length; i++) {
+      const rule = rules[i];
+      if (rule instanceof CSSKeyframesRule) {
+        if (rule.name === style.animationName) {
+          startOpacity = (rule.findRule("0%") ?? rule.findRule("from"))?.style.opacity ?? null;
+        }
+      } else if (rule instanceof CSSGroupingRule) {
+        rules.push(...rule.cssRules);
+      }
+    }
+    return {
+      name: style.animationName,
+      delay: style.animationDelay,
+      duration: style.animationDuration,
+      fill: style.animationFillMode,
+      startOpacity,
+    };
+  });
+}
+
+// El texto ya está en pantalla cuando llega `done`: así, una lista que no espera a las citadas se nota siempre.
+async function askAndFinish(page: Page) {
+  const stream = await streamAskByHand(page);
+  await page.goto("/es");
+  const firstList = await watchFirstList(page);
+  await submit(page);
+  await stream.push(answerBody(sampleSources, citedDeltas, false));
+  await expect(page.getByTestId("answer")).toContainText("Sin fuente");
+  await stream.push(sse([["done", DONE]]));
+  await stream.close();
+  return firstList;
+}
+
+const CASCADE = ["0s", "0.12s", "0.24s", "0.36s"];
+
+// Cada fuente se funde desde invisible, y se queda invisible mientras espera su turno.
+async function expectCascade(page: Page, ids: number[]) {
+  for (const [i, id] of ids.entries()) {
+    const animation = await animationOf(page, id);
+    expect(animation.name, `source-${id}`).not.toBe("none");
+    expect(animation.delay, `source-${id}`).toBe(CASCADE[i]);
+    expect(animation.duration, `source-${id}`).toBe("0.24s");
+    expect(["both", "backwards"], `source-${id}`).toContain(animation.fill);
+    expect(animation.startOpacity, `source-${id}`).toBe("0");
+  }
+}
+
+const citedAtEntry = [
+  ["source-1", "true"],
+  ["source-2", "true"],
+  ["source-3", "true"],
+  ["source-4", "false"],
+];
+
+test.describe("cascada de las fuentes", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("CA-3: las fuentes entran de a una, cada 120 ms, y la no citada ya entra atenuada", async ({
+    page,
+  }) => {
+    const firstList = await askAndFinish(page);
+
+    await expect(page.getByTestId("sources")).toBeVisible();
+    // Las cuatro están desde el principio (la cascada es solo visual) y ya con su color final.
+    expect((await firstList())?.map((s) => [s.id, s.cited])).toEqual(citedAtEntry);
+    await expectCascade(page, [1, 2, 3, 4]);
+
+    // El título entra con la primera fuente.
+    const title = page.getByTestId("sources").getByRole("heading", { level: 3, name: "Fuentes" });
+    await expect(title).toHaveCSS("animation-delay", "0s");
+    await expect(page.getByTestId("sources")).toHaveCSS("animation-delay", "0s");
+  });
+
+  test("CA-3: la cascada sigue el orden recibido, no el número de la fuente", async ({ page }) => {
+    await mockAsk(page, (route) =>
+      fulfillSse(route, answerBody(receivedOrder, citedDeltas)),
+    );
+    await page.goto("/es");
+    await submit(page);
+
+    await expect(page.getByTestId("sources")).toBeVisible();
+    await expectCascade(page, receivedOrder.map((source) => source.id));
+  });
+
+  test("CA-3: si no se puede calcular cuáles están citadas, las fuentes entran igual, sin atenuar", async ({
+    page,
+  }) => {
+    const stream = await streamAskByHand(page);
+    await page.goto("/es");
+    await submit(page);
+
+    await stream.push(answerBody(sampleSources, citedDeltas, false));
+    await expect(page.getByTestId("answer")).toContainText("Sin fuente");
+    await page.waitForLoadState("networkidle");
+
+    // Desde acá falla todo código nuevo: lo único que falta pedir es el cálculo de las citadas.
+    let aborted = 0;
+    await page.route("**/_next/static/**/*.js", async (route) => {
+      aborted += 1;
+      await route.abort();
+    });
+    await stream.push(sse([["done", DONE]]));
+    await stream.close();
+
+    const sources = page.getByTestId("sources");
+    await expect(sources.getByRole("listitem")).toHaveCount(4);
+    await expect.poll(() => aborted).toBeGreaterThan(0);
+    await expect(sources.locator("[data-cited]")).toHaveCount(0);
+    await expectCascade(page, [1, 2, 3, 4]);
+  });
+});
+
+test("CA-3: con movimiento reducido las fuentes aparecen todas juntas, sin animación", async ({
+  page,
+}) => {
+  const firstList = await askAndFinish(page);
+
+  await expect(page.getByTestId("sources")).toBeVisible();
+  const first = await firstList();
+  expect(first?.map((s) => [s.id, s.cited])).toEqual(citedAtEntry);
+  expect(first?.map((s) => s.opacity)).toEqual(["1", "1", "1", "1"]);
+  for (const { id } of sampleSources) {
+    const source = page.getByTestId(`source-${id}`);
+    await expect(source).toHaveCSS("animation-name", "none");
+    await expect(source).toHaveCSS("transition-delay", "0s");
+  }
+  await expect(page.getByTestId("sources")).toHaveCSS("animation-name", "none");
+});

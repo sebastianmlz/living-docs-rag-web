@@ -166,8 +166,13 @@
 }
 
 .word,
-.sources-in {
+.sources-in,
+.source-in {
   animation: word-in var(--duration-base) var(--ease-out) both;
+}
+
+.source-in {
+  animation-delay: calc(var(--source-index, 0) * 120ms);
 }
 
 .wake-notice {
@@ -296,6 +301,7 @@
 
   .word,
   .sources-in,
+  .source-in,
   .wake-bar::after,
   .answer[aria-busy="true"] ::after,
   .answer[aria-busy="true"]::after {
