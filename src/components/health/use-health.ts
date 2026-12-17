@@ -2,13 +2,13 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-import { fetchApiVersion } from "@/lib/api/health";
+import { checkHealth } from "@/lib/api/health";
 import { createHealthStore, type HealthStatus } from "@/lib/api/health-status";
 
 // Referencia estable para SSR e hidratación, como exige useSyncExternalStore.
 const SERVER_SNAPSHOT: HealthStatus = { kind: "pending" };
 
-const healthStore = createHealthStore(() => fetchApiVersion());
+const healthStore = createHealthStore(checkHealth);
 
 function getServerSnapshot(): HealthStatus {
   return SERVER_SNAPSHOT;

@@ -100,7 +100,6 @@ export const en = {
     },
   },
   footer: {
-    apiUnavailable: "unavailable",
     disclaimer: "Independent project, not affiliated with FastAPI.",
   },
 } as const satisfies Dictionary;

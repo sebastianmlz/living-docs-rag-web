@@ -70,3 +70,44 @@ export async function holdHealth(page: Page) {
     },
   };
 }
+
+type Tracked = { __healthSettled: Promise<void> };
+
+// Se llama antes de `goto`. Devuelve una función que espera a que la página haya recibido la respuesta
+// de `GET /health` (o su falla) y haya tenido ocasión de procesarla. Espera con `MessageChannel`, que el
+// reloj falso de Playwright no detiene.
+export async function trackHealth(page: Page) {
+  await page.addInitScript((apiUrl) => {
+    let settled!: () => void;
+    (window as unknown as Tracked).__healthSettled = new Promise<void>((resolve) => {
+      settled = resolve;
+    });
+
+    const tick = () =>
+      new Promise<void>((resolve) => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => resolve();
+        channel.port2.postMessage(null);
+      });
+    const processed = async (response?: Response) => {
+      await response?.arrayBuffer().catch(() => undefined);
+      for (let i = 0; i < 10; i++) await tick();
+      settled();
+    };
+
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
+      const request = realFetch(input, init);
+      if (url === `${apiUrl}/health`) {
+        void request.then(
+          (response) => processed(response.clone()),
+          () => processed(),
+        );
+      }
+      return request;
+    };
+  }, API_URL);
+
+  return () => page.evaluate(() => (window as unknown as Tracked).__healthSettled);
+}

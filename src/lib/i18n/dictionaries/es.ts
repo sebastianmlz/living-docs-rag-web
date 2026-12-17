@@ -98,7 +98,6 @@ export const es = {
     },
   },
   footer: {
-    apiUnavailable: "no disponible",
     disclaimer: "Proyecto independiente, no afiliado a FastAPI.",
   },
 } as const;

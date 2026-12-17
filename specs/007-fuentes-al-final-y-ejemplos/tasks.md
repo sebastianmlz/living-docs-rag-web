@@ -7,7 +7,7 @@
 Issue: #65
 Rama: feat/007-sources-last-and-saved-examples
 
-- [ ] T1: Quitar la versión de la API del pie.
+- [x] T1: Quitar la versión de la API del pie.
   - El pie queda solo con la aclaración, alineada a la izquierda. Se borran `ApiVersion`, su e2e y `footer.apiUnavailable`.
   - `/health` se sigue pidiendo una vez, para el aviso de carga. El store deja de guardar una versión que ya nadie muestra.
   - La plantilla de bugs deja de pedir el texto `API:` del pie, que ya no existe.

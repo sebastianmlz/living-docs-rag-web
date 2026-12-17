@@ -6,7 +6,7 @@
 
 | Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
 | --- | --- | --- | --- | --- |
-| T1 | | | | |
+| T1 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento |
 | T2 | | | | |
 | T3 | | | | |
 | T4 | | | | |
@@ -20,6 +20,9 @@
 
 | Tarea | Observación | ¿Se tomó? |
 | --- | --- | --- |
+| T1 | El test de `home.spec.ts` "mientras /health no responde" también pasaría con el código anterior; lo cubren los casos ok y 503 | |
+| T1 | `HEALTH_VERSION` de `e2e/support/health.ts` ya no se usa fuera del archivo y no hace falta exportarlo | |
+| T1 | La respuesta `invalid` (200 sin JSON) ahora da `ready`, como pide `design.md` ("no lee el cuerpo") | |
 
 ## Auditor (GPT-6.3 Astra)
 
@@ -31,7 +34,7 @@
 
 ## Feature
 
-- Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca):
+- Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca): antes de T1 (2026-12-16 22:00): Claude 23 % (5 h) y 66 % (semana); Antigravity Gemini 2 % (5 h) y 24 % (semana); Codex 5 % (5 h) y 1 % (semana).
 - Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra):
 - Bugs encontrados después de aprobar:
 - Tiempo total, comparado con hacerlo solo con Opus:

@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { deferred, fulfillSse, happyBody, mockAsk } from "./support/ask";
 import { composerTop } from "./support/composer";
-import { holdHealth, mockHealth } from "./support/health";
+import { holdHealth, mockHealth, trackHealth } from "./support/health";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -176,8 +176,9 @@ for (const t of languages) {
   }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     await mockHealth(page);
+    const processed = await trackHealth(page);
     await page.goto(`/${t.lang}`);
-    await expect(page.getByRole("contentinfo").getByTestId("api-version")).toHaveText("API: 6e6ba69");
+    await processed();
     await page.evaluate(() => document.fonts.ready);
 
     const buttons = page.getByTestId("examples").getByRole("button");
