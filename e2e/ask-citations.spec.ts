@@ -382,6 +382,27 @@ for (const t of languages) {
   });
 }
 
+// El Chromium sin ventana oculta las barras de scroll, así que el corrimiento del texto no se puede
+// medir: se comprueba que el espacio de la barra ya está reservado antes de que aparezcan las fuentes.
+for (const t of languages) {
+  test(`CA-4: en /${t.lang} a 1024px el espacio de la barra de scroll está reservado antes y después de las fuentes`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const stream = await askByHand(page, t);
+    await stream.push(partial);
+
+    const root = page.locator("html");
+    await expect(page.getByTestId("answer")).toContainText("Usa Depends");
+    await expect(page.getByTestId("sources")).toHaveCount(0);
+    await expect(root).toHaveCSS("scrollbar-gutter", "stable");
+
+    await finish(stream);
+    await expect(page.getByTestId("sources")).toBeVisible();
+    await expect(root).toHaveCSS("scrollbar-gutter", "stable");
+  });
+}
+
 test.describe("con movimiento", () => {
   test.use({ reducedMotion: "no-preference" });
 

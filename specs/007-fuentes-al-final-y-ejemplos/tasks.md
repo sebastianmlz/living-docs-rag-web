@@ -64,6 +64,32 @@ Rama: feat/007-sources-last-and-saved-examples
   - archivos: `scripts/pull-examples.ts` (nuevo), `src/lib/ask/capture-examples.ts` (nuevo), `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml` (con `pnpm add`), `README.md`; tests: `src/lib/ask/capture-examples.test.ts` (nuevo)
   - complejidad: media
 
+### Arreglos de la auditoría de la rama
+
+Los hallazgos 1, 5, 6 y 7 de `.sdd/auditoria-rama.md`, que coinciden con las observaciones del evaluador de T2, T3, T5, T6 y T7.
+
+- [x] T8: El texto no se corre cuando aparece la barra de scroll.
+  - `html` tiene `scrollbar-gutter: stable`, así que el espacio de la barra está reservado antes de que aparezcan las fuentes, también debajo de 1280px.
+  - Un e2e a 1024px de ancho comprueba que el `scrollbar-gutter` calculado de `html` es `stable`. Chromium sin ventana oculta las barras, así que la posición de las citas sola no lo detecta.
+  - cubre: CA-4
+  - archivos: `src/app/globals.css`; tests: `e2e/ask-citations.spec.ts`
+  - complejidad: baja
+
+- [ ] T9: Cada respuesta guardada lleva la fecha local del día en que llegó.
+  - `savedAt` es la fecha local (AAAA-MM-DD) de la máquina que corre el script, tomada al llegar cada respuesta: no la del arranque ni la UTC. `captureExamples` recibe un reloj en lugar de `today`.
+  - Un test unitario con un reloj que cambia de día entre dos ejemplos comprueba que cada uno guarda su propia fecha. Otro comprueba que un `Date` de las 21:00 locales del 17 de diciembre de 2026 da `"2026-12-17"`.
+  - El README (en inglés) aclara que los ejemplos son instantáneos solo cuando sus respuestas se generaron con `pnpm examples:pull`, y que hasta entonces van a la API.
+  - cubre: CA-8, CA-10
+  - archivos: `src/lib/ask/capture-examples.ts`, `scripts/pull-examples.ts`, `README.md`; tests: `src/lib/ask/capture-examples.test.ts`
+  - complejidad: baja
+
+- [ ] T10: La pregunta siguiente a una respuesta guardada, por los dos caminos.
+  - El e2e de CA-7 "la pregunta siguiente va a la API" se parte en dos. Uno, con el archivo ya cargado antes del clic. Otro, con el clic mientras el archivo carga (`holdExamples` y después `release`). En los dos, la pregunta escrita después hace un solo `POST /ask`.
+  - cubre: CA-7
+  - archivos: tests: `e2e/examples.spec.ts`
+  - implementador: ninguno
+  - complejidad: baja
+
 ## Después, a mano (el usuario, cuando haya cupo)
 
 No bloquea el PR: hasta entonces, los ejemplos van a la API como hoy.

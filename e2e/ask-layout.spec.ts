@@ -42,7 +42,11 @@ test.describe("pantalla ancha", () => {
     page,
   }) => {
     await ask(page);
-    const width = page.viewportSize()!.width;
+    // El ancho disponible: scrollbar-gutter le resta al viewport el espacio de la barra de scroll.
+    // Con las barras ocultas, Chromium no lo descuenta de clientWidth, pero sí del ancho de html.
+    const width = await page.evaluate(
+      () => document.documentElement.getBoundingClientRect().width,
+    );
 
     const siteName = page.getByRole("banner").getByText("living-docs-rag", { exact: true });
     await expect(siteName).toBeVisible();
