@@ -83,7 +83,7 @@ Los hallazgos 1, 5, 6 y 7 de `.sdd/auditoria-rama.md`, que coinciden con las obs
   - archivos: `src/lib/ask/capture-examples.ts`, `scripts/pull-examples.ts`, `README.md`; tests: `src/lib/ask/capture-examples.test.ts`
   - complejidad: baja
 
-- [ ] T10: La pregunta siguiente a una respuesta guardada, por los dos caminos.
+- [x] T10: La pregunta siguiente a una respuesta guardada, por los dos caminos.
   - El e2e de CA-7 "la pregunta siguiente va a la API" se parte en dos. Uno, con el archivo ya cargado antes del clic. Otro, con el clic mientras el archivo carga (`holdExamples` y después `release`). En los dos, la pregunta escrita después hace un solo `POST /ask`.
   - cubre: CA-7
   - archivos: tests: `e2e/examples.spec.ts`

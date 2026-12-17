@@ -431,24 +431,58 @@ test("CA-7: con el archivo ya cargado no se pasa por «Buscando en la documentac
   expect(await searching.seen()).toBe(false);
 });
 
-test("CA-7: después de una respuesta guardada la pregunta siguiente va a la API", async ({
+// Con una guardada en pantalla, escribe otra pregunta y la envía: va a la API, una sola vez.
+async function expectNextSent(page: Page, requests: unknown[]) {
+  const question = "¿Qué es Depends?";
+  const box = page.getByRole("textbox", { name: es.box });
+  await expect(page.getByTestId("saved-note")).toHaveText(savedTexts.es.note);
+  expect(requests).toEqual([]);
+
+  await box.fill(question);
+  await page.getByRole("button", { name: "Preguntar" }).click();
+
+  await expect(page.getByRole("heading", { level: 2, name: question })).toBeVisible();
+  await expect(page.getByTestId("answer")).toContainText("Pydantic");
+  await expect(page.getByTestId("search-time")).toBeVisible();
+  await expect(page.getByTestId("saved-note")).toHaveCount(0);
+  await expect(box).toHaveValue("");
+  expect(requests).toEqual([{ question }]);
+}
+
+test("CA-7: con el archivo ya cargado, después de la guardada la pregunta siguiente va a la API", async ({
   page,
 }) => {
   await mockHealth(page);
   const { requests } = await answering(page);
-  await mockExamples(page, "es", ALL_SAVED);
+  const examples = await mockExamples(page, "es", ALL_SAVED);
   await page.goto("/es");
+  await expect.poll(examples.count).toBeGreaterThan(0);
+  await page.waitForLoadState("networkidle");
+  const searching = await watchForText(page, savedTexts.es.searching);
+
   await page.getByRole("button", { name: es.questions[0] }).click();
   await expect(page.getByTestId("saved-note")).toBeVisible();
+  // El clic encontró el archivo cargado: este es el camino sin espera.
+  expect(await searching.seen()).toBe(false);
 
-  await page.getByRole("textbox", { name: es.box }).fill("¿Qué es Depends?");
-  await page.getByRole("button", { name: "Preguntar" }).click();
+  await expectNextSent(page, requests);
+});
 
-  await expect(page.getByRole("heading", { level: 2, name: "¿Qué es Depends?" })).toBeVisible();
-  await expect(page.getByTestId("answer")).toContainText("Pydantic");
-  await expect(page.getByTestId("search-time")).toBeVisible();
-  await expect(page.getByTestId("saved-note")).toHaveCount(0);
-  expect(requests).toEqual([{ question: "¿Qué es Depends?" }]);
+test("CA-7: con el clic mientras carga el archivo, después de la guardada la pregunta siguiente va a la API", async ({
+  page,
+}) => {
+  await mockHealth(page);
+  const { requests } = await answering(page);
+  const examples = await holdExamples(page, "es", ALL_SAVED);
+  await page.goto("/es");
+  await expect.poll(examples.count).toBeGreaterThan(0);
+
+  await page.getByRole("button", { name: es.questions[0] }).click();
+  // El clic está esperando el archivo: este es el camino con espera.
+  await expect(page.getByTestId("ask-status")).toContainText(savedTexts.es.searching);
+  examples.release();
+
+  await expectNextSent(page, requests);
 });
 
 const unusable: { name: string; serve: (page: Page) => Promise<{ count: () => number }> }[] = [
