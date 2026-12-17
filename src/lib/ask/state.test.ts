@@ -27,6 +27,7 @@ const initial: State = {
   notFound: false,
   error: null,
   retrievalMs: null,
+  savedAt: null,
 };
 
 const sources: AskSource[] = [
@@ -64,6 +65,7 @@ describe("askReducer", () => {
       notFound: false,
       error: null,
       retrievalMs: null,
+      savedAt: null,
     });
   });
 
@@ -199,6 +201,7 @@ describe("askReducer", () => {
       notFound: false,
       error: null,
       retrievalMs: null,
+      savedAt: null,
     });
   });
 
@@ -437,5 +440,55 @@ describe("shownSources", () => {
     const retained = askReducer(generating, { type: "delta", text: "No enc" });
     expect(shownSources(fail(generating))).toEqual([]);
     expect(shownSources(fail(retained))).toEqual([]);
+  });
+});
+
+describe("respuesta guardada", () => {
+  const answer = {
+    savedAt: "2026-12-17",
+    sources,
+    text: "Usa Depends [1].",
+    done: { retrieval_ms: 712, llm_called: true, model: "m" },
+  };
+  const saved = { type: "saved", answer, now: 5000 } as const;
+  const shown = askReducer(searching, saved);
+
+  test("CA-7: el estado inicial tiene savedAt en null", () => {
+    expect(initialAskState.savedAt).toBeNull();
+  });
+
+  test("CA-7: saved en searching pasa directo a complete con el texto y las fuentes", () => {
+    expect(shown).toEqual({
+      phase: "complete",
+      id: 1,
+      question: "¿Qué es Depends?",
+      text: "Usa Depends [1].",
+      sources,
+      doneReceived: true,
+      startedAt: 1000,
+      finishedAt: 5000,
+      notFound: false,
+      error: null,
+      retrievalMs: null,
+      savedAt: "2026-12-17",
+    });
+    expect(visibleText(shown)).toBe("Usa Depends [1].");
+    expect(shownSources(shown)).toEqual(sources);
+    expect(isBusy(shown)).toBe(false);
+  });
+
+  test("CA-7: saved fuera de searching no cambia nada", () => {
+    const generating = askReducer(searching, { type: "sources", sources });
+    const writing = askReducer(generating, { type: "delta", text: "x" });
+    const failed = askReducer(writing, { type: "fail", now: 3000, error: GENERIC });
+    for (const state of [initial, generating, writing, failed, shown]) {
+      expect(askReducer(state, saved)).toBe(state);
+    }
+  });
+
+  test("CA-7: submit limpia savedAt", () => {
+    const next = askReducer(shown, { type: "submit", question: "otra", now: 9000 });
+    expect(next.savedAt).toBeNull();
+    expect(next.phase).toBe("searching");
   });
 });

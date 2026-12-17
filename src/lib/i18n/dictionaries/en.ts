@@ -43,6 +43,7 @@ export const en = {
     elapsed: "{seconds} s",
     complete: "Answer complete in {seconds} s",
     searchTime: "Search: {seconds} s",
+    savedAnswer: "Saved answer from {date}",
     copyCode: "Copy code",
     copied: "Copied",
     sourcesTitle: "Sources",

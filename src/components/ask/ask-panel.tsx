@@ -29,6 +29,7 @@ import { Composer } from "./composer";
 import { ErrorCard } from "./error-card";
 import { ExampleQuestions } from "./example-questions";
 import { NotFoundCard, notFoundCopy } from "./not-found-card";
+import { SavedNote, savedNoteText } from "./saved-note";
 import { SearchTime } from "./search-time";
 import { SourceList } from "./source-list";
 import { useAsk } from "./use-ask";
@@ -104,7 +105,8 @@ export function AskPanel({
   welcome,
   compactHeader,
 }: AskPanelProps) {
-  const { state, submit, markRevealed } = useAsk();
+  const { state, waitingExamples, submit, submitExample, markRevealed } =
+    useAsk(lang);
   const health = useHealth();
   const toasterId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -140,7 +142,16 @@ export function AskPanel({
     state.phase === "complete" && listedSources.length > 0,
   );
   const visible = visibleText(state);
-  const phase = statusPhase(state, visible, waking);
+  const { shown, caughtUp } = useReveal(visible, {
+    instant: state.phase === "failed" || state.savedAt !== null,
+  });
+  const answerVisible = markdownReady || shown === "";
+  const showSources = listedSources.length > 0 && answerVisible && citedReady;
+  const savedNote =
+    state.savedAt !== null && state.phase === "complete" && answerVisible
+      ? savedNoteText(state.savedAt, lang, texts.savedAnswer)
+      : null;
+  const phase = statusPhase(state, visible, waking && !waitingExamples);
   let statusAnnouncement = "";
   if (phase) {
     statusAnnouncement = texts[phase];
@@ -149,12 +160,9 @@ export function AskPanel({
   } else if (notFound) {
     const { title, body, hint } = notFoundCopy(sources.length, texts.notFound);
     statusAnnouncement = `${title}. ${body} ${hint}`;
+  } else if (savedNote) {
+    statusAnnouncement = savedNote;
   }
-  const { shown, caughtUp } = useReveal(visible, {
-    instant: state.phase === "failed",
-  });
-  const answerVisible = markdownReady || shown === "";
-  const showSources = listedSources.length > 0 && answerVisible && citedReady;
 
   const dismissLastToast = useCallback(() => {
     const id = lastToastIdRef.current;
@@ -168,12 +176,16 @@ export function AskPanel({
   }, []);
 
   // Mueve el foco a la caja antes de desmontar el botón disparador (ejemplo o "Reintentar").
-  const submitKeepingFocus = useCallback(
+  const focusComposer = useCallback(() => {
+    composerWrapRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const pickExample = useCallback(
     (question: string) => {
-      composerWrapRef.current?.focus({ preventScroll: true });
-      submit(question);
+      focusComposer();
+      submitExample(question);
     },
-    [submit],
+    [focusComposer, submitExample],
   );
 
   // Precarga el estado y los avisos tras hidratar para que aparezcan sin demora.
@@ -236,9 +248,13 @@ export function AskPanel({
     }
   }, [state.phase, state.id, restoreQuestion, locked]);
 
-  // Avisa cuando la respuesta se completa (una vez por `id`).
+  // Avisa cuando la respuesta se completa (una vez por `id`); una guardada no muestra aviso.
   useEffect(() => {
-    if (state.phase === "complete" && toastedIdRef.current !== state.id) {
+    if (
+      state.phase === "complete" &&
+      state.savedAt === null &&
+      toastedIdRef.current !== state.id
+    ) {
       toastedIdRef.current = state.id;
       const id = state.id;
       const message = fill(texts.complete, {
@@ -308,7 +324,7 @@ export function AskPanel({
             </ViewTransition>
             <ExampleQuestions
               texts={texts.examples}
-              onPick={submitKeepingFocus}
+              onPick={pickExample}
             />
           </>
         ) : (
@@ -371,7 +387,10 @@ export function AskPanel({
                           error={state.error}
                           remaining={remaining}
                           texts={texts}
-                          onRetry={() => submitKeepingFocus(state.question)}
+                          onRetry={() => {
+                            focusComposer();
+                            submit(state.question);
+                          }}
                           className={shown ? "mt-5" : undefined}
                         />
                       )}
@@ -384,6 +403,7 @@ export function AskPanel({
                             template={texts.searchTime}
                           />
                         )}
+                      {savedNote && <SavedNote text={savedNote} />}
                     </div>
                     {showSources && (
                       <SourceList

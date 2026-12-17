@@ -11,7 +11,7 @@
 | T3 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento |
 | T4 | agy (Gemini Neon high) | 0 | No | El e2e completo falló una vez por una carrera de T3 en `ask-citations.spec.ts`; la arregló el tester, no cuenta como rechazo |
 | T5 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento |
-| T6 | | | | |
+| T6 | agy (Gemini Neon high) | 1 | No | Rechazo: al cambiar de idioma mientras cargaba el archivo, la pantalla quedaba trabada; el tester sumó el e2e y se arregló al segundo intento |
 | T7 | | | | |
 
 ## Observaciones del evaluador
@@ -32,6 +32,9 @@
 | T4 | `e2e/ask-citations.spec.ts` está fuera de T4: corrige una carrera que dejó T3 (los tests hacían clic antes de que las citas se activaran) y va en el commit de T4 | |
 | T4 | `SourceList` recibe siempre `texts.sourcesTitle`, así que su prop `title` sobra | |
 | T5 | Mientras los dos JSON tengan `answer: null`, el test "cada respuesta guardada sirve" no comprueba nada: es lo que pide la spec y empieza a valer cuando el script llene las respuestas | |
+| T6 | En `use-ask.ts`, el campo `ExamplesCache.lang` y su comparación con `lang` nunca cambian el resultado: cada idioma es otra instancia de `AskPanel` | |
+| T6 | Al volver a mostrarse la página (Cache Components), el efecto pide de nuevo el archivo; un clic inmediato pasa un instante por "Buscando en la documentación…" | |
+| T6 | El e2e "la pregunta siguiente va a la API" entra por el camino de espera sin fijarlo; sería mejor con `holdExamples` y `release` | |
 
 ## Auditor (GPT-6.3 Astra)
 

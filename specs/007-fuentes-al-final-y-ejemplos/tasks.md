@@ -45,7 +45,7 @@ Rama: feat/007-sources-last-and-saved-examples
   - archivos: `public/examples/es.json` (nuevo), `public/examples/en.json` (nuevo), `src/lib/ask/saved-examples.ts` (nuevo), `src/lib/ask/saved-answer-check.ts` (nuevo), `src/lib/ask/events.ts`; tests: `src/lib/ask/saved-examples.test.ts` (nuevo), `src/lib/ask/saved-answer-check.test.ts` (nuevo)
   - complejidad: baja
 
-- [ ] T6: Los ejemplos muestran su respuesta guardada.
+- [x] T6: Los ejemplos muestran su respuesta guardada.
   - La página carga los ejemplos de su idioma después de hidratar. Un clic muestra la respuesta guardada, entera y sin llamar a la API. Sin una respuesta guardada que sirva, pregunta en vivo como hoy.
   - Si el archivo todavía carga, el clic lo espera con "Buscando en la documentación…", aunque el buscador se esté preparando.
   - Después de una respuesta guardada se puede enviar otra pregunta: el bloqueo de envíos de `useAsk` se libera.

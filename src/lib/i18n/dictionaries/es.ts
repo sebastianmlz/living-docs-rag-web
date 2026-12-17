@@ -41,6 +41,7 @@ export const es = {
     elapsed: "{seconds} s",
     complete: "Respuesta completa en {seconds} s",
     searchTime: "Búsqueda: {seconds} s",
+    savedAnswer: "Respuesta guardada el {date}",
     copyCode: "Copiar código",
     copied: "Copiado",
     sourcesTitle: "Fuentes",

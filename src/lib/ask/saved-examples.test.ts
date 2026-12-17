@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { en } from "@/lib/i18n/dictionaries/en";
 import { es } from "@/lib/i18n/dictionaries/es";
 
+import { NO_ANSWER } from "./no-answer";
 import { savedAnswerProblem } from "./saved-answer-check";
-import { parseSavedExamples } from "./saved-examples";
+import { loadSavedExamples, parseSavedExamples } from "./saved-examples";
 
 const source = {
   id: 1,
@@ -106,5 +107,64 @@ describe.each([
 
       expect(savedAnswerProblem(example.answer), example.question).toBeNull();
     }
+  });
+});
+
+describe("loadSavedExamples", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function serve(body: string, status = 200) {
+    const fetchMock = vi.fn(async (url: string) => {
+      void url;
+      return new Response(body, { status });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  it.each(["es", "en"] as const)(
+    "CA-9: pide el archivo de %s y devuelve solo las preguntas con respuesta",
+    async (lang) => {
+      const fetchMock = serve(JSON.stringify({ examples }));
+
+      const loaded = await loadSavedExamples(lang);
+
+      expect([...loaded]).toEqual([["¿Primera?", answer]]);
+      expect(fetchMock.mock.calls[0][0]).toBe(`/examples/${lang}.json`);
+    },
+  );
+
+  it("CA-9: deja afuera solo las respuestas que no sirven", async () => {
+    serve(
+      JSON.stringify({
+        examples: [
+          { question: "¿Frase?", answer: { ...answer, text: NO_ANSWER } },
+          { question: "¿Sin citas?", answer: { ...answer, text: "Sin citar." } },
+          { question: "¿Buena?", answer },
+          { question: "¿Sin LLM?", answer: { ...answer, done: { ...done, llm_called: false } } },
+        ],
+      }),
+    );
+
+    expect([...(await loadSavedExamples("es"))]).toEqual([["¿Buena?", answer]]);
+  });
+
+  it.each([
+    ["responde 404", JSON.stringify({ examples }), 404],
+    ["responde 500", JSON.stringify({ examples }), 500],
+    ["trae JSON roto", '{"examples": [', 200],
+    ["no cumple el formato", JSON.stringify({ examples: [{ answer }] }), 200],
+  ])("CA-9: devuelve un mapa vacío si el archivo %s", async (_label, body, status) => {
+    serve(body, status);
+
+    expect((await loadSavedExamples("es")).size).toBe(0);
+  });
+
+  it("CA-9: devuelve un mapa vacío con la red caída, sin rechazar", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("network error")));
+
+    expect((await loadSavedExamples("es")).size).toBe(0);
   });
 });
