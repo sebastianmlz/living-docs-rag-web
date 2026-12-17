@@ -12,7 +12,7 @@
 | T4 | agy (Gemini Neon high) | 0 | No | El e2e completo falló una vez por una carrera de T3 en `ask-citations.spec.ts`; la arregló el tester, no cuenta como rechazo |
 | T5 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento |
 | T6 | agy (Gemini Neon high) | 1 | No | Rechazo: al cambiar de idioma mientras cargaba el archivo, la pantalla quedaba trabada; el tester sumó el e2e y se arregló al segundo intento |
-| T7 | | | | |
+| T7 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento |
 
 ## Observaciones del evaluador
 
@@ -35,6 +35,8 @@
 | T6 | En `use-ask.ts`, el campo `ExamplesCache.lang` y su comparación con `lang` nunca cambian el resultado: cada idioma es otra instancia de `AskPanel` | |
 | T6 | Al volver a mostrarse la página (Cache Components), el efecto pide de nuevo el archivo; un clic inmediato pasa un instante por "Buscando en la documentación…" | |
 | T6 | El e2e "la pregunta siguiente va a la API" entra por el camino de espera sin fijarlo; sería mejor con `holdExamples` y `release` | |
+| T7 | El script toma `today` en UTC: si se corre de noche en Bolivia, `savedAt` puede quedar con el día siguiente | |
+| T7 | En `capture-examples.ts`, el tipo de `rejected` se repite a mano en vez de tomarlo de `CaptureResult["rejected"]` | |
 
 ## Auditor (GPT-6.3 Astra)
 

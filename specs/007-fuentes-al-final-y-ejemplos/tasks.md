@@ -56,7 +56,7 @@ Rama: feat/007-sources-last-and-saved-examples
   - archivos: `src/lib/ask/saved-examples.ts`, `src/lib/ask/saved-date.ts` (nuevo), `src/lib/ask/state.ts`, `src/components/ask/use-ask.ts`, `src/components/ask/saved-note.tsx` (nuevo), `src/components/ask/ask-panel.tsx`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`, `README.md`; tests: `src/lib/ask/saved-examples.test.ts`, `src/lib/ask/saved-date.test.ts` (nuevo), `src/lib/ask/state.test.ts`, `src/components/ask/ask-panel.test.tsx`, `e2e/support/examples.ts` (nuevo), `e2e/examples.spec.ts`
   - complejidad: media
 
-- [ ] T7: El script que llena los ejemplos.
+- [x] T7: El script que llena los ejemplos.
   - Agrega `pnpm examples:pull`, en TypeScript con `tsx`, para usar `streamAsk` y `savedAnswerProblem` en vez de copiarlos. `captureExamples` recibe la red, la espera y el disco como parámetros, para probarla sin la API.
   - Nadie lo corre contra producción: para probar la CLI se usan `API_URL` y `EXAMPLES_DIR`. Los dos JSON siguen con `answer: null`.
   - El README (en inglés) suma el comando a su tabla.

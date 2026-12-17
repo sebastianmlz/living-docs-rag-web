@@ -58,6 +58,7 @@ pnpm dev
 | `pnpm test` | Unit tests (Vitest) |
 | `pnpm test:e2e` | End-to-end tests (Playwright) against a production build with a mocked API |
 | `pnpm openapi:pull` / `pnpm openapi:types` | Refresh the OpenAPI copy / regenerate the API types |
+| `pnpm examples:pull` | Populate missing saved answers in `public/examples/` from the API (`--reset` to regenerate all) |
 
 Copy `.env.example` to `.env.local`. It points `NEXT_PUBLIC_API_URL` at production (`https://living-docs-rag-api.onrender.com`); use `http://127.0.0.1:8000` for a local backend.
 
