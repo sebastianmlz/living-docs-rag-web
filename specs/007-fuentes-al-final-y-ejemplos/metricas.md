@@ -41,10 +41,10 @@
 | T6 | El e2e "la pregunta siguiente va a la API" entra por el camino de espera sin fijarlo; sería mejor con `holdExamples` y `release` | Sí, T10 |
 | T7 | El script toma `today` en UTC: si se corre de noche en Bolivia, `savedAt` puede quedar con el día siguiente | Sí, T9 |
 | T7 | En `capture-examples.ts`, el tipo de `rejected` se repite a mano en vez de tomarlo de `CaptureResult["rejected"]` | No |
-| T8 | `e2e/ask-layout.spec.ts` no estaba en los archivos de T8 y cambió: con el espacio reservado, el centro se mide contra el ancho de `html`; el e2e nuevo comprueba la regla, no que el texto no se mueva, como pide la tarea | |
-| T9 | `design.md:165` todavía dice `today: string`; conviene alinearlo con `now: () => Date` al cerrar la spec | |
-| T10 | El e2e comprueba «un solo POST» una vez, apenas aparece la respuesta, igual que el resto de `examples.spec.ts` | |
-| T11 | Los tests de 320px de `examples.spec.ts` siguen en el perfil de escritorio, donde la página mide 305px: es más exigente y no hace falta cambiarlos | |
+| T8 | `e2e/ask-layout.spec.ts` no estaba en los archivos de T8 y cambió: con el espacio reservado, el centro se mide contra el ancho de `html`; el e2e nuevo comprueba la regla, no que el texto no se mueva, como pide la tarea | No |
+| T9 | `design.md:165` todavía dice `today: string`; conviene alinearlo con `now: () => Date` al cerrar la spec | Sí, al cerrar la spec |
+| T10 | El e2e comprueba «un solo POST» una vez, apenas aparece la respuesta, igual que el resto de `examples.spec.ts` | No |
+| T11 | Los tests de 320px de `examples.spec.ts` siguen en el perfil de escritorio, donde la página mide 305px: es más exigente y no hace falta cambiarlos | No hace falta |
 
 ## Auditor (GPT-6.3 Astra)
 

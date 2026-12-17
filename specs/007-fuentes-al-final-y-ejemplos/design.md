@@ -162,7 +162,7 @@ export function captureExamples(options: {
   ask: (question: string) => AsyncIterable<AskStreamEvent>;         // en la CLI, streamAsk
   wait: (ms: number) => Promise<void>;
   save: (index: number, answer: SavedAnswer) => Promise<void>;
-  today: string;                                                    // "AAAA-MM-DD"
+  now: () => Date;                                                  // al llegar cada respuesta; savedAt es su fecha local
 }): Promise<CaptureResult>;
 ```
 
