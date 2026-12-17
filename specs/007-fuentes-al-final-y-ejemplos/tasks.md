@@ -38,7 +38,7 @@ Rama: feat/007-sources-last-and-saved-examples
   - archivos: `src/lib/ask/state.ts`, `src/components/ask/ask-panel.tsx`, `src/components/ask/not-found-card.tsx`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`; tests: `src/lib/ask/state.test.ts`, `e2e/ask-not-found.spec.ts`
   - complejidad: baja
 
-- [ ] T5: Los archivos de ejemplos y su validación.
+- [x] T5: Los archivos de ejemplos y su validación.
   - Crea `public/examples/es.json` y `en.json` con las preguntas del diccionario y `answer: null`, y `parseSavedExamples`, que valida el formato.
   - Agrega `savedAnswerProblem`, la única regla de qué respuesta guardada sirve. La van a usar también la página (T6) y el script (T7), para que nunca den resultados distintos.
   - cubre: CA-11
