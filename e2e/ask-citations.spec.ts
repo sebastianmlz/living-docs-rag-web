@@ -235,50 +235,6 @@ test("CA-6: el clic cae en la cita que se toca, también entre citas seguidas", 
   await expect(source3).not.toHaveAttribute("data-marked", { timeout: 3000 });
 });
 
-test("CA-6: un clic antes de done deja la fuente a la vista aunque sigan llegando deltas", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const stream = await streamAskByHand(page);
-  await page.goto("/es");
-  const textbox = page.getByRole("textbox", { name: "Tu pregunta" });
-  await textbox.fill("¿Qué es Depends?");
-  await page.getByRole("button", { name: "Preguntar" }).click();
-
-  const filler = "Párrafo de relleno para alargar la respuesta.\n\n";
-  const delta = (text: string) => sse([["delta", { text }]]);
-  await stream.push(sse([["sources", sampleSources]]));
-  await stream.push(delta("Primero [1].\n\n" + filler.repeat(40)));
-  const answer = page.getByTestId("answer");
-  await expect(answer.getByTestId("citation")).toHaveCount(1);
-  await expect(answer).toContainText("relleno");
-
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await answer.getByTestId("citation").first().click();
-  await page.mouse.move(0, 0);
-
-  const source = page.getByTestId("source-1");
-  await expect(source).toBeInViewport();
-  await expect(source).toHaveAttribute("data-marked", "true");
-
-  // Siguen llegando deltas, y luego done, dentro de los 2 s de la marca.
-  await stream.push(delta(filler.repeat(40) + "Final."));
-  await expect(answer).toContainText("Final");
-  await expect(source).toBeInViewport();
-  await expect(source).toHaveAttribute("data-marked", "true");
-  await stream.push(sse([["done", DONE]]));
-  await stream.close();
-  await expect(answer).toHaveAttribute("aria-busy", "false");
-
-  await expect(source).toBeInViewport();
-  const toast = page.getByText(/^Respuesta completa en \d+ s$/);
-  if (await toast.isVisible()) {
-    const t = (await toast.boundingBox())!;
-    const s = (await source.boundingBox())!;
-    expect(s.y + s.height <= t.y || t.y + t.height <= s.y).toBe(true);
-  }
-});
-
 test("CA-5: el tooltip de la cita muestra el título y la ruta de su fuente", async ({ page }) => {
   await page.setViewportSize({ width: 1360, height: 768 });
   const answer = await askAndWait(page, answerBody(sampleSources, citedDeltas), "items = [1]");
@@ -314,4 +270,134 @@ test("CA-5: con movimiento reducido el tooltip no se anima, ni la primera vez", 
 
   await page.mouse.move(0, 0);
   await expect(tooltip).toBeHidden();
+});
+
+// El teal de DESIGN.md marca lo que se puede tocar.
+const TEAL = "rgb(0, 121, 107)";
+
+// Posición en la página (no en la ventana) y tamaño.
+const pageBox = (loc: Locator) =>
+  loc.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.x + window.scrollX, y: r.y + window.scrollY, width: r.width, height: r.height };
+  });
+
+async function askByHand(page: Page, lang: (typeof languages)[number]) {
+  const stream = await streamAskByHand(page);
+  await page.goto(`/${lang.lang}`);
+  await page.getByRole("textbox", { name: lang.label }).fill("¿Qué es Depends?");
+  await page.getByRole("button", { name: lang.button }).click();
+  return stream;
+}
+
+async function finish(stream: Awaited<ReturnType<typeof streamAskByHand>>) {
+  await stream.push(sse([["done", DONE]]));
+  await stream.close();
+}
+
+const partial = sse([
+  ["sources", sampleSources],
+  ["delta", { text: "Usa Depends [1]." }],
+]);
+
+for (const t of languages) {
+  test(`CA-4: en /${t.lang} la cita no hace nada hasta que aparecen las fuentes, y entonces funciona sin moverse`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1360, height: 768 });
+    const stream = await askByHand(page, t);
+    await stream.push(partial);
+
+    const answer = page.getByTestId("answer");
+    const cite = answer.getByTestId("citation");
+    const button = page.getByRole("button", { name: t.name });
+    const tooltip = page.getByTestId("citation-tooltip");
+    const marked = page.locator("[data-marked]");
+    await expect(answer).toContainText("Usa Depends");
+    await expect(cite).toHaveText("1");
+    await expect(cite).toHaveAttribute("data-source-id", "1");
+    await expect(cite).toHaveAttribute("data-occurrence", "0");
+    await expect(button).toHaveCount(0);
+    await expect(answer.getByRole("button")).toHaveCount(0);
+
+    // La pastilla, con su fondo, y el número sin teal.
+    const number = cite.getByText("1", { exact: true });
+    await expect(number).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(number).not.toHaveCSS("color", TEAL);
+    const background = await number.evaluate((el) => getComputedStyle(el).backgroundColor);
+    // La entrada del bloque de la respuesta mueve el texto: se mide cuando terminó.
+    await page.waitForTimeout(800);
+    const before = await pageBox(cite);
+
+    await page.getByRole("heading", { level: 2, name: "¿Qué es Depends?" }).click();
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press("Tab");
+      await expect(cite).not.toBeFocused();
+    }
+
+    await cite.hover();
+    // Más que la demora del tooltip.
+    await page.waitForTimeout(800);
+    await expect(tooltip).toHaveCount(0);
+    await expect(marked).toHaveCount(0);
+    await cite.click();
+    await expect(cite).not.toBeFocused();
+    await page.waitForTimeout(400);
+    await expect(tooltip).toHaveCount(0);
+    await expect(marked).toHaveCount(0);
+    await page.mouse.move(0, 0);
+
+    await finish(stream);
+    await expect(page.getByTestId("source-1")).toBeVisible();
+    await expect(button).toHaveCount(1);
+    // El clic de antes no quedó pendiente.
+    await expect(marked).toHaveCount(0);
+    await expect(number).toHaveCSS("color", TEAL);
+    await expect(number).toHaveCSS("background-color", background);
+
+    const after = await pageBox(cite);
+    for (const key of ["x", "y", "width", "height"] as const) {
+      expect(Math.abs(after[key] - before[key]), key).toBeLessThanOrEqual(1);
+    }
+
+    await button.hover();
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toContainText("Optional parameters");
+    await expect(button).toHaveAttribute("data-marked", "true");
+    await expect(page.getByTestId("source-1")).toHaveAttribute("data-marked", "true");
+    await page.mouse.move(0, 0);
+    await expect(marked).toHaveCount(0);
+    await button.click();
+    await page.mouse.move(0, 0);
+    await expect(page.getByTestId("source-1")).toHaveAttribute("data-marked", "true");
+  });
+}
+
+test.describe("con movimiento", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("CA-4: al activarse, la cita no repite el fundido", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 768 });
+    const stream = await askByHand(page, languages[0]);
+    // Cuenta los fundidos que arrancan en una cita.
+    await page.evaluate(() => {
+      const w = window as unknown as { __fades: number };
+      w.__fades = 0;
+      const citation = '[data-testid="citation"]';
+      document.addEventListener("animationstart", (event) => {
+        const el = event.target as Element;
+        if (el.closest(citation) || (el.matches(".word") && el.querySelector(citation))) w.__fades += 1;
+      });
+    });
+    const fades = () => page.evaluate(() => (window as unknown as { __fades: number }).__fades);
+
+    await stream.push(partial);
+    await expect(page.getByTestId("answer")).toContainText("Usa Depends");
+    await expect.poll(fades).toBe(1);
+
+    await finish(stream);
+    await expect(page.getByRole("button", { name: "Fuente 1: Optional parameters" })).toBeVisible();
+    await page.waitForTimeout(800);
+    expect(await fades()).toBe(1);
+  });
 });

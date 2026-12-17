@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { getDictionary } from "@/lib/i18n/get-dictionary";
@@ -60,7 +60,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("CA-1: las fuentes aparecen apenas llegan, antes de que llegue el texto", async () => {
+test("CA-2: con `sources` recibido y sin texto, la respuesta sigue generándose y no hay fuentes", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.stubGlobal(
     "ResizeObserver",
@@ -96,7 +96,9 @@ test("CA-1: las fuentes aparecen apenas llegan, antes de que llegue el texto", a
   });
   fireEvent.click(screen.getByRole("button", { name: "Preguntar" }));
 
-  const list = await screen.findByTestId("sources");
-  expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+  await waitFor(() =>
+    expect(screen.getByRole("status").textContent).toBe("Generando respuesta…"),
+  );
+  expect(screen.queryByTestId("sources")).toBeNull();
   expect(screen.getByTestId("answer").textContent).toBe("");
 });

@@ -7,6 +7,7 @@ import {
   completedSeconds,
   initialAskState,
   isBusy,
+  shownSources,
   visibleText,
 } from "./state";
 
@@ -375,5 +376,53 @@ describe("métrica", () => {
     expect(askReducer(initial, late).retrievalMs).toBeNull();
     expect(askReducer(failed, late).retrievalMs).toBeNull();
     expect(askReducer(complete, late).retrievalMs).toBe(712);
+  });
+});
+
+describe("shownSources", () => {
+  const generating = askReducer(searching, { type: "sources", sources });
+  const writing = askReducer(generating, { type: "delta", text: "Usa Depends [1]." });
+  const done = askReducer(writing, { type: "done", llmCalled: true, retrievalMs: 712 });
+  const fail = (state: State) => askReducer(state, { type: "fail", now: 3000, error: GENERIC });
+
+  test("CA-2: en complete devuelve las fuentes en el orden recibido", () => {
+    const reversed = [...sources].reverse();
+    const g = askReducer(searching, { type: "sources", sources: reversed });
+    const w = askReducer(g, { type: "delta", text: "x" });
+    const d = askReducer(w, { type: "done", llmCalled: true, retrievalMs: 712 });
+    const c = askReducer(d, { type: "revealed", now: 5000 });
+    expect(shownSources(c)).toEqual(reversed);
+  });
+
+  test("CA-2: en complete sin sources devuelve una lista vacía", () => {
+    const w = askReducer(searching, { type: "delta", text: "x" });
+    const d = askReducer(w, { type: "done", llmCalled: true, retrievalMs: 712 });
+    expect(shownSources(askReducer(d, { type: "revealed", now: 5000 }))).toEqual([]);
+  });
+
+  test("CA-2: antes de terminar no devuelve ninguna, tampoco con done recibido", () => {
+    expect(shownSources(initial)).toEqual([]);
+    expect(shownSources(searching)).toEqual([]);
+    expect(generating.phase).toBe("generating");
+    expect(shownSources(generating)).toEqual([]);
+    expect(writing.phase).toBe("writing");
+    expect(shownSources(writing)).toEqual([]);
+    expect(done.doneReceived).toBe(true);
+    expect(shownSources(done)).toEqual([]);
+  });
+
+  test("CA-5: una falla con texto en pantalla devuelve las fuentes", () => {
+    expect(shownSources(fail(writing))).toEqual(sources);
+  });
+
+  test("CA-5: una falla con texto pero sin sources devuelve una lista vacía", () => {
+    const w = askReducer(searching, { type: "delta", text: "parcial" });
+    expect(shownSources(fail(w))).toEqual([]);
+  });
+
+  test("CA-5: una falla sin texto en pantalla no devuelve fuentes", () => {
+    const retained = askReducer(generating, { type: "delta", text: "No enc" });
+    expect(shownSources(fail(generating))).toEqual([]);
+    expect(shownSources(fail(retained))).toEqual([]);
   });
 });

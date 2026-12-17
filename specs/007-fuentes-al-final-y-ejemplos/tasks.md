@@ -16,7 +16,7 @@ Rama: feat/007-sources-last-and-saved-examples
   - archivos: `src/components/api-version.tsx` (se borra), `src/components/layout/site-footer.tsx`, `src/components/health/use-health.ts`, `src/lib/api/health.ts`, `src/lib/api/health-status.ts`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`, `.github/ISSUE_TEMPLATE/bug.yml`; tests: `src/lib/api/health-status.test.ts`, `e2e/api-version.spec.ts` (se borra), `e2e/home.spec.ts`, `e2e/wake.spec.ts`, `e2e/examples.spec.ts`, `e2e/support/health.ts`
   - complejidad: media
 
-- [ ] T2: Las fuentes aparecen al terminar, y las citas se activan con ellas.
+- [x] T2: Las fuentes aparecen al terminar, y las citas se activan con ellas.
   - Agrega `shownSources` (pura). La lista sale con la respuesta terminada, o con una falla que dejó texto en pantalla. El "no encontrado" todavía muestra su lista: eso cambia en T4.
   - Mientras no hay lista, las citas se ven pero no hacen nada. Al activarse, ni se mueven ni repiten el fundido.
   - Se quita de `CitationsProvider` lo que solo servía para un clic antes de `done`.

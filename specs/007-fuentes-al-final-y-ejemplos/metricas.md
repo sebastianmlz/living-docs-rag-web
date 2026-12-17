@@ -7,7 +7,7 @@
 | Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
 | --- | --- | --- | --- | --- |
 | T1 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento |
-| T2 | | | | |
+| T2 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento |
 | T3 | | | | |
 | T4 | | | | |
 | T5 | | | | |
@@ -23,6 +23,9 @@
 | T1 | El test de `home.spec.ts` "mientras /health no responde" también pasaría con el código anterior; lo cubren los casos ok y 503 | |
 | T1 | `HEALTH_VERSION` de `e2e/support/health.ts` ya no se usa fuera del archivo y no hace falta exportarlo | |
 | T1 | La respuesta `invalid` (200 sin JSON) ahora da `ready`, como pide `design.md` ("no lee el cuerpo") | |
+| T2 | Debajo de 1280px, con barras de scroll clásicas, al aparecer la lista sale la barra y la columna se corre unos 7,5px; se arregla con `scrollbar-gutter: stable` en `html` (T3 ya toca `globals.css`) | |
+| T2 | `holdMarkdown` quedó copiado en `e2e/ask-sources.spec.ts` y `e2e/search-time.spec.ts`; conviene llevarlo a `e2e/support/` | |
+| T2 | El evaluador no pudo registrar el veredicto que Engram pidió para su memoria nueva: no tiene `mem_judge` | |
 
 ## Auditor (GPT-6.3 Astra)
 

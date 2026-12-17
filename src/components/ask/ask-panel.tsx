@@ -16,7 +16,7 @@ import {
 
 import { useHealth } from "@/components/health/use-health";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { completedSeconds, isBusy, visibleText } from "@/lib/ask/state";
+import { completedSeconds, isBusy, shownSources, visibleText } from "@/lib/ask/state";
 import { statusPhase } from "@/lib/ask/status";
 import { fill } from "@/lib/i18n/format";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
@@ -114,7 +114,6 @@ export function AskPanel({
   const focusedIdRef = useRef(0);
   const toastedIdRef = useRef(0);
   const lastToastIdRef = useRef<string | number | null>(null);
-  const sourceFlashedRef = useRef(false);
   const [composerSpace, setComposerSpace] = useState(INITIAL_COMPOSER_SPACE);
   const [markdownReady, setMarkdownReady] = useState(false);
   const toastOffset = composerSpace + TOAST_GAP;
@@ -130,6 +129,7 @@ export function AskPanel({
   );
   const locked = remaining !== null && remaining > 0;
   const sources = state.sources ?? [];
+  const listedSources = shownSources(state);
   const ids = useMemo(
     () => state.sources?.map((source) => source.id) ?? [],
     [state.sources],
@@ -149,16 +149,14 @@ export function AskPanel({
   const { shown, caughtUp } = useReveal(visible, {
     instant: state.phase === "failed",
   });
+  const answerVisible = markdownReady || shown === "";
+  const showSources = listedSources.length > 0 && answerVisible;
 
   const dismissLastToast = useCallback(() => {
     const id = lastToastIdRef.current;
     if (id === null) return;
     lastToastIdRef.current = null;
     void loadToast().then(({ toast }) => toast.dismiss(id));
-  }, []);
-
-  const handleFlashChange = useCallback((active: boolean) => {
-    sourceFlashedRef.current = active;
   }, []);
 
   const handleAnswerReady = useCallback(() => {
@@ -230,7 +228,7 @@ export function AskPanel({
       focusedIdRef.current !== state.id
     ) {
       focusedIdRef.current = state.id;
-      textareaRef.current?.focus({ preventScroll: sourceFlashedRef.current });
+      textareaRef.current?.focus();
     }
   }, [state.phase, state.id, restoreQuestion, locked]);
 
@@ -238,20 +236,18 @@ export function AskPanel({
   useEffect(() => {
     if (state.phase === "complete" && toastedIdRef.current !== state.id) {
       toastedIdRef.current = state.id;
-      if (!sourceFlashedRef.current) {
-        const id = state.id;
-        const message = fill(texts.complete, {
-          seconds: completedSeconds(state),
+      const id = state.id;
+      const message = fill(texts.complete, {
+        seconds: completedSeconds(state),
+      });
+      void loadToast().then(({ toast }) => {
+        if (currentIdRef.current !== id) return;
+        lastToastIdRef.current = toast.success(message, {
+          duration: TOAST_DURATION_MS,
+          toasterId,
+          dismissLabel: texts.dismiss,
         });
-        void loadToast().then(({ toast }) => {
-          if (currentIdRef.current !== id || sourceFlashedRef.current) return;
-          lastToastIdRef.current = toast.success(message, {
-            duration: TOAST_DURATION_MS,
-            toasterId,
-            dismissLabel: texts.dismiss,
-          });
-        });
-      }
+      });
     }
   }, [state, texts.complete, texts.dismiss, toasterId]);
 
@@ -270,7 +266,6 @@ export function AskPanel({
   // Al enviar una pregunta, cierra avisos previos y vuelve arriba respetando movimiento reducido.
   useEffect(() => {
     currentIdRef.current = state.id;
-    sourceFlashedRef.current = false;
     if (state.id === 0) return;
     dismissLastToast();
     const reduced =
@@ -340,9 +335,9 @@ export function AskPanel({
             <TooltipProvider delay={300}>
               <CitationsProvider
                 sources={sources}
+                active={showSources}
                 texts={texts}
                 onJump={dismissLastToast}
-                onFlashChange={handleFlashChange}
               >
                 <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-5">
                   <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
@@ -378,8 +373,7 @@ export function AskPanel({
                       )}
                       {state.retrievalMs !== null &&
                         (notFound ||
-                          (state.phase === "complete" &&
-                            (markdownReady || shown === ""))) && (
+                          (state.phase === "complete" && answerVisible)) && (
                           <SearchTime
                             ms={state.retrievalMs}
                             lang={lang}
@@ -387,10 +381,10 @@ export function AskPanel({
                           />
                         )}
                     </div>
-                    {sources.length > 0 && (
+                    {showSources && (
                       <SourceList
                         title={notFound ? texts.notFound.sourcesTitle : texts.sourcesTitle}
-                        sources={sources}
+                        sources={listedSources}
                         texts={texts}
                         cited={cited}
                       />

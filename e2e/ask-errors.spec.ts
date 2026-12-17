@@ -165,6 +165,7 @@ const retainedFailures = [
   {
     name: "un evento error",
     lang: "es",
+    generating: "Generando respuesta…",
     kind: "unavailable",
     cut: (hand: Awaited<ReturnType<typeof streamAskByHand>>) =>
       hand.push(sse([["error", { code: "unavailable", message: "mensaje-interno-api" }]])),
@@ -172,13 +173,14 @@ const retainedFailures = [
   {
     name: "un corte del stream",
     lang: "en",
+    generating: "Generating the answer…",
     kind: "generic",
     cut: (hand: Awaited<ReturnType<typeof streamAskByHand>>) => hand.fail(),
   },
 ] as const;
 
 for (const failure of retainedFailures) {
-  test(`CA-10: en /${failure.lang} con texto retenido, ${failure.name} muestra la tarjeta y ese texto nunca se ve`, async ({
+  test(`CA-5: en /${failure.lang} con texto retenido, ${failure.name} muestra la tarjeta, sin ese texto ni fuentes`, async ({
     page,
   }) => {
     const t = base[failure.lang];
@@ -189,8 +191,9 @@ for (const failure of retainedFailures) {
     const retained = await watchForText(page, "No encontré");
 
     await hand.push(sse([sources, ["delta", { text: "No encontré esto" }]]));
-    // La lista de fuentes confirma que el stream ya se está leyendo.
-    await expect(page.getByTestId("sources")).toBeVisible();
+    // El estado confirma que el stream ya se está leyendo.
+    await expect(page.getByTestId("ask-status")).toContainText(failure.generating);
+    await expect(page.getByTestId("sources")).toHaveCount(0);
     await expect(page.getByTestId("answer")).toHaveText("");
     await failure.cut(hand);
 
@@ -201,9 +204,23 @@ for (const failure of retainedFailures) {
     await expect(card).not.toContainText("mensaje-interno-api");
     await expect(page.getByTestId("answer")).toHaveText("");
     await expect(page.getByText(t.complete)).toHaveCount(0);
+    await expect(page.getByTestId("sources")).toHaveCount(0);
     expect(await retained.seen()).toBe(false);
   });
 }
+
+test("CA-5: una falla justo después de `sources` no muestra fuentes", async ({ page }) => {
+  await mockAsk(page, (route) =>
+    fulfillSse(route, sse([sources, ["error", { code: "unavailable", message: "x" }]])),
+  );
+  await page.goto("/es");
+
+  await page.getByRole("textbox", { name: "Tu pregunta" }).fill("¿Qué es Depends?");
+  await page.getByRole("button", { name: "Preguntar" }).click();
+
+  await expect(page.getByTestId("ask-error")).toBeVisible();
+  await expect(page.getByTestId("sources")).toHaveCount(0);
+});
 
 test("CA-9: Reintentar manda un solo POST más, con la misma pregunta", async ({ page }) => {
   const gate = deferred();

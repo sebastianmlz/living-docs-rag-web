@@ -66,6 +66,18 @@ export function visibleText(state: AskState): string {
   return couldBeNoAnswer(state.text) ? "" : state.text;
 }
 
+export function shownSources(state: AskState): AskSource[] {
+  if (!state.sources) return [];
+  if (
+    state.phase === "complete" ||
+    state.phase === "not_found" ||
+    (state.phase === "failed" && visibleText(state) !== "")
+  ) {
+    return state.sources;
+  }
+  return [];
+}
+
 export function askReducer(state: AskState, action: AskAction): AskState {
   switch (action.type) {
     case "submit":
