@@ -54,7 +54,7 @@
 
 ## Feature
 
-- Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca): antes de T1 (2026-12-16 22:00): Claude 23 % (5 h) y 66 % (semana); Antigravity Gemini 2 % (5 h) y 24 % (semana); Codex 5 % (5 h) y 1 % (semana).
-- Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra):
+- Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca): antes de T1 (2026-12-16 22:00): Claude 23 % (5 h) y 66 % (semana); Antigravity Gemini 2 % (5 h) y 24 % (semana); Codex 5 % (5 h) y 1 % (semana). Al cerrar (2026-12-17 01:15): Claude 86 % (5 h) y 74 % (semana); Antigravity Gemini 39 % (5 h) y 33 % (semana); Codex 14 % (5 h) y 2 % (semana). En la semana: Claude +8, Gemini +9, Codex +1.
+- Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra): Codex, auditoría de la spec: 637.726 de entrada (562.400 del caché) y 2.365 de salida. Auditoría de la rama: 1.396.876 de entrada (1.275.389 del caché) y 2.985 de salida.
 - Bugs encontrados después de aprobar:
 - Tiempo total, comparado con hacerlo solo con Opus:
