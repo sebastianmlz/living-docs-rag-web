@@ -8,6 +8,9 @@ import type { SavedAnswer, SavedExample } from "./saved-examples";
 
 const TODAY = "2026-12-17";
 
+// Mediodía local: da `TODAY` en cualquier zona horaria.
+const NOON = new Date(2026, 11, 17, 12, 0);
+
 const sources = [
   {
     id: 1,
@@ -65,7 +68,7 @@ function harness(
   const log: string[] = [];
   const saved: [number, SavedAnswer][] = [];
   const options = {
-    today: TODAY,
+    now: () => NOON,
     async *ask(question: string) {
       log.push(`ask ${question}`);
       for (const item of reply(question)) {
@@ -256,6 +259,79 @@ describe("captureExamples", () => {
         stopped: { question: "dos" },
       });
       if (error !== null) expect(result.stopped?.error).toBe(error);
+    },
+  );
+});
+
+describe("captureExamples: la fecha de cada respuesta", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("CA-8: cada respuesta lleva la fecha del día en que terminó de llegar", async () => {
+    let clock = new Date(2026, 11, 17, 23, 59);
+    // Cada pedido sale un día y su `done` llega al siguiente: no sirve leer el
+    // reloj al arrancar, al pedir ni con el primer evento.
+    const arrival: Record<string, Date> = {
+      uno: new Date(2026, 11, 18, 0, 1),
+      dos: new Date(2026, 11, 19, 0, 1),
+    };
+    const { saved, options } = harness();
+
+    await captureExamples({
+      ...options,
+      now: () => clock,
+      async *ask(question: string) {
+        for (const event of goodStream(question)) {
+          await later();
+          if (event.type === "done") clock = arrival[question];
+          yield event;
+        }
+      },
+      examples: pending("uno", "dos"),
+    });
+
+    expect(saved.map(([, answer]) => answer.savedAt)).toEqual([
+      "2026-12-18",
+      "2026-12-19",
+    ]);
+  });
+
+  // La zona se fija acá para que la fecha UTC difiera de la local también en el CI.
+  it.each<{
+    zone: string;
+    local: [number, number, number, number, number];
+    utcDay: string;
+    savedAt: string;
+  }>([
+    {
+      zone: "America/Lima",
+      local: [2026, 11, 17, 21, 0],
+      utcDay: "2026-12-18",
+      savedAt: "2026-12-17",
+    },
+    {
+      zone: "Asia/Tokyo",
+      local: [2027, 0, 5, 0, 30],
+      utcDay: "2027-01-04",
+      savedAt: "2027-01-05",
+    },
+  ])(
+    "CA-8: guarda la fecha local y no la UTC ($zone, $savedAt)",
+    async ({ zone, local, utcDay, savedAt }) => {
+      vi.stubEnv("TZ", zone);
+      const date = new Date(...local);
+      // Si la zona no se aplicara, el test no distinguiría la fecha UTC.
+      expect(date.toISOString().slice(0, 10)).toBe(utcDay);
+      const { saved, options } = harness();
+
+      await captureExamples({
+        ...options,
+        now: () => date,
+        examples: pending("uno"),
+      });
+
+      expect(saved).toEqual([[0, { ...goodAnswer("uno"), savedAt }]]);
     },
   );
 });

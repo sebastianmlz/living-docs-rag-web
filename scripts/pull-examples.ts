@@ -166,12 +166,11 @@ async function main(): Promise<void> {
     file.examples.map((example, localIndex) => ({ file, localIndex, example })),
   );
 
-  const today = new Date().toISOString().slice(0, 10);
   const result = await captureExamples({
     examples: entries.map((entry) => entry.example),
     ask: streamAsk,
     wait: (ms) => delay(ms),
-    today,
+    now: () => new Date(),
     async save(index, answer) {
       const { file, localIndex, example } = entries[index];
       file.examples[localIndex] = { question: example.question, answer };

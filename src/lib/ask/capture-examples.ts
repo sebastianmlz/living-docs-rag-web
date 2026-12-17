@@ -19,12 +19,20 @@ export type CaptureExamplesOptions = {
   ask: (question: string) => AsyncIterable<AskStreamEvent>;
   wait: (ms: number) => Promise<void>;
   save: (index: number, answer: SavedAnswer) => Promise<void>;
-  today: string;
+  now: () => Date;
 };
+
+// Fecha local en formato AAAA-MM-DD (sin pasar por UTC).
+function formatLocalDate(date: Date): string {
+  const year = String(date.getFullYear()).padStart(4, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 async function collectAnswer(
   stream: AsyncIterable<AskStreamEvent>,
-  today: string,
+  now: () => Date,
 ): Promise<SavedAnswer> {
   let sources: SavedAnswer["sources"] | null = null;
   let done: SavedAnswer["done"] | null = null;
@@ -51,7 +59,7 @@ async function collectAnswer(
     throw new Error("El stream terminó sin el evento done");
   }
 
-  return { savedAt: today, sources, text, done };
+  return { savedAt: formatLocalDate(now()), sources, text, done };
 }
 
 // Pide a la API solo los ejemplos sin respuesta, de a uno y con pausa entre pedidos.
@@ -61,7 +69,7 @@ export async function captureExamples({
   ask,
   wait,
   save,
-  today,
+  now,
 }: CaptureExamplesOptions): Promise<CaptureResult> {
   const saved: string[] = [];
   const skipped: string[] = [];
@@ -83,7 +91,7 @@ export async function captureExamples({
 
     let answer: SavedAnswer;
     try {
-      answer = await collectAnswer(ask(question), today);
+      answer = await collectAnswer(ask(question), now);
     } catch (error) {
       stopped = { question, error };
       break;

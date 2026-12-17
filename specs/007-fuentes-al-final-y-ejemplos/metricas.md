@@ -14,7 +14,7 @@
 | T6 | agy (Gemini Neon high) | 1 | No | Rechazo: al cambiar de idioma mientras cargaba el archivo, la pantalla quedaba trabada; el tester sumó el e2e y se arregló al segundo intento |
 | T7 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento |
 | T8 | agy (Gemini Neon high) | 0 | No | Un test viejo (`ask-layout.spec.ts`, #22) medía el centro contra el viewport; lo arregló el tester. No cuenta como rechazo |
-| T9 | | | | |
+| T9 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento; antes del e2e se cerró un servidor que quedó en el puerto 3100 |
 | T10 | | | | |
 
 ## Observaciones del evaluador
@@ -41,6 +41,7 @@
 | T7 | El script toma `today` en UTC: si se corre de noche en Bolivia, `savedAt` puede quedar con el día siguiente | Sí, T9 |
 | T7 | En `capture-examples.ts`, el tipo de `rejected` se repite a mano en vez de tomarlo de `CaptureResult["rejected"]` | No |
 | T8 | `e2e/ask-layout.spec.ts` no estaba en los archivos de T8 y cambió: con el espacio reservado, el centro se mide contra el ancho de `html`; el e2e nuevo comprueba la regla, no que el texto no se mueva, como pide la tarea | |
+| T9 | `design.md:165` todavía dice `today: string`; conviene alinearlo con `now: () => Date` al cerrar la spec | |
 
 ## Auditor (GPT-6.3 Astra)
 

@@ -75,8 +75,8 @@ Los hallazgos 1, 5, 6 y 7 de `.sdd/auditoria-rama.md`, que coinciden con las obs
   - archivos: `src/app/globals.css`; tests: `e2e/ask-citations.spec.ts`
   - complejidad: baja
 
-- [ ] T9: Cada respuesta guardada lleva la fecha local del día en que llegó.
-  - `savedAt` es la fecha local (AAAA-MM-DD) de la máquina que corre el script, tomada al llegar cada respuesta: no la del arranque ni la UTC. `captureExamples` recibe un reloj en lugar de `today`.
+- [x] T9: Cada respuesta guardada lleva la fecha local del día en que llegó.
+  - `savedAt` es la fecha local (AAAA-MM-DD) de la máquina que corre el script, tomada al llegar cada respuesta: no la del arranque ni la UTC. `captureExamples` recibe un reloj en lugar de `today`: la opción `now: () => Date` reemplaza a `today: string` de `design.md:165` (decisión del usuario). Se llama cuando llega cada respuesta, y `savedAt` es la fecha local de ese `Date`.
   - Un test unitario con un reloj que cambia de día entre dos ejemplos comprueba que cada uno guarda su propia fecha. Otro comprueba que un `Date` de las 21:00 locales del 17 de diciembre de 2026 da `"2026-12-17"`.
   - El README (en inglés) aclara que los ejemplos son instantáneos solo cuando sus respuestas se generaron con `pnpm examples:pull`, y que hasta entonces van a la API.
   - cubre: CA-8, CA-10
