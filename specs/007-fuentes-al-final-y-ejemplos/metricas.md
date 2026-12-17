@@ -9,7 +9,7 @@
 | T1 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento |
 | T2 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento |
 | T3 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento |
-| T4 | | | | |
+| T4 | agy (Gemini Neon high) | 0 | No | El e2e completo falló una vez por una carrera de T3 en `ask-citations.spec.ts`; la arregló el tester, no cuenta como rechazo |
 | T5 | | | | |
 | T6 | | | | |
 | T7 | | | | |
@@ -29,6 +29,8 @@
 | T3 | Viene de T2: debajo de 1280px con barra de scroll clásica, la lista que aparece al final agrega la barra y el texto se corre 8px (CA-4); se arreglaría con `scrollbar-gutter: stable` en `html` | |
 | T3 | En `e2e/ask-sources.spec.ts`, comprobar que el título tiene `animation-delay` `0s` siempre pasa: el `h3` no tiene animación, lo que entra es el `aside` | |
 | T3 | La primera fuente se funde junto con el `aside`, así que su opacidad efectiva es el producto de las dos; en el navegador no se nota | |
+| T4 | `e2e/ask-citations.spec.ts` está fuera de T4: corrige una carrera que dejó T3 (los tests hacían clic antes de que las citas se activaran) y va en el commit de T4 | |
+| T4 | `SourceList` recibe siempre `texts.sourcesTitle`, así que su prop `title` sobra | |
 
 ## Auditor (GPT-6.3 Astra)
 

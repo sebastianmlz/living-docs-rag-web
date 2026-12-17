@@ -70,7 +70,6 @@ export function shownSources(state: AskState): AskSource[] {
   if (!state.sources) return [];
   if (
     state.phase === "complete" ||
-    state.phase === "not_found" ||
     (state.phase === "failed" && visibleText(state) !== "")
   ) {
     return state.sources;

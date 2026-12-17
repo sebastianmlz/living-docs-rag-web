@@ -387,7 +387,7 @@ export function AskPanel({
                     </div>
                     {showSources && (
                       <SourceList
-                        title={notFound ? texts.notFound.sourcesTitle : texts.sourcesTitle}
+                        title={texts.sourcesTitle}
                         sources={listedSources}
                         texts={texts}
                         cited={cited}

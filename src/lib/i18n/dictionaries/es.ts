@@ -56,9 +56,6 @@ export const es = {
       bodyReviewedOther:
         "Revisé {count} secciones de la documentación, pero ninguna responde tu pregunta.",
       hint: "Prueba reformulando la pregunta con términos más específicos.",
-      hintReviewed:
-        "Prueba reformulando la pregunta con términos más específicos, o lee las secciones revisadas.",
-      sourcesTitle: "Secciones revisadas",
     },
     retry: "Reintentar",
     rateLimit: {

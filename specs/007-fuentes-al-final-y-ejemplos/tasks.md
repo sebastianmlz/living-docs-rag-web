@@ -31,7 +31,7 @@ Rama: feat/007-sources-last-and-saved-examples
   - archivos: `src/components/ask/source-list.tsx`, `src/components/ask/use-cited-ids.ts`, `src/components/ask/ask-panel.tsx`, `src/app/globals.css`; tests: `e2e/ask-sources.spec.ts`
   - complejidad: baja
 
-- [ ] T4: "No encontrado" sin fuentes.
+- [x] T4: "No encontrado" sin fuentes.
   - `shownSources` devuelve `[]` en `not_found`. El bloque sigue diciendo cuántas secciones revisó, y deja de invitar a leerlas.
   - Se borran los dos textos que ya nadie usa.
   - cubre: CA-6

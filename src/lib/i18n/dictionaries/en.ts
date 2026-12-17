@@ -58,9 +58,6 @@ export const en = {
       bodyReviewedOther:
         "I reviewed {count} sections of the docs, but none of them answers your question.",
       hint: "Try rephrasing the question with more specific terms.",
-      hintReviewed:
-        "Try rephrasing the question with more specific terms, or read the reviewed sections.",
-      sourcesTitle: "Reviewed sections",
     },
     retry: "Retry",
     rateLimit: {

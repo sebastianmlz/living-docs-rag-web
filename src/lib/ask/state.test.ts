@@ -411,6 +411,19 @@ describe("shownSources", () => {
     expect(shownSources(done)).toEqual([]);
   });
 
+  test.each([
+    ["con la frase del LLM", NO_ANSWER, true],
+    ["sin llamar al LLM", "Otro texto del servidor.", false],
+  ])("CA-6: en not_found %s devuelve una lista vacía y conserva las fuentes", (_name, text, llmCalled) => {
+    const w = askReducer(generating, { type: "delta", text });
+    const d = askReducer(w, { type: "done", llmCalled, retrievalMs: 712 });
+    const notFound = askReducer(d, { type: "revealed", now: 5000 });
+    expect(notFound.phase).toBe("not_found");
+    expect(shownSources(notFound)).toEqual([]);
+    // La cuenta de secciones del bloque sale de acá.
+    expect(notFound.sources).toEqual(sources);
+  });
+
   test("CA-5: una falla con texto en pantalla devuelve las fuentes", () => {
     expect(shownSources(fail(writing))).toEqual(sources);
   });

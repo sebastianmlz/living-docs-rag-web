@@ -19,6 +19,12 @@ const languages = [
   { lang: "en", label: "Your question", button: "Ask", name: "Source 1: Optional parameters" },
 ] as const;
 
+// Las citas pasan de texto a botón cuando aparece la lista de fuentes, y el elemento se reemplaza:
+// antes de tocarlas o medirlas hay que esperar ese cambio.
+async function waitForActiveCitations(page: Page) {
+  await expect(page.getByTestId("sources")).toBeVisible();
+}
+
 async function ask(page: Page, body: string, lang = "es") {
   const t = languages.find((l) => l.lang === lang)!;
   await mockAsk(page, (route) => fulfillSse(route, body));
@@ -28,6 +34,7 @@ async function ask(page: Page, body: string, lang = "es") {
   const answer = page.getByTestId("answer");
   await expect(answer).toHaveAttribute("aria-busy", "false");
   await expect(answer).toContainText("items = [1]");
+  await waitForActiveCitations(page);
   return answer;
 }
 
@@ -83,6 +90,7 @@ test("CA-4: citas en líneas seguidas no se pisan en vertical", async ({ page })
   await page.getByRole("button", { name: "Preguntar" }).click();
   const answer = page.getByTestId("answer");
   await expect(answer).toHaveAttribute("aria-busy", "false");
+  await waitForActiveCitations(page);
   const citations = answer.getByTestId("citation");
   await expect(citations).toHaveCount(3);
 
@@ -108,6 +116,7 @@ async function askAndWait(page: Page, body: string, last: string) {
   const answer = page.getByTestId("answer");
   await expect(answer).toHaveAttribute("aria-busy", "false");
   await expect(answer).toContainText(last);
+  await waitForActiveCitations(page);
   return answer;
 }
 
