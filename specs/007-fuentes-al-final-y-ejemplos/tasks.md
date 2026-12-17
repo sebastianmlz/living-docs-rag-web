@@ -99,6 +99,15 @@ Los hallazgos 1, 5, 6 y 7 de `.sdd/auditoria-rama.md`, que coinciden con las obs
   - implementador: ninguno
   - complejidad: baja
 
+- [x] T12: En el texto de una respuesta solo se enlazan páginas web.
+  - El `href` de cada link del Markdown pasa por `safeUrl`, la misma función que usan las fuentes. Si es `http:` o `https:`, el link queda como hoy (nueva pestaña, `rel` y estilos).
+  - Si no lo es (relativo como `../tutorial/`, ancla `#x`, `mailto:`), se muestra su contenido como texto, sin `<a>`. El texto no se pierde, tampoco si lleva código o negrita.
+  - Vale para respuestas en vivo y guardadas: las dos usan los mismos componentes. Los tests unitarios cubren los casos, y un e2e comprueba una respuesta guardada con un link válido y uno relativo.
+  - issue: #67
+  - cubre: la regla de seguridad de `design.md` sobre el texto guardado (hallazgo 4 de la auditoría de la rama)
+  - archivos: `src/components/ask/markdown-components.tsx`; tests: `src/components/ask/markdown-components.test.tsx` (nuevo), `e2e/examples.spec.ts`
+  - complejidad: baja
+
 ## Después, a mano (el usuario, cuando haya cupo)
 
 No bloquea el PR: hasta entonces, los ejemplos van a la API como hoy.

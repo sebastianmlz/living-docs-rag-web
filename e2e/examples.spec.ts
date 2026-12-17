@@ -440,6 +440,30 @@ test("CA-7: con el archivo ya cargado no se pasa por «Buscando en la documentac
   expect(await searching.seen()).toBe(false);
 });
 
+test("#67: en una respuesta guardada solo se enlaza la página web; el link relativo queda como texto", async ({
+  page,
+}) => {
+  await mockHealth(page);
+  const text =
+    "Lee [la guía](https://fastapi.tiangolo.com/tutorial/) y [el **tutorial** `base`](../tutorial/) antes [1].";
+  await mockExamples(page, "es", [{ ...SAVED, text }, null, null]);
+  await page.goto("/es");
+
+  await page.getByRole("button", { name: es.questions[0] }).click();
+
+  await expect(page.getByTestId("saved-note")).toHaveText(savedTexts.es.note);
+  const answer = page.getByTestId("answer");
+  await expect(answer).toContainText("Lee la guía y el tutorial base antes");
+  await expect(answer.locator("strong")).toHaveText("tutorial");
+  await expect(answer.locator("code")).toHaveText("base");
+
+  await expect(answer.locator("a")).toHaveCount(1);
+  const link = answer.getByRole("link", { name: "la guía" });
+  await expect(link).toHaveAttribute("href", "https://fastapi.tiangolo.com/tutorial/");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+});
+
 // Con una guardada en pantalla, escribe otra pregunta y la envía: va a la API, una sola vez.
 async function expectNextSent(page: Page, requests: unknown[]) {
   const question = "¿Qué es Depends?";

@@ -17,6 +17,7 @@
 | T9 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento; antes del e2e se cerró un servidor que quedó en el puerto 3100 |
 | T10 | ninguno (solo tests) | 0 | No | Checks en verde al primer intento |
 | T11 | ninguno (solo tests) | 0 | No | El CI (Linux) falló en el e2e de 360x640 de la 006; el test ahora emula un teléfono. Checks en verde al primer intento |
+| T12 | agy (Gemini Neon high) | 0 | No | Arreglo del hallazgo 4 de la auditoría de la rama (#67). Checks en verde al primer intento |
 
 ## Observaciones del evaluador
 
@@ -45,6 +46,7 @@
 | T9 | `design.md:165` todavía dice `today: string`; conviene alinearlo con `now: () => Date` al cerrar la spec | Sí, al cerrar la spec |
 | T10 | El e2e comprueba «un solo POST» una vez, apenas aparece la respuesta, igual que el resto de `examples.spec.ts` | No |
 | T11 | Los tests de 320px de `examples.spec.ts` siguen en el perfil de escritorio, donde la página mide 305px: es más exigente y no hace falta cambiarlos | No hace falta |
+| T12 | Un `[1]` dentro de un link no web ahora se ve como texto suelto y sigue sin ser cita, igual que cuenta `citedIds` | |
 
 ## Auditor (GPT-6.3 Astra)
 
@@ -52,7 +54,7 @@
 | --- | --- | --- | --- |
 | Spec (ronda 1) | 8 | 6 | Descartados: 7 (sin tiempo máximo para cargar el JSON) y 8 (prueba de integración de la CLI) |
 | Spec (ronda 2) | — | — | No se corrió: el usuario pidió saltarla tras corregir la spec |
-| Rama | 7 | 4 | Tomados los que repiten observaciones del evaluador: 1 (scrollbar-gutter), 5 (fecha), 6 (e2e de CA-7) y 7 (README) → T8-T10. Descartados: 2, 3 y 4 |
+| Rama | 7 | 5 | Tomados los que repiten observaciones del evaluador: 1 (scrollbar-gutter), 5 (fecha), 6 (e2e de CA-7) y 7 (README) → T8-T10. El 4 (`safeUrl` en los links) se tomó después → T12, #67. Descartados: 2 y 3 |
 
 ## Feature
 
