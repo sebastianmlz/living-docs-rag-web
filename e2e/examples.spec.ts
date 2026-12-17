@@ -228,27 +228,36 @@ test("CA-9: con texto en la caja se envía el ejemplo sin guardada y la caja que
 });
 
 for (const t of languages) {
-  test(`CA-5: en /${t.lang} a 360x640 las tres preguntas se ven enteras sobre la caja al cargar`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 360, height: 640 });
-    await mockHealth(page);
-    const processed = await trackHealth(page);
-    await page.goto(`/${t.lang}`);
-    await processed();
-    await page.evaluate(() => document.fonts.ready);
+  // En un navegador de escritorio, el espacio reservado para la barra de scroll angosta la página.
+  test.describe("en un teléfono", () => {
+    test.use({ isMobile: true, hasTouch: true });
 
-    const buttons = page.getByTestId("examples").getByRole("button");
-    await expect(buttons).toHaveText([...t.questions]);
-    await expect(page.getByRole("textbox", { name: t.box })).toBeInViewport({ ratio: 1 });
+    test(`CA-5: en /${t.lang} a 360x640 las tres preguntas se ven enteras sobre la caja al cargar`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await mockHealth(page);
+      const processed = await trackHealth(page);
+      await page.goto(`/${t.lang}`);
+      await processed();
+      await page.evaluate(() => document.fonts.ready);
+      // Como en un teléfono, las barras flotan y no le quitan ancho a la página.
+      expect(await page.evaluate(() => document.documentElement.getBoundingClientRect().width)).toBe(
+        360,
+      );
 
-    const top = await composerTop(page, t.box);
-    for (const button of await buttons.all()) {
-      const { y, height } = await rect(button);
-      expect(y).toBeGreaterThanOrEqual(0);
-      expect(y + height).toBeLessThanOrEqual(top);
-    }
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      const buttons = page.getByTestId("examples").getByRole("button");
+      await expect(buttons).toHaveText([...t.questions]);
+      await expect(page.getByRole("textbox", { name: t.box })).toBeInViewport({ ratio: 1 });
+
+      const top = await composerTop(page, t.box);
+      for (const button of await buttons.all()) {
+        const { y, height } = await rect(button);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(y + height).toBeLessThanOrEqual(top);
+      }
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    });
   });
 
   for (const [index, question] of t.questions.entries()) {

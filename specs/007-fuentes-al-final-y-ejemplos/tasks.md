@@ -90,6 +90,15 @@ Los hallazgos 1, 5, 6 y 7 de `.sdd/auditoria-rama.md`, que coinciden con las obs
   - implementador: ninguno
   - complejidad: baja
 
+- [x] T11: El e2e de 360x640 se mide como en un teléfono.
+  - En el CI (Linux) falla `CA-5: en /en a 360x640 las tres preguntas se ven enteras sobre la caja al cargar`, de la 006. El `scrollbar-gutter` de T8 reserva 15px en un navegador de escritorio: quedan 345px, y con 344px el título de `/en` pasa de 2 a 3 líneas. En un teléfono las barras flotan y no se reserva nada.
+  - Ese test, en los dos idiomas, corre con `isMobile: true` y `hasTouch: true`, y comprueba también que el ancho útil de `html` es 360px. Las demás comprobaciones quedan igual: no se relaja ninguna medida ni se cambia el tamaño de la pantalla.
+  - `src/app/globals.css` no cambia: la regla de T8 sigue valiendo en todos los anchos.
+  - cubre: CA-5 de la 006 (sin casilla en el issue #65)
+  - archivos: tests: `e2e/examples.spec.ts`
+  - implementador: ninguno
+  - complejidad: baja
+
 ## Después, a mano (el usuario, cuando haya cupo)
 
 No bloquea el PR: hasta entonces, los ejemplos van a la API como hoy.

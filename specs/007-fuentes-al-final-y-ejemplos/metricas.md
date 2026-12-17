@@ -16,6 +16,7 @@
 | T8 | agy (Gemini Neon high) | 0 | No | Un test viejo (`ask-layout.spec.ts`, #22) medía el centro contra el viewport; lo arregló el tester. No cuenta como rechazo |
 | T9 | agy (Gemini Neon high) | 0 | No | Checks en verde al primer intento; antes del e2e se cerró un servidor que quedó en el puerto 3100 |
 | T10 | ninguno (solo tests) | 0 | No | Checks en verde al primer intento |
+| T11 | ninguno (solo tests) | 0 | No | El CI (Linux) falló en el e2e de 360x640 de la 006; el test ahora emula un teléfono. Checks en verde al primer intento |
 
 ## Observaciones del evaluador
 
@@ -43,6 +44,7 @@
 | T8 | `e2e/ask-layout.spec.ts` no estaba en los archivos de T8 y cambió: con el espacio reservado, el centro se mide contra el ancho de `html`; el e2e nuevo comprueba la regla, no que el texto no se mueva, como pide la tarea | |
 | T9 | `design.md:165` todavía dice `today: string`; conviene alinearlo con `now: () => Date` al cerrar la spec | |
 | T10 | El e2e comprueba «un solo POST» una vez, apenas aparece la respuesta, igual que el resto de `examples.spec.ts` | |
+| T11 | Los tests de 320px de `examples.spec.ts` siguen en el perfil de escritorio, donde la página mide 305px: es más exigente y no hace falta cambiarlos | |
 
 ## Auditor (GPT-6.3 Astra)
 
@@ -56,5 +58,5 @@
 
 - Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca): antes de T1 (2026-12-16 22:00): Claude 23 % (5 h) y 66 % (semana); Antigravity Gemini 2 % (5 h) y 24 % (semana); Codex 5 % (5 h) y 1 % (semana). Al cerrar (2026-12-17 01:15): Claude 86 % (5 h) y 74 % (semana); Antigravity Gemini 39 % (5 h) y 33 % (semana); Codex 14 % (5 h) y 2 % (semana). En la semana: Claude +8, Gemini +9, Codex +1.
 - Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra): Codex, auditoría de la spec: 637.726 de entrada (562.400 del caché) y 2.365 de salida. Auditoría de la rama: 1.396.876 de entrada (1.275.389 del caché) y 2.985 de salida.
-- Bugs encontrados después de aprobar:
+- Bugs encontrados después de aprobar: el CI del PR #66 falló en un e2e de la 006 (360x640 en `/en`) que en Windows pasaba: T8 reservó 15px para la barra y en Linux el título saltó de línea. Se arregla en T11.
 - Tiempo total, comparado con hacerlo solo con Opus:
