@@ -13,7 +13,7 @@
 | T5 | Neon medium (agy) | 0 | no | |
 | T6 | Neon medium, luego Neon high (agy) | 1 | no | rechazo por accesibilidad: la confirmación de "Borrar todo" sin role=group ni aria-labelledby |
 | T7 | Neon medium (agy) | 0 | no | |
-| T8 | ninguno | | | |
+| T8 | ninguno (solo tests) | 0 | no | |
 
 ## Observaciones del evaluador
 
@@ -37,6 +37,8 @@
 | T7 | `e2e/history.spec.ts` tiene finales de línea mezclados (CRLF y LF); git los deja en LF. | No: no afecta |
 | T7 | Los tests nuevos de T7 esperan con `waitForTimeout(500/1000)`, como los anteriores. | Por decidir al cerrar; fuera de T8: comprueban que algo no aparece, y eso no tiene una condición que esperar |
 | T7 | En `history-panel.tsx`, `if (!history \|\| !entries)` es redundante pero TypeScript lo necesita. | No: se deja |
+| T8 | La espera de CA-7 no espera nada si `getAnimations` se llama antes de que empiece la transición del panel (`data-starting-style`); pasó 5 de 5. | |
+| T8 | En CA-5, el `toHaveCount(0)` del título de la primera entrada repite lo que ya prueba `expectEntryShown`. | |
 
 ## Auditor (GPT-6.3 Astra)
 

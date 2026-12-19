@@ -7,7 +7,8 @@ import { sampleSources } from "./ask";
 export function sampleEntry(n: number): HistoryEntry {
   return {
     question: `Pregunta de prueba ${n}`,
-    savedAt: `2026-12-${String(Math.max(1, 20 - n)).padStart(2, "0")}`,
+    // Una fecha válida y distinta por `n` (0 a 25 por lo menos), más vieja cuanto mayor es `n`.
+    savedAt: new Date(Date.UTC(2026, 11, 20 - n)).toISOString().slice(0, 10),
     text: `Texto de la respuesta ${n}, con una cita [1].`,
     sources: sampleSources,
   };
@@ -16,14 +17,7 @@ export function sampleEntry(n: number): HistoryEntry {
 // Escribe el historial antes de que cargue la página, una sola vez por pestaña: `addInitScript` corre
 // también al recargar, y volvería a escribir lo que el test borró.
 export async function seedHistory(page: Page, entries: readonly HistoryEntry[]) {
-  await page.addInitScript(
-    ({ key, value }) => {
-      if (sessionStorage.getItem("history-seeded")) return;
-      sessionStorage.setItem("history-seeded", "1");
-      localStorage.setItem(key, value);
-    },
-    { key: HISTORY_KEY, value: JSON.stringify(entries) },
-  );
+  await seedRawHistory(page, JSON.stringify(entries));
 }
 
 // Igual que `seedHistory`, pero con el texto tal cual: sirve para un contenido dañado.

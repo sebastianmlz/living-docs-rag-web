@@ -57,7 +57,7 @@ Rama: feat/009-answer-history
   - archivos: `src/components/ask/ask-panel.tsx`, `src/components/ask/use-ask.ts`, `src/components/history/history-panel.tsx`, `src/lib/ask/history.ts`, `src/lib/ask/no-answer.ts`, `src/lib/ask/state.ts`, `src/lib/ask/saved-answer-check.ts`; tests: `src/lib/ask/history.test.ts`, `src/lib/ask/no-answer.test.ts`, `e2e/history.spec.ts`
   - complejidad: media
 
-- [ ] T8: Arreglos de la auditoría de la rama: solo tests. Nada de `src/` cambia.
+- [x] T8: Arreglos de la auditoría de la rama: solo tests. Nada de `src/` cambia.
   - **Elegir con Enter (hallazgo 5).** En el test de CA-5 con movimiento, el clic y Enter eligen entradas distintas, y después de Enter se ve la segunda y no la primera. El orden guardado sigue igual.
   - **`watchForText` (hallazgo 6).** Cada llamada tiene su propio resultado, aunque haya varias en la misma página. Su firma no cambia.
   - **Espera fija (observación de T5).** El test de CA-7 con movimiento espera a que termine la animación de apertura del panel, en vez de `waitForTimeout(500)`. Pasa con `--repeat-each=5`.

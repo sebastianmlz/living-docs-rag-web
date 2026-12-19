@@ -177,12 +177,15 @@ export function fulfillError(
 // Vigila desde ahora todo lo que se ve en la página. `seen()` dice si `text` estuvo visible en algún
 // momento, aunque después haya desaparecido. Se llama con la página ya cargada.
 export async function watchForText(page: Page, text: string) {
-  await page.evaluate((needle) => {
-    const w = window as unknown as { __textSeen: boolean };
+  // Cada llamada guarda su resultado en su propia clave, aunque haya varias en la página.
+  const id = await page.evaluate((needle) => {
+    const w = window as unknown as { __textSeen?: Record<string, boolean>; __textSeenCount?: number };
+    const seenById = (w.__textSeen ??= {});
+    const key = String((w.__textSeenCount = (w.__textSeenCount ?? 0) + 1));
     const check = () => {
-      if (document.body.innerText.includes(needle)) w.__textSeen = true;
+      if (document.body.innerText.includes(needle)) seenById[key] = true;
     };
-    w.__textSeen = false;
+    seenById[key] = false;
     check();
     new MutationObserver(check).observe(document.body, {
       subtree: true,
@@ -190,10 +193,15 @@ export async function watchForText(page: Page, text: string) {
       characterData: true,
       attributes: true,
     });
+    return key;
   }, text);
 
   return {
-    seen: () => page.evaluate(() => (window as unknown as { __textSeen: boolean }).__textSeen),
+    seen: () =>
+      page.evaluate(
+        (key) => (window as unknown as { __textSeen: Record<string, boolean> }).__textSeen[key],
+        id,
+      ),
   };
 }
 

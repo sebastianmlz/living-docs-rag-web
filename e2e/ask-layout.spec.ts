@@ -127,7 +127,7 @@ for (const lang of ["es", "en"] as const) {
     test.describe(`historial, ${lang}, ${viewport.width}px`, () => {
       test.use({ viewport });
 
-      test(`CA-4: el encabezado compacto y los tres controles no se encisman en /${lang}`, async ({
+      test(`CA-4: el encabezado compacto y los tres controles no se enciman en /${lang}`, async ({
         page,
       }) => {
         const t = headerTexts[lang];

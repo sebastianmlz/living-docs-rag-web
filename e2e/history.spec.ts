@@ -16,7 +16,7 @@ import {
 } from "./support/ask";
 import { mockExamples, NO_ANSWERS, QUESTIONS, type Answers } from "./support/examples";
 import { holdHealth, mockHealth } from "./support/health";
-import { HISTORY_KEY, type HistoryEntry } from "../src/lib/ask/history";
+import { HISTORY_KEY, questionKey, type HistoryEntry } from "../src/lib/ask/history";
 import { formatSavedDate } from "../src/lib/ask/saved-date";
 import { sampleEntry, seedHistory, seedRawHistory, storedHistory } from "./support/history";
 
@@ -40,9 +40,6 @@ async function ask(page: Page, t: Texts, question: string) {
   await page.getByRole("textbox", { name: t.box }).fill(question);
   await page.getByRole("button", { name: t.button }).click();
 }
-
-// La clave con la que se decide si dos preguntas son la misma.
-const key = (question: string) => question.trim().replace(/\s+/g, " ").toLowerCase();
 
 for (const t of languages) {
   test(`CA-1: en /${t.lang} la respuesta completa queda guardada y sigue tras recargar`, async ({ page }) => {
@@ -234,7 +231,7 @@ test("CA-2 y CA-3: la misma pregunta reemplaza a la anterior y con 20 sale la mÃ
   await expect.poll(async () => (await storedHistory(page))[0]?.text).toBe("Respuesta nueva 1 [1].");
   let stored = await storedHistory(page);
   expect(stored).toHaveLength(20);
-  expect(key(stored[0].question)).toBe(key(seeded[2].question));
+  expect(questionKey(stored[0].question)).toBe(questionKey(seeded[2].question));
   expect(stored.slice(1).map((e) => e.question)).toEqual([
     ...seeded.slice(0, 2).map((e) => e.question),
     ...seeded.slice(3).map((e) => e.question),
@@ -247,7 +244,7 @@ test("CA-2 y CA-3: la misma pregunta reemplaza a la anterior y con 20 sale la mÃ
   stored = await storedHistory(page);
   expect(stored).toHaveLength(20);
   expect(stored[0].question).toBe("Una pregunta totalmente nueva");
-  expect(key(stored[1].question)).toBe(key(seeded[2].question));
+  expect(questionKey(stored[1].question)).toBe(questionKey(seeded[2].question));
   expect(stored.map((e) => e.question)).not.toContain(seeded[19].question);
   expect(stored.map((e) => e.question)).toContain(seeded[18].question);
 });
@@ -541,11 +538,17 @@ test.describe("elegir una entrada, con movimiento", () => {
       const complete = await watchForText(page, x.complete);
       const searchTime = await watchForText(page, x.searchTime);
 
-      for (const how of ["click", "enter"] as const) {
-        await openEntry(page, t.lang, seeded[1].question, how);
-        await expectEntryShown(page, t.lang, seeded[1]);
+      // El clic y Enter eligen entradas distintas: tras Enter se ve la elegida con Enter, no la del clic.
+      const picks = [
+        { how: "click", entry: seeded[1] },
+        { how: "enter", entry: seeded[2] },
+      ] as const;
+      for (const { how, entry } of picks) {
+        await openEntry(page, t.lang, entry.question, how);
+        await expectEntryShown(page, t.lang, entry);
         await expect(historyButton(page, t.lang)).toBeFocused();
       }
+      await expect(page.getByRole("heading", { level: 2, name: seeded[1].question })).toHaveCount(0);
 
       await page.waitForTimeout(800);
       expect(await complete.seen()).toBe(false);
@@ -777,7 +780,15 @@ test.describe("CA-7 con movimiento", () => {
     const panel = historyPanel(page, "es");
     await expect(panel).toBeVisible();
     await expect(panel.getByTestId("history-busy")).toBeVisible();
-    await page.waitForTimeout(500);
+    // Espera a que termine la animaciÃ³n de apertura (las infinitas, como un spinner, no cuentan).
+    await panel.evaluate((el) =>
+      Promise.all(
+        el
+          .getAnimations({ subtree: true })
+          .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+          .map((a) => a.finished),
+      ),
+    );
 
     await page.clock.pauseAt(new Date(NOW.getTime() + 120_000));
     await hand.push(
