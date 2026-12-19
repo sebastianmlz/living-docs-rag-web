@@ -1,5 +1,6 @@
 import { CircleAlert } from "lucide-react";
 
+import { SwapText } from "@/components/i18n/swap-text";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { AskError } from "@/lib/ask/failure";
@@ -35,9 +36,13 @@ export function ErrorCard({
       className={className}
     >
       <CircleAlert aria-hidden="true" />
-      <AlertTitle>{title}</AlertTitle>
+      <AlertTitle>
+        <SwapText text={title} />
+      </AlertTitle>
       <AlertDescription>
-        <p>{body}</p>
+        <p>
+          <SwapText text={body} />
+        </p>
         {error?.kind === "rate_limited" && error.retryAt !== null && remaining !== null ? (
           <RateLimitCountdown
             retryAt={error.retryAt}
@@ -45,12 +50,14 @@ export function ErrorCard({
             texts={texts.rateLimit}
           />
         ) : (
-          <p>{hint}</p>
+          <p>
+            <SwapText text={hint} />
+          </p>
         )}
       </AlertDescription>
       {retryable && (
         <Button variant="outline" size="lg" onClick={onRetry}>
-          {texts.retry}
+          <SwapText text={texts.retry} />
         </Button>
       )}
     </Alert>

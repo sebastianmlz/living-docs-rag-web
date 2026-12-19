@@ -30,6 +30,7 @@ type LanguageContextValue = {
   lang: Locale;
   dict: Dictionary;
   selectLanguage: (locale: Locale) => void;
+  switching: boolean;
 };
 
 export type LanguageSwap = {
@@ -106,6 +107,7 @@ export function LanguageProvider({
   );
   const [selected, setSelected] = useState<Locale | null>(null);
   const [swap, setSwap] = useState<LanguageSwap>({ id: 0, animated: false });
+  const [switching, setSwitching] = useState(false);
   const lang = selected ?? cookieLocale;
   const dict = getDictionary(lang);
 
@@ -120,6 +122,7 @@ export function LanguageProvider({
     }
     pendingLocaleRef.current = null;
     document.documentElement.removeAttribute(LEAVING_ATTR);
+    setSwitching(false);
   }, []);
 
   const commitLocale = useCallback((target: Locale, animated: boolean) => {
@@ -162,12 +165,17 @@ export function LanguageProvider({
       pendingLocaleRef.current = next;
       if (leaveTimerRef.current !== null) return;
 
+      // Fija el idioma actual antes de re-renderizar: `persistLocale` ya cambió la cookie y
+      // `useSyncExternalStore` leería el destino antes de terminar el borrado.
+      setSelected((prev) => prev ?? langRef.current);
       document.documentElement.setAttribute(LEAVING_ATTR, "");
+      setSwitching(true);
       leaveTimerRef.current = window.setTimeout(() => {
         leaveTimerRef.current = null;
         const target = pendingLocaleRef.current;
         pendingLocaleRef.current = null;
         document.documentElement.removeAttribute(LEAVING_ATTR);
+        setSwitching(false);
         if (target) commitLocale(target, true);
       }, LEAVE_DURATION_MS);
     },
@@ -175,8 +183,8 @@ export function LanguageProvider({
   );
 
   const value = useMemo<LanguageContextValue>(
-    () => ({ lang, dict, selectLanguage }),
-    [lang, dict, selectLanguage],
+    () => ({ lang, dict, selectLanguage, switching }),
+    [lang, dict, selectLanguage, switching],
   );
 
   return (

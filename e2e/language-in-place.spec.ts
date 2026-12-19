@@ -15,6 +15,7 @@ import {
 } from "./support/ask";
 import { mockExamples, NO_ANSWERS, type Answers } from "./support/examples";
 import { mockHealth } from "./support/health";
+import { wordDelays } from "../src/lib/i18n/word-delays";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -474,3 +475,303 @@ for (const { from, to } of directions) {
     });
   });
 }
+
+// T6: la reescritura en la conversación, y el aviso final durante el borrado.
+
+async function clickLanguage(page: Page, from: Lang, to: Lang) {
+  await page
+    .getByRole("group", { name: texts[from].group })
+    .getByRole("button", { name: texts[to].name })
+    .click();
+}
+
+function toMs(delay: string) {
+  return delay.endsWith("ms") ? parseFloat(delay) : parseFloat(delay) * 1000;
+}
+
+// Devuelve "ok" o qué falló, para que `expect.poll` espere a que el provider asigne las demoras.
+async function checkWords(page: Page) {
+  const words = await page.$$eval("[data-lang-text] .word", (nodes) =>
+    nodes.map((node) => {
+      const style = getComputedStyle(node);
+      return {
+        name: style.animationName,
+        delay: style.animationDelay,
+        drawn: node.getClientRects().length > 0,
+      };
+    }),
+  );
+  if (words.length === 0) return "no hay palabras";
+  const notAnimated = words.filter((word) => word.name !== "word-in");
+  if (notAnimated.length > 0) return `${notAnimated.length} palabras sin word-in`;
+  const drawn = words.filter((word) => word.drawn);
+  const expected = wordDelays(drawn.length);
+  const wrong = drawn.findIndex((word, i) => Math.abs(toMs(word.delay) - expected[i]) > 1);
+  if (wrong !== -1) {
+    return `la palabra ${wrong} de ${drawn.length} tiene demora ${drawn[wrong].delay}, esperaba ${expected[wrong]} ms`;
+  }
+  return "ok";
+}
+
+// Anota dónde empieza cada animación CSS a partir de ahora.
+async function recordAnimations(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __started: string[] };
+    w.__started = [];
+    document.addEventListener(
+      "animationstart",
+      (event) => {
+        const target = event.target as Element;
+        if (target.closest('[data-testid="answer"]')) w.__started.push("answer");
+        const source = target.closest('[data-testid^="source-"]');
+        if (source) w.__started.push(source.getAttribute("data-testid") ?? "source");
+      },
+      true,
+    );
+  });
+  return {
+    started: () =>
+      page.evaluate(() => (window as unknown as { __started: string[] }).__started),
+  };
+}
+
+async function settleAnimations(page: Page, ids: string[]) {
+  for (const id of ids) {
+    await expect
+      .poll(() =>
+        page
+          .getByTestId(id)
+          .evaluate(
+            (el) =>
+              el.getAnimations({ subtree: true }).filter((a) => a.playState !== "finished").length,
+          ),
+      )
+      .toBe(0);
+  }
+}
+
+test.describe("reescritura en la conversación, con movimiento", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  for (const { from, to } of directions) {
+    const a = texts[from];
+    const b = texts[to];
+    const sa = states[from];
+    const sb = states[to];
+
+    test.describe(`de ${from} a ${to}`, () => {
+      test.use({ locale: from === "es" ? "es-ES" : "en-US", timezoneId: "America/Lima" });
+
+      test(`CA-12: al cambiar a ${to}, la interfaz de la respuesta se reescribe por palabras y el contenido no`, async ({
+        page,
+      }) => {
+        await askAndComplete(page, from);
+        await settleAnimations(page, [
+          "answer",
+          "source-1",
+          "source-2",
+          "source-3",
+          "source-4",
+        ]);
+        const animations = await recordAnimations(page);
+        await expect(page.locator("[data-lang-text] .word")).toHaveCount(0);
+
+        await switchTo(page, from, to);
+
+        await expect.poll(() => checkWords(page)).toBe("ok");
+
+        const compact = page.getByRole("heading", { level: 1, name: b.compact });
+        await expect(compact).toBeVisible();
+        expect(await compact.locator(".word").count()).toBeGreaterThan(0);
+        const sources = page.getByTestId("sources").getByRole("heading", { name: b.sources });
+        await expect(sources).toBeVisible();
+        expect(await sources.locator(".word").count()).toBeGreaterThan(0);
+        const time = page.getByTestId("search-time");
+        await expect(time).toHaveText(b.metric);
+        expect(await time.locator(".word").count()).toBeGreaterThan(0);
+
+        // El contenido no se anima ni se parte en palabras.
+        expect(await page.getByTestId("answer").locator("[data-lang-text] .word").count()).toBe(0);
+        for (const id of [1, 2, 3, 4]) {
+          expect(await page.getByTestId(`source-${id}`).locator("[data-lang-text] .word").count()).toBe(0);
+        }
+        expect(
+          await page.getByRole("heading", { level: 2, name: QUESTION }).locator("[data-lang-text] .word").count(),
+        ).toBe(0);
+        // Dejamos pasar la escritura entera antes de mirar si algo del contenido se animó.
+        await page.waitForTimeout(1000);
+        expect(await animations.started()).toEqual([]);
+      });
+
+      test(`CA-12: la tarjeta de error se reescribe por palabras al cambiar a ${to}`, async ({
+        page,
+      }) => {
+        await mockAsk(page, (route) => fulfillError(route, 503, "unavailable"));
+        await page.goto(`/${from}`);
+        await submitQuestion(page, from);
+        const card = page.getByTestId("ask-error");
+        await expect(card).toContainText(sa.unavailable[0]);
+
+        await switchTo(page, from, to);
+
+        for (const text of sb.unavailable) await expect(card).toContainText(text);
+        expect(await card.locator(".word").count()).toBeGreaterThan(0);
+        expect(
+          await card.getByRole("button", { name: sb.retry }).locator(".word").count(),
+        ).toBeGreaterThan(0);
+        await expect.poll(() => checkWords(page)).toBe("ok");
+      });
+
+      test(`CA-12: el "no encontrado" se reescribe por palabras al cambiar a ${to}`, async ({
+        page,
+      }) => {
+        await mockAsk(page, (route) =>
+          fulfillSse(route, answerBody(sampleSources, [NO_ANSWER])),
+        );
+        await page.goto(`/${from}`);
+        await submitQuestion(page, from);
+        const card = page.getByTestId("ask-not-found");
+        await expect(card).toContainText(sa.notFound[0]);
+
+        await switchTo(page, from, to);
+
+        for (const text of sb.notFound) await expect(card).toContainText(text);
+        expect(await card.locator(".word").count()).toBeGreaterThan(0);
+        await expect.poll(() => checkWords(page)).toBe("ok");
+      });
+
+      test(`CA-12: la nota del ejemplo se reescribe por palabras al cambiar a ${to}`, async ({
+        page,
+      }) => {
+        await mockExamples(page, from, ALL_SAVED);
+        await mockExamples(page, to, ALL_SAVED);
+        await page.goto(`/${from}`);
+        await page.getByRole("button", { name: sa.questions[0], exact: true }).click();
+        const note = page.getByTestId("saved-note");
+        await expect(note).toHaveText(sa.note);
+        await settleAnimations(page, ["answer"]);
+
+        await switchTo(page, from, to);
+
+        await expect(note).toHaveText(sb.note);
+        expect(await note.locator(".word").count()).toBeGreaterThan(0);
+        expect(await page.getByTestId("answer").locator("[data-lang-text] .word").count()).toBe(0);
+        await expect.poll(() => checkWords(page)).toBe("ok");
+      });
+    });
+
+    test.describe(`límite, de ${from} a ${to}`, () => {
+      test.use({ locale: from === "es" ? "es-ES" : "en-US", timezoneId: "UTC" });
+
+      test(`CA-12: la cuenta del límite reescribe el texto que rodea a los números al cambiar a ${to}`, async ({
+        page,
+      }) => {
+        await page.clock.install({ time: new Date("2026-12-15T09:00:00Z") });
+        await mockAsk(page, (route) =>
+          fulfillError(route, 429, "rate_limited", {
+            "Access-Control-Expose-Headers": "Retry-After",
+            "Retry-After": "18750",
+          }),
+        );
+        await page.goto(`/${from}`);
+        await submitQuestion(page, from);
+
+        const countdown = page.getByTestId("rate-limit-countdown");
+        await expect(countdown).toHaveText(sa.resets("5 h 12 min"));
+        const minutes = page.getByTestId("rate-limit-minutes");
+        await minutes.evaluate((el) => {
+          (el as HTMLElement & { __mark?: boolean }).__mark = true;
+        });
+
+        await clickLanguage(page, from, to);
+        await page.clock.runFor(200);
+        await expect(page.locator("html")).toHaveAttribute("lang", to);
+
+        await expect(countdown).toHaveText(sb.resets("5 h 12 min"));
+        await expect(minutes).toHaveAttribute("data-value", "12");
+        const kept = await minutes.evaluate(
+          (el) => (el as HTMLElement & { __mark?: boolean }).__mark === true,
+        );
+        expect(kept).toBe(true);
+        expect(await page.getByTestId("rate-limit-visible").locator("[data-lang-text] .word").count()).toBeGreaterThan(0);
+      });
+    });
+
+    test.describe(`la respuesta termina durante el borrado, de ${from} a ${to}`, () => {
+      test.use({ locale: from === "es" ? "es-ES" : "en-US" });
+
+      async function startPausedAnswer(page: Page) {
+        await page.clock.install({ time: new Date("2026-12-15T09:00:00Z") });
+        const stream = await streamAskByHand(page);
+        await page.goto(`/${from}`);
+        await submitQuestion(page, from);
+        await stream.push(sse([["sources", sampleSources]]));
+        await stream.push(sse([["delta", { text: "Uno dos " }]]));
+        // Ya revelado entero: con el reloj pausado el texto no avanzaría.
+        await expect(page.getByTestId("answer")).toHaveText("Uno dos");
+        const now = await page.evaluate(() => Date.now());
+        await page.clock.pauseAt(new Date(now + 1000));
+        return stream;
+      }
+
+      test(`CA-6: si la respuesta termina durante el borrado, el aviso espera y sale en ${to}`, async ({
+        page,
+      }) => {
+        const stream = await startPausedAnswer(page);
+        const watcher = await watchForText(page, a.completeStart);
+
+        await clickLanguage(page, from, to);
+        await expect(page.locator("html")).toHaveAttribute("data-lang-leaving", "");
+        await stream.push(sse([["done", DONE]]));
+        await stream.close();
+        await expect(page.getByTestId("answer")).toHaveAttribute("aria-busy", "false");
+        await expect(page.locator("html")).toHaveAttribute("data-lang-leaving", "");
+
+        // Durante el borrado no hay aviso, en ningún idioma. Se deja correr parte del tiempo (menos
+        // de los 120 ms) y la red real, para que un aviso mal puesto llegue a pintarse.
+        await page.clock.runFor(50);
+        await page.waitForTimeout(300);
+        await expect(page.locator("html")).toHaveAttribute("data-lang-leaving", "");
+        await expect(page.getByText(a.complete)).toHaveCount(0);
+        await expect(page.getByText(b.complete)).toHaveCount(0);
+
+        await page.clock.runFor(200);
+        await expect(page.locator("html")).toHaveAttribute("lang", to);
+        // El aviso lo pinta un temporizador de Sonner: con el reloj pausado nunca correría.
+        await page.clock.resume();
+        await expect(page.getByText(b.complete)).toBeVisible();
+        await expect(page.getByText(a.complete)).toHaveCount(0);
+        expect(await watcher.seen()).toBe(false);
+        expect(await stream.count()).toBe(1);
+      });
+
+      test(`CA-6: si el borrado se cancela, el aviso sale una vez en ${from} y nunca en ${to}`, async ({
+        page,
+      }) => {
+        const stream = await startPausedAnswer(page);
+        const watcher = await watchForText(page, b.completeStart);
+
+        await clickLanguage(page, from, to);
+        await expect(page.locator("html")).toHaveAttribute("data-lang-leaving", "");
+        await stream.push(sse([["done", DONE]]));
+        await stream.close();
+        await expect(page.getByTestId("answer")).toHaveAttribute("aria-busy", "false");
+        await page.clock.runFor(50);
+        await page.waitForTimeout(300);
+        await expect(page.locator("html")).toHaveAttribute("data-lang-leaving", "");
+        await expect(page.getByText(a.complete)).toHaveCount(0);
+
+        // Se vuelve a elegir el idioma inicial antes de que termine el borrado.
+        await clickLanguage(page, from, from);
+        await expect(page.locator("html")).not.toHaveAttribute("data-lang-leaving", "");
+        await page.clock.runFor(200);
+        await page.clock.resume();
+
+        await expect(page.getByText(a.complete)).toHaveCount(1);
+        await expect(page.locator("html")).toHaveAttribute("lang", from);
+        await expect(page.getByText(b.complete)).toHaveCount(0);
+        expect(await watcher.seen()).toBe(false);
+      });
+    });
+  }
+});

@@ -9,10 +9,14 @@ const es = getDictionary("es");
 const en = getDictionary("en");
 
 function Probe() {
-  const { lang, dict, selectLanguage } = useLanguage();
+  // `switching` todavía no está en el tipo de `useLanguage` (lo suma T6).
+  const { lang, dict, selectLanguage, switching } = useLanguage() as ReturnType<
+    typeof useLanguage
+  > & { switching?: boolean };
   return (
     <div>
       <p data-testid="lang">{lang}</p>
+      <p data-testid="switching">{String(switching)}</p>
       <h1>{dict.welcome.title}</h1>
       <button type="button" onClick={() => selectLanguage("en")}>
         a-en
@@ -240,4 +244,82 @@ test("CA-12: con movimiento reducido el idioma cambia en el acto y sin data-lang
   expect(screen.getByTestId("lang").textContent).toBe("en");
   expect(heading()).toBe(en.welcome.title);
   expect(document.documentElement.lang).toBe("en");
+});
+
+const switching = () => screen.getByTestId("switching").textContent;
+
+test("CA-6: switching es true durante el borrado y false al cambiar", () => {
+  vi.useFakeTimers();
+  stubMatchMedia(false);
+  render(
+    <LanguageProvider initialLocale="es">
+      <Probe />
+    </LanguageProvider>,
+  );
+  expect(switching()).toBe("false");
+
+  act(() => screen.getByRole("button", { name: "a-en" }).click());
+  expect(switching()).toBe("true");
+
+  act(() => {
+    vi.advanceTimersByTime(100);
+  });
+  expect(switching()).toBe("true");
+
+  act(() => {
+    vi.advanceTimersByTime(20);
+  });
+  expect(screen.getByTestId("lang").textContent).toBe("en");
+  expect(switching()).toBe("false");
+});
+
+test("CA-6: switching vuelve a false si se cancela el cambio antes de los 120 ms", () => {
+  vi.useFakeTimers();
+  stubMatchMedia(false);
+  render(
+    <LanguageProvider initialLocale="es">
+      <Probe />
+    </LanguageProvider>,
+  );
+
+  act(() => screen.getByRole("button", { name: "a-en" }).click());
+  expect(switching()).toBe("true");
+  act(() => {
+    vi.advanceTimersByTime(50);
+  });
+  act(() => screen.getByRole("button", { name: "a-es" }).click());
+
+  expect(switching()).toBe("false");
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
+  expect(switching()).toBe("false");
+  expect(screen.getByTestId("lang").textContent).toBe("es");
+});
+
+test("CA-6: elegir el idioma actual sin borrado en curso no deja switching en true", () => {
+  vi.useFakeTimers();
+  stubMatchMedia(false);
+  render(
+    <LanguageProvider initialLocale="es">
+      <Probe />
+    </LanguageProvider>,
+  );
+
+  act(() => screen.getByRole("button", { name: "a-es" }).click());
+  expect(switching()).toBe("false");
+});
+
+test("CA-6: con movimiento reducido switching nunca es true", () => {
+  vi.useFakeTimers();
+  stubMatchMedia(true);
+  render(
+    <LanguageProvider initialLocale="es">
+      <Probe />
+    </LanguageProvider>,
+  );
+
+  act(() => screen.getByRole("button", { name: "a-en" }).click());
+  expect(switching()).toBe("false");
+  expect(screen.getByTestId("lang").textContent).toBe("en");
 });

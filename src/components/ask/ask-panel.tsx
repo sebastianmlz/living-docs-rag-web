@@ -98,6 +98,7 @@ type AskPanelProps = {
   lang: Locale;
   welcome: ReactNode;
   compactHeader: ReactNode;
+  switchingLanguage?: boolean;
 };
 
 export function AskPanel({
@@ -105,6 +106,7 @@ export function AskPanel({
   lang,
   welcome,
   compactHeader,
+  switchingLanguage = false,
 }: AskPanelProps) {
   const { state, waitingExamples, submit, submitExample, markRevealed } =
     useAsk(lang);
@@ -258,10 +260,12 @@ export function AskPanel({
   }, [lang, dismissLastToast]);
 
   // Avisa cuando la respuesta se completa (una vez por `id`); una guardada no muestra aviso.
+  // Si el idioma se está borrando, espera al cambio (o a su cancelación) para salir en el idioma que quede.
   useEffect(() => {
     if (
       state.phase === "complete" &&
       state.savedAt === null &&
+      !switchingLanguage &&
       toastedIdRef.current !== state.id
     ) {
       toastedIdRef.current = state.id;
@@ -279,7 +283,7 @@ export function AskPanel({
         });
       });
     }
-  }, [state, lang, texts.complete, texts.dismiss, toasterId]);
+  }, [state, lang, switchingLanguage, texts.complete, texts.dismiss, toasterId]);
 
   // Marca <html> mientras hay una pregunta en pantalla: debajo de 1280px, el encabezado del sitio
   // oculta su nombre para dejarle lugar al compacto. Si la página queda oculta (Cache Components),

@@ -2,6 +2,7 @@
 
 import { lazy, Suspense } from "react";
 
+import { SwapText } from "@/components/i18n/swap-text";
 import {
   describeRemaining,
   formatClock,
@@ -31,11 +32,14 @@ export function RateLimitCountdown({
     : fill(texts.resetsAt, { time, remaining: describeRemaining(parts, texts) });
 
   // Conserva los marcadores numéricos para reemplazarlos por las ruedas.
-  const visible = parts.kind === "time"
-    ? fill(texts.resetsAt, { time, remaining: remainingTemplate(parts, texts) })
+  const visible =
+    parts.kind === "time" ? (
+      fill(texts.resetsAt, { time, remaining: remainingTemplate(parts, texts) })
         .split(/(\{hours\}|\{minutes\})/)
-        .map((part) => {
-          if (part !== "{hours}" && part !== "{minutes}") return part;
+        .map((part, index) => {
+          if (part !== "{hours}" && part !== "{minutes}") {
+            return part ? <SwapText key={`text-${index}`} text={part} /> : null;
+          }
           const unit = part === "{hours}" ? "hours" : "minutes";
           const value = parts[unit];
           return (
@@ -46,7 +50,9 @@ export function RateLimitCountdown({
             </span>
           );
         })
-    : text;
+    ) : (
+      <SwapText text={text} />
+    );
 
   return (
     <p>

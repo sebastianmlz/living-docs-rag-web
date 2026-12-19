@@ -43,7 +43,7 @@ Rama: feat/008-switch-language-in-place
   - archivos: `src/components/i18n/swap-text.tsx` (nuevo), `src/lib/i18n/word-delays.ts` (nuevo), `src/lib/motion.ts` (nuevo), `src/components/i18n/language-provider.tsx`, `src/app/globals.css`, `src/components/home/welcome.tsx`, `src/components/layout/site-footer.tsx`, `src/components/ask/example-questions.tsx`, `src/components/ask/wake-notice.tsx`, `src/components/ask/composer.tsx`, `src/components/ask/ask-panel.tsx`; tests: `src/components/i18n/swap-text.test.tsx` (nuevo), `src/lib/i18n/word-delays.test.ts` (nuevo), `src/components/i18n/language-provider.test.tsx`, `e2e/language-switcher.spec.ts`
   - complejidad: media
 
-- [ ] T6: La reescritura, en la conversación.
+- [x] T6: La reescritura, en la conversación.
   - Aplica `SwapText` a los textos de la interfaz que rodean una respuesta. La pregunta, la respuesta y los títulos de las fuentes no se animan, y los números de la cuenta del límite no se vuelven a montar.
   - Si la respuesta termina durante el borrado, el aviso "Respuesta completa" espera y sale en el idioma que quede. Para eso, `useLanguage` suma `switching`, y `AskPanel`, la prop opcional `switchingLanguage`.
   - cubre: CA-12 (conversación), CA-6 (la respuesta termina durante el borrado)

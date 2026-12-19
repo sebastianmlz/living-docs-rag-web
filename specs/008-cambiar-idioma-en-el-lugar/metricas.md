@@ -11,7 +11,7 @@
 | T3 | agy (Neon high) | 0 | no | |
 | T4 | ninguno (solo tests) | 0 | no | |
 | T5 | agy (Neon high) | 0 | no | |
-| T6 | | | | |
+| T6 | agy (Neon high) | 0 | no | Dos tests de T6 (CA-12 y CA-6) los corrigió el tester por disputa del implementador: contar solo `[data-lang-text] .word`, `rate-limit-visible` y `clock.resume()` |
 
 ## Observaciones del evaluador
 
@@ -28,6 +28,7 @@
 | T5 | `swap-text.test.tsx`: falta el caso del texto ya partido en palabras que cambia por otra razón que un cambio de idioma | |
 | T5 | `stubMatchMedia` está repetida en los tests del provider y de `SwapText` | |
 | T5 | `use-reveal.ts`, `citations-context.tsx` y `circular-reveal.ts` siguen con su propia consulta de movimiento reducido en vez de `src/lib/motion.ts` | |
+| T6 | `language-provider.test.tsx`: el `Probe` conserva un cast y un comentario que dicen que `switching` "todavía no está en el tipo"; sobran | |
 
 ## Auditor (GPT-6.3 Astra)
 
