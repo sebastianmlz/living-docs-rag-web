@@ -3,6 +3,7 @@ import {
   type SavedAnswerProblem,
   savedAnswerProblem,
 } from "./saved-answer-check";
+import { localDate } from "./saved-date";
 import type { SavedAnswer, SavedExample } from "./saved-examples";
 
 const REQUEST_INTERVAL_MS = 15_000;
@@ -21,14 +22,6 @@ export type CaptureExamplesOptions = {
   save: (index: number, answer: SavedAnswer) => Promise<void>;
   now: () => Date;
 };
-
-// Fecha local en formato AAAA-MM-DD (sin pasar por UTC).
-function formatLocalDate(date: Date): string {
-  const year = String(date.getFullYear()).padStart(4, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
 
 async function collectAnswer(
   stream: AsyncIterable<AskStreamEvent>,
@@ -59,7 +52,7 @@ async function collectAnswer(
     throw new Error("El stream terminó sin el evento done");
   }
 
-  return { savedAt: formatLocalDate(now()), sources, text, done };
+  return { savedAt: localDate(now()), sources, text, done };
 }
 
 // Pide a la API solo los ejemplos sin respuesta, de a uno y con pausa entre pedidos.

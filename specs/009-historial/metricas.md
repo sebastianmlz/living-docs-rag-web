@@ -6,7 +6,7 @@
 
 | Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
 | --- | --- | --- | --- | --- |
-| T1 | | | | |
+| T1 | Neon medium (agy) | 0 | no | e2e: un fallo intermitente en wake.spec.ts bajo carga, pasa solo |
 | T2 | | | | |
 | T3 | | | | |
 | T4 | | | | |
@@ -19,6 +19,7 @@
 
 | Tarea | Observación | ¿Se tomó? |
 | --- | --- | --- |
+| T1 | `HistoryEntry` está escrito a mano junto a `historyEntrySchema`; podría salir de `z.infer`. | |
 
 ## Auditor (GPT-6.3 Astra)
 

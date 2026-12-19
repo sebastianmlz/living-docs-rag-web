@@ -15,3 +15,11 @@ export function formatSavedDate(savedAt: string, lang: Locale): string {
   const [year, month, day] = savedAt.split("-").map(Number);
   return formatters[lang].format(new Date(Date.UTC(year, month - 1, day)));
 }
+
+// Fecha local en formato AAAA-MM-DD (sin pasar por UTC).
+export function localDate(date: Date): string {
+  const year = String(date.getFullYear()).padStart(4, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}

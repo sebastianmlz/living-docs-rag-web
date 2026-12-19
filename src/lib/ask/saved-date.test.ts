@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { formatSavedDate } from "./saved-date";
+import { formatSavedDate, localDate } from "./saved-date";
 
 describe("formatSavedDate", () => {
   afterEach(() => {
@@ -29,4 +29,24 @@ describe("formatSavedDate", () => {
       }
     },
   );
+});
+
+describe("localDate", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("CA-2: completa con ceros el mes y el día", () => {
+    expect(localDate(new Date(2027, 0, 5, 12))).toBe("2027-01-05");
+    expect(localDate(new Date(2026, 11, 19, 12))).toBe("2026-12-19");
+  });
+
+  it("CA-2: usa la fecha local y no la UTC", () => {
+    // Las 02:00 UTC del 20 son todavía el 19 en América/La_Paz (UTC-4)...
+    vi.stubEnv("TZ", "America/La_Paz");
+    expect(localDate(new Date("2026-12-20T02:00:00Z"))).toBe("2026-12-19");
+    // ...y las 23:30 UTC del 19 ya son el 20 en UTC+14.
+    vi.stubEnv("TZ", "Pacific/Kiritimati");
+    expect(localDate(new Date("2026-12-19T23:30:00Z"))).toBe("2026-12-20");
+  });
 });

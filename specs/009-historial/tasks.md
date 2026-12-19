@@ -5,7 +5,7 @@
 Issue: #78
 Rama: feat/009-answer-history
 
-- [ ] T1: Las reglas del historial y su lectura y escritura.
+- [x] T1: Las reglas del historial y su lectura y escritura.
   - Agrega las funciones puras (`history.ts`) y las que tocan `localStorage` sin lanzar nunca (`history-storage.ts`). Todavía no las usa nadie.
   - Si no se puede leer, no se escribe: guardar encima borraría todo el historial. Un cambio que no se pudo hacer devuelve `null`, para que el panel lo sepa.
   - `localDate` sale de `capture-examples.ts` a `saved-date.ts`, para usarla también al guardar una respuesta.
