@@ -45,6 +45,7 @@ const loadAskStatus = () =>
 const AskStatus = dynamic(loadAskStatus);
 
 const loadToast = () => import("@/components/ui/toast");
+type ToastModule = Awaited<ReturnType<typeof loadToast>>;
 const Toaster = dynamic(() => loadToast().then((mod) => mod.Toaster), {
   ssr: false,
 });
@@ -108,18 +109,25 @@ export function AskPanel({
   compactHeader,
   switchingLanguage = false,
 }: AskPanelProps) {
-  const { state, waitingExamples, submit, submitExample, markRevealed } =
-    useAsk(lang);
+  const {
+    state,
+    contentLang,
+    waitingExamples,
+    submit,
+    submitExample,
+    markRevealed,
+  } = useAsk(lang);
   const health = useHealth();
   const toasterId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const composerWrapRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const currentIdRef = useRef(0);
   const focusedIdRef = useRef(0);
   const toastedIdRef = useRef(0);
   const lastToastIdRef = useRef<string | number | null>(null);
+  const toastModuleRef = useRef<ToastModule | null>(null);
   const langRef = useRef(lang);
+  const [toastModule, setToastModule] = useState<ToastModule | null>(null);
   const [composerSpace, setComposerSpace] = useState(INITIAL_COMPOSER_SPACE);
   const [markdownReady, setMarkdownReady] = useState(false);
   const toastOffset = composerSpace + TOAST_GAP;
@@ -172,7 +180,7 @@ export function AskPanel({
     const id = lastToastIdRef.current;
     if (id === null) return;
     lastToastIdRef.current = null;
-    void loadToast().then(({ toast }) => toast.dismiss(id));
+    toastModuleRef.current?.toast.dismiss(id);
   }, []);
 
   const handleAnswerReady = useCallback(() => {
@@ -194,9 +202,17 @@ export function AskPanel({
 
   // Precarga el estado y los avisos tras hidratar para que aparezcan sin demora.
   useEffect(() => {
+    let cancelled = false;
     void loadAskStatus();
-    void loadToast();
-    return dismissLastToast;
+    void loadToast().then((mod) => {
+      if (cancelled) return;
+      toastModuleRef.current = mod;
+      setToastModule(mod);
+    });
+    return () => {
+      cancelled = true;
+      dismissLastToast();
+    };
   }, [dismissLastToast]);
 
   // La lista de fuentes y el aviso reservan la altura de la caja y el espacio hasta el pie.
@@ -260,30 +276,34 @@ export function AskPanel({
   }, [lang, dismissLastToast]);
 
   // Avisa cuando la respuesta se completa (una vez por `id`); una guardada no muestra aviso.
-  // Si el idioma se está borrando, espera al cambio (o a su cancelación) para salir en el idioma que quede.
+  // Espera a que cargue el módulo del aviso y a que termine cualquier borrado de idioma.
   useEffect(() => {
     if (
+      toastModule &&
       state.phase === "complete" &&
       state.savedAt === null &&
       !switchingLanguage &&
       toastedIdRef.current !== state.id
     ) {
       toastedIdRef.current = state.id;
-      const id = state.id;
-      const toastLang = lang;
       const message = fill(texts.complete, {
         seconds: completedSeconds(state),
       });
-      void loadToast().then(({ toast }) => {
-        if (currentIdRef.current !== id || langRef.current !== toastLang) return;
-        lastToastIdRef.current = toast.success(message, {
+      lastToastIdRef.current =
+        toastModule.toast.success(message, {
           duration: TOAST_DURATION_MS,
           toasterId,
           dismissLabel: texts.dismiss,
-        });
-      });
+        }) ?? null;
     }
-  }, [state, lang, switchingLanguage, texts.complete, texts.dismiss, toasterId]);
+  }, [
+    toastModule,
+    state,
+    switchingLanguage,
+    texts.complete,
+    texts.dismiss,
+    toasterId,
+  ]);
 
   // Marca <html> mientras hay una pregunta en pantalla: debajo de 1280px, el encabezado del sitio
   // oculta su nombre para dejarle lugar al compacto. Si la página queda oculta (Cache Components),
@@ -299,7 +319,6 @@ export function AskPanel({
 
   // Al enviar una pregunta, cierra avisos previos y vuelve arriba respetando movimiento reducido.
   useEffect(() => {
-    currentIdRef.current = state.id;
     if (state.id === 0) return;
     dismissLastToast();
     window.scrollTo({
@@ -370,11 +389,15 @@ export function AskPanel({
               <CitationsProvider
                 sources={sources}
                 active={showSources}
+                lang={lang}
                 texts={texts}
                 onJump={dismissLastToast}
               >
                 <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-5">
-                  <h2 className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground">
+                  <h2
+                    lang={contentLang ?? undefined}
+                    className="whitespace-pre-wrap break-words text-[1.5625rem] font-semibold leading-[1.25] text-foreground"
+                  >
                     {state.question}
                   </h2>
                   {phase && (
@@ -390,6 +413,8 @@ export function AskPanel({
                         text={shown}
                         busy={busy}
                         texts={texts}
+                        uiLang={lang}
+                        contentLang={contentLang ?? undefined}
                         sources={sources}
                         onReady={handleAnswerReady}
                       />

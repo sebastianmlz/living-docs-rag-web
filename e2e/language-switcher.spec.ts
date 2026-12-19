@@ -324,3 +324,38 @@ test.describe("reescritura por palabras, con movimiento reducido", () => {
     }
   });
 });
+
+test.describe("transición de los botones de idioma", () => {
+  test.use({ locale: "es-ES" });
+
+  test("CA-12: con movimiento reducido, los botones de idioma no tienen transición", async ({
+    page,
+  }) => {
+    await mockHealth(page);
+    await page.goto("/es");
+    const group = page.getByRole("group", { name: texts.es.group });
+
+    for (const name of [texts.es.name, texts.en.name]) {
+      await expect(group.getByRole("button", { name })).toHaveCSS("transition-property", "none");
+    }
+  });
+
+  test.describe("con movimiento", () => {
+    test.use({ reducedMotion: "no-preference" });
+
+    test("CA-12: sin la preferencia, los botones de idioma sí transicionan el color", async ({
+      page,
+    }) => {
+      await mockHealth(page);
+      await page.goto("/es");
+      const group = page.getByRole("group", { name: texts.es.group });
+
+      for (const name of [texts.es.name, texts.en.name]) {
+        await expect(group.getByRole("button", { name })).toHaveCSS(
+          "transition-property",
+          /(^|, )color(,|$)/,
+        );
+      }
+    });
+  });
+});

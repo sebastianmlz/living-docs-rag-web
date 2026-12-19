@@ -11,12 +11,15 @@ import type { Components, ExtraProps } from "react-markdown";
 import { CodeBlock } from "@/components/ui/code-block";
 import { safeUrl } from "@/lib/ask/citations";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
+import type { Locale } from "@/lib/i18n/locales";
 import { codeText, languageOf } from "@/lib/markdown/code";
 import { cn } from "@/lib/utils";
 
 import { Citation } from "./citation";
 
-export type MarkdownCopyTexts = Pick<Dictionary["ask"], "copyCode" | "copied">;
+export type MarkdownCopyTexts = Pick<Dictionary["ask"], "copyCode" | "copied"> & {
+  lang?: Locale;
+};
 
 const MarkdownCopyTextsContext = createContext<MarkdownCopyTexts | null>(null);
 
@@ -79,6 +82,7 @@ function renderCodePre(
       mode="auto"
       copyLabel={texts?.copyCode}
       copiedLabel={texts?.copied}
+      copyLang={texts?.lang}
       className={cn("my-4", className)}
     />
   );

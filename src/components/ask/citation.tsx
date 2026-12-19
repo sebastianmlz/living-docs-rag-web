@@ -28,6 +28,7 @@ export function Citation({ id, occurrence }: CitationProps) {
   const {
     sourceById,
     active,
+    lang,
     citationLabel,
     target,
     point,
@@ -49,6 +50,7 @@ export function Citation({ id, occurrence }: CitationProps) {
       <Tooltip>
         <TooltipTrigger
           type="button"
+          lang={lang}
           data-testid="citation"
           data-source-id={id}
           data-occurrence={occurrence}

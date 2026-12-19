@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 
 import { LanguageProvider, useLanguage } from "./language-provider";
+import { SwapText } from "./swap-text";
 
 const es = getDictionary("es");
 const en = getDictionary("en");
@@ -322,4 +323,125 @@ test("CA-6: con movimiento reducido switching nunca es true", () => {
   act(() => screen.getByRole("button", { name: "a-en" }).click());
   expect(switching()).toBe("false");
   expect(screen.getByTestId("lang").textContent).toBe("en");
+});
+
+// Lo que hace el navegador al volver con Atrás y restaurar la página entera.
+function pageshow(persisted: boolean) {
+  const event = new Event("pageshow");
+  Object.defineProperty(event, "persisted", { value: persisted });
+  act(() => {
+    window.dispatchEvent(event);
+  });
+}
+
+function renderWithText() {
+  return render(
+    <LanguageProvider initialLocale="es">
+      <Probe />
+      <SwapText text="hola mundo" />
+    </LanguageProvider>,
+  );
+}
+
+const words = () => document.querySelectorAll(".word").length;
+
+test("CA-3: pageshow persistido con otra cookie válida pasa a ese idioma en el acto, sin borrado ni palabras", () => {
+  vi.useFakeTimers();
+  stubMatchMedia(false);
+  renderWithText();
+  expect(heading()).toBe(es.welcome.title);
+
+  // Otra pestaña (o el historial) dejó la cookie en inglés mientras esta página estaba guardada.
+  document.cookie = "lang=en; path=/";
+  pageshow(true);
+
+  expect(leaving()).toBe(false);
+  expect(screen.getByTestId("lang").textContent).toBe("en");
+  expect(switching()).toBe("false");
+  expect(heading()).toBe(en.welcome.title);
+  expect(document.documentElement.lang).toBe("en");
+  expect(document.title).toBe(en.meta.title);
+  expect(description()).toBe(en.meta.description);
+  expect(words()).toBe(0);
+
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
+  expect(leaving()).toBe(false);
+  expect(screen.getByTestId("lang").textContent).toBe("en");
+  expect(words()).toBe(0);
+});
+
+test("CA-3: pageshow persistido cancela un borrado en curso y deja el idioma de la cookie", () => {
+  vi.useFakeTimers();
+  stubMatchMedia(false);
+  renderWithText();
+
+  act(() => screen.getByRole("button", { name: "a-en" }).click());
+  expect(leaving()).toBe(true);
+  expect(switching()).toBe("true");
+  act(() => {
+    vi.advanceTimersByTime(50);
+  });
+  // La cookie ya dice "en" por el clic, pero lo que se ve sigue en "es".
+  expect(cookieValue()).toBe("en");
+  pageshow(true);
+
+  expect(leaving()).toBe(false);
+  expect(switching()).toBe("false");
+  expect(screen.getByTestId("lang").textContent).toBe("en");
+  expect(heading()).toBe(en.welcome.title);
+  expect(words()).toBe(0);
+
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
+  expect(leaving()).toBe(false);
+  expect(screen.getByTestId("lang").textContent).toBe("en");
+  expect(words()).toBe(0);
+});
+
+test("CA-3: pageshow sin persistir no cambia nada aunque la cookie diga otro idioma", () => {
+  vi.useFakeTimers();
+  stubMatchMedia(false);
+  renderWithText();
+  document.cookie = "lang=en; path=/";
+
+  pageshow(false);
+
+  expect(leaving()).toBe(false);
+  expect(screen.getByTestId("lang").textContent).toBe("es");
+  expect(heading()).toBe(es.welcome.title);
+  expect(document.documentElement.lang).toBe("es");
+  expect(words()).toBe(0);
+});
+
+test("CA-3: pageshow persistido sin cookie, o con una cookie no válida, no cambia nada", () => {
+  vi.useFakeTimers();
+  stubMatchMedia(false);
+  renderWithText();
+
+  pageshow(true);
+  expect(screen.getByTestId("lang").textContent).toBe("es");
+  expect(heading()).toBe(es.welcome.title);
+
+  document.cookie = "lang=fr; path=/";
+  pageshow(true);
+  expect(leaving()).toBe(false);
+  expect(screen.getByTestId("lang").textContent).toBe("es");
+  expect(heading()).toBe(es.welcome.title);
+  expect(document.documentElement.lang).toBe("es");
+});
+
+test("CA-3: pageshow persistido con la cookie igual al idioma que se ve no cambia nada", () => {
+  vi.useFakeTimers();
+  stubMatchMedia(false);
+  renderWithText();
+  document.cookie = "lang=es; path=/";
+
+  pageshow(true);
+
+  expect(leaving()).toBe(false);
+  expect(screen.getByTestId("lang").textContent).toBe("es");
+  expect(words()).toBe(0);
 });

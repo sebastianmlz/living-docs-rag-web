@@ -147,6 +147,19 @@ export function LanguageProvider({
 
   useEffect(() => cancelLeave, [cancelLeave]);
 
+  // Si el navegador restaura la página del caché (Atrás) y la cookie cambió, sincroniza en el acto.
+  useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      const cookie = readLocaleCookie();
+      if (!cookie) return;
+      cancelLeave();
+      commitLocale(cookie, false);
+    };
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, [cancelLeave, commitLocale]);
+
   const selectLanguage = useCallback(
     (next: Locale) => {
       persistLocale(next);

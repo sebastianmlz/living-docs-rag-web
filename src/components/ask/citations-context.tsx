@@ -13,12 +13,14 @@ import {
 import type { AskSource } from "@/lib/ask/events";
 import { type MarkTarget, sameTarget } from "@/lib/ask/marking";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
+import type { Locale } from "@/lib/i18n/locales";
 
 const FLASH_DURATION_MS = 2000;
 
 type CitationsValue = {
   sourceById: ReadonlyMap<number, AskSource>;
   active: boolean;
+  lang: Locale;
   citationLabel: string;
   target: MarkTarget | null;
   flashed: number | null;
@@ -35,6 +37,7 @@ const CitationsContext = createContext<CitationsValue | null>(null);
 type CitationsProviderProps = {
   sources: AskSource[];
   active: boolean;
+  lang: Locale;
   texts: Pick<Dictionary["ask"], "citationLabel">;
   onJump(): void;
   children: ReactNode;
@@ -43,6 +46,7 @@ type CitationsProviderProps = {
 export function CitationsProvider({
   sources,
   active,
+  lang,
   texts,
   onJump,
   children,
@@ -72,6 +76,7 @@ export function CitationsProvider({
     () => ({
       sourceById,
       active,
+      lang,
       citationLabel: texts.citationLabel,
       target,
       flashed,
@@ -99,7 +104,7 @@ export function CitationsProvider({
         flashTimer.current = window.setTimeout(() => setFlashed(null), FLASH_DURATION_MS);
       },
     }),
-    [sourceById, active, texts.citationLabel, target, flashed, onJump],
+    [sourceById, active, lang, texts.citationLabel, target, flashed, onJump],
   );
 
   return <CitationsContext value={value}>{children}</CitationsContext>;

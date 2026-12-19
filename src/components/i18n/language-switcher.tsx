@@ -24,9 +24,12 @@ export function LanguageSwitcher() {
             lang={locale}
             aria-label={label.name}
             aria-pressed={isCurrent}
-            onClick={() => selectLanguage(locale)}
+            onClick={(event) => {
+              event.currentTarget.focus({ preventScroll: true });
+              selectLanguage(locale);
+            }}
             className={cn(
-              "inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-medium transition-colors duration-[var(--duration-fast)]",
+              "inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-medium transition-colors duration-[var(--duration-fast)] motion-reduce:transition-none",
               isCurrent
                 ? "text-foreground underline decoration-primary decoration-2 underline-offset-[6px]"
                 : "text-muted-foreground hover:text-foreground",

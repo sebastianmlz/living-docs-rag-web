@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 
@@ -32,9 +32,22 @@ const sources = [
   },
 ];
 
-// El stream entrega `sources` y se queda esperando: ni `delta` ni `done` llegan nunca.
+const control = vi.hoisted(() => ({
+  // El módulo del aviso no termina de cargar hasta que se abra.
+  toastGate: null as Promise<void> | null,
+  success: vi.fn(),
+  // Si hay un guion, la próxima llamada a `streamAsk` lo sigue en vez de quedarse esperando.
+  scripts: [] as Array<() => AsyncGenerator<unknown>>,
+}));
+
+// Por defecto, el stream entrega `sources` y se queda esperando: ni `delta` ni `done` llegan nunca.
 vi.mock("@/lib/ask/client", () => ({
   streamAsk: async function* () {
+    const script = control.scripts.shift();
+    if (script) {
+      yield* script();
+      return;
+    }
     yield { type: "sources", data: sources };
     await new Promise<never>(() => {});
   },
@@ -46,15 +59,23 @@ vi.mock("@/components/health/use-health", () => ({
 }));
 
 // El aviso se carga con import() al montar: sin este mock, el import termina después del cierre de jsdom.
-vi.mock("@/components/ui/toast", () => ({
+const toastModule = () => ({
   Toaster: () => null,
-  toast: { dismiss() {}, custom() {}, success() {} },
-}));
+  toast: { dismiss() {}, custom() {}, success: control.success },
+});
+vi.mock("@/components/ui/toast", () => toastModule());
 
 // El estado, el aviso y el markdown no se dibujan.
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 
+beforeEach(() => {
+  control.success.mockClear();
+});
+
 afterEach(() => {
+  control.toastGate = null;
+  control.scripts.length = 0;
+  vi.doMock("@/components/ui/toast", () => toastModule());
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -101,4 +122,170 @@ test("CA-2: con `sources` recibido y sin texto, la respuesta sigue generándose 
   );
   expect(screen.queryByTestId("sources")).toBeNull();
   expect(screen.getByTestId("answer").textContent).toBe("");
+});
+
+// El aviso final cuando el módulo del aviso tarda en cargar.
+
+function stubBrowser() {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  // Con movimiento reducido la respuesta se muestra entera y de una vez.
+  vi.stubGlobal("matchMedia", (media: string) => ({
+    matches: media.includes("prefers-reduced-motion"),
+    media,
+    onchange: null,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+    dispatchEvent: () => false,
+  }));
+  vi.stubGlobal("scrollTo", () => {});
+}
+
+const SUBMITTED_AT = 1_000_000;
+const FINISHED_AT = SUBMITTED_AT + 7_000;
+
+// Monta el panel con el módulo del aviso sin cargar, envía una pregunta y deja la respuesta completa.
+async function completeAnswerBeforeToastLoads() {
+  stubBrowser();
+  let openToast!: () => void;
+  control.toastGate = new Promise<void>((resolve) => {
+    openToast = resolve;
+  });
+  let finish!: () => void;
+  const finished = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  control.scripts.push(async function* () {
+    yield { type: "sources", data: sources };
+    yield { type: "delta", data: { text: "Se usa Depends [1]." } };
+    await finished;
+    yield { type: "done", data: { llm_called: true, retrieval_ms: 700, model: "m" } };
+  });
+
+  // Mismo módulo falso, pero que no termina de cargar hasta que se abra la puerta.
+  vi.doMock("@/components/ui/toast", async () => {
+    await control.toastGate;
+    return toastModule();
+  });
+  vi.resetModules();
+  const { AskPanel } = await import("./ask-panel");
+  const panel = (lang: "es" | "en", switchingLanguage: boolean) => (
+    <AskPanel
+      texts={getDictionary(lang).ask}
+      lang={lang}
+      welcome={<p>w</p>}
+      compactHeader={<p>c</p>}
+      switchingLanguage={switchingLanguage}
+    />
+  );
+
+  const now = vi.spyOn(Date, "now").mockReturnValue(SUBMITTED_AT);
+  const view = render(panel("es", false));
+  fireEvent.change(screen.getByRole("textbox", { name: "Tu pregunta" }), {
+    target: { value: "¿Qué es Depends?" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Preguntar" }));
+  await screen.findByRole("heading", { level: 2, name: "¿Qué es Depends?" });
+  await settle();
+
+  now.mockReturnValue(FINISHED_AT);
+  finish();
+  await waitFor(() =>
+    expect(screen.getByTestId("answer").getAttribute("aria-busy")).toBe("false"),
+  );
+
+  const rerender = (lang: "es" | "en", switchingLanguage: boolean) =>
+    view.rerender(panel(lang, switchingLanguage));
+  return { openToast, rerender };
+}
+
+// Da tiempo a que corran las promesas pendientes.
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+
+test("CA-6: si el módulo del aviso carga después de terminar la respuesta, el aviso sale una vez", async () => {
+  const { openToast } = await completeAnswerBeforeToastLoads();
+  expect(control.success).not.toHaveBeenCalled();
+
+  openToast();
+  await waitFor(() => expect(control.success).toHaveBeenCalledTimes(1));
+  await settle();
+
+  expect(control.success).toHaveBeenCalledTimes(1);
+  expect(control.success.mock.calls[0][0]).toBe("Respuesta completa en 7 s");
+});
+
+test("CA-6: si el idioma cambia antes de que cargue el módulo del aviso, sale una vez, en el idioma nuevo y con los segundos de la respuesta", async () => {
+  const { openToast, rerender } = await completeAnswerBeforeToastLoads();
+
+  rerender("es", true);
+  rerender("en", false);
+  expect(control.success).not.toHaveBeenCalled();
+
+  openToast();
+  await waitFor(() => expect(control.success).toHaveBeenCalled());
+  await settle();
+
+  expect(control.success).toHaveBeenCalledTimes(1);
+  expect(control.success.mock.calls[0][0]).toBe("Answer complete in 7 s");
+});
+
+test("CA-6: si el módulo del aviso carga durante el borrado, el aviso espera a que termine", async () => {
+  const { openToast, rerender } = await completeAnswerBeforeToastLoads();
+
+  rerender("es", true);
+  openToast();
+  await settle();
+  expect(control.success).not.toHaveBeenCalled();
+
+  rerender("en", false);
+  await waitFor(() => expect(control.success).toHaveBeenCalled());
+  await settle();
+
+  expect(control.success).toHaveBeenCalledTimes(1);
+  expect(control.success.mock.calls[0][0]).toBe("Answer complete in 7 s");
+});
+
+test("CA-6: si el módulo del aviso carga durante un borrado que se cancela, el aviso sale una vez en el idioma que queda", async () => {
+  const { openToast, rerender } = await completeAnswerBeforeToastLoads();
+
+  rerender("es", true);
+  openToast();
+  await settle();
+  expect(control.success).not.toHaveBeenCalled();
+
+  rerender("es", false);
+  await waitFor(() => expect(control.success).toHaveBeenCalled());
+  await settle();
+
+  expect(control.success).toHaveBeenCalledTimes(1);
+  expect(control.success.mock.calls[0][0]).toBe("Respuesta completa en 7 s");
+});
+
+test("CA-6: si antes de que cargue el módulo del aviso se envía otra pregunta, el aviso de la anterior no sale", async () => {
+  const { openToast } = await completeAnswerBeforeToastLoads();
+
+  fireEvent.change(screen.getByRole("textbox", { name: "Tu pregunta" }), {
+    target: { value: "¿Y los workers?" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Preguntar" }));
+  await waitFor(() =>
+    expect(screen.getByTestId("answer").getAttribute("aria-busy")).toBe("true"),
+  );
+
+  openToast();
+  await settle();
+
+  expect(control.success).not.toHaveBeenCalled();
 });

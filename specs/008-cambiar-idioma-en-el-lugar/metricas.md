@@ -12,7 +12,7 @@
 | T4 | ninguno (solo tests) | 0 | no | |
 | T5 | agy (Neon high) | 0 | no | |
 | T6 | agy (Neon high) | 0 | no | Dos tests de T6 (CA-12 y CA-6) los corrigió el tester por disputa del implementador: contar solo `[data-lang-text] .word`, `rate-limit-visible` y `clock.resume()` |
-| T7 | | | | |
+| T7 | agy (Neon high) | 0 | no | Dos tests de language-switcher los corrigió el tester por disputa del implementador: `stubMatchMedia(true)` en `beforeEach` y `act()` alrededor de `advanceTimersByTime` |
 | T8 | | | | |
 
 ## Observaciones del evaluador
@@ -31,6 +31,9 @@
 | T5 | `stubMatchMedia` está repetida en los tests del provider y de `SwapText` | Sí, T8 |
 | T5 | `use-reveal.ts`, `citations-context.tsx` y `circular-reveal.ts` siguen con su propia consulta de movimiento reducido en vez de `src/lib/motion.ts` | Sí, T8 |
 | T6 | `language-provider.test.tsx`: el `Probe` conserva un cast y un comentario que dicen que `switching` "todavía no está en el tipo"; sobran | Sí, T8 |
+| T7 | `language-switcher.test.tsx` suma una tercera copia de `stubMatchMedia`; conviene sumarlo a la lista de T8 | Sí, T8 |
+| T7 | `MarkdownCopyTexts` ahora lleva también `lang`, y su nombre ya no describe lo que contiene | |
+| T7 | En `use-ask.ts`, `exampleLang` es solo otro nombre para `lang` | |
 
 ## Auditor (GPT-6.3 Astra)
 

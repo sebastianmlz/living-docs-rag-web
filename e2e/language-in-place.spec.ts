@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import {
   answerBody,
@@ -775,3 +775,100 @@ test.describe("reescritura en la conversación, con movimiento", () => {
     });
   }
 });
+
+// T7: el idioma del contenido y el de la interfaz que lo rodea.
+
+// El `lang` que rige a un elemento: el suyo o el del ancestro más cercano que lo tenga.
+const effectiveLang = (locator: Locator) =>
+  locator.evaluate((el) => el.closest("[lang]")?.getAttribute("lang") ?? null);
+
+for (const { from, to } of directions) {
+  const a = texts[from];
+  const b = texts[to];
+  const sa = states[from];
+  const sb = states[to];
+
+  test.describe(`idioma del contenido, de ${from} a ${to}`, () => {
+    test.use({ locale: from === "es" ? "es-ES" : "en-US", timezoneId: "America/Lima" });
+
+    test(`CA-9: la pregunta y la respuesta guardadas siguen en ${from} al cambiar a ${to}, y los controles de la respuesta pasan a ${to}`, async ({
+      page,
+    }) => {
+      await mockAsk(page, (route) => fulfillSse(route, answerBody(sampleSources, ["no"])));
+      const examples = await mockExamples(page, from, ALL_SAVED);
+      await mockExamples(page, to, ALL_SAVED);
+      await page.goto(`/${from}`);
+      await expect.poll(examples.count).toBeGreaterThan(0);
+      await page.getByRole("button", { name: sa.questions[0], exact: true }).click();
+
+      const question = page.getByRole("heading", { level: 2, name: sa.questions[0] });
+      const answer = page.getByTestId("answer");
+      await expect(answer).toContainText("items = [1]");
+      await expect(answer.getByRole("button", { name: a.citation })).toHaveCount(2);
+
+      await expect(question).toHaveAttribute("lang", from);
+      await expect(answer).toHaveAttribute("lang", from);
+      expect(await effectiveLang(answer.getByRole("button", { name: a.citation }).first())).toBe(
+        from,
+      );
+      expect(await effectiveLang(page.getByRole("button", { name: a.copy }))).toBe(from);
+
+      await switchTo(page, from, to);
+
+      await expect(answer.getByRole("button", { name: b.citation })).toHaveCount(2);
+      await expect(question).toHaveAttribute("lang", from);
+      await expect(answer).toHaveAttribute("lang", from);
+      expect(await effectiveLang(answer.getByRole("button", { name: b.citation }).first())).toBe(
+        to,
+      );
+      expect(await effectiveLang(page.getByRole("button", { name: b.copy }))).toBe(to);
+    });
+
+    test(`CA-10: un ejemplo elegido después de cambiar a ${to} lleva lang ${to}`, async ({
+      page,
+    }) => {
+      await mockAsk(page, (route) => fulfillSse(route, answerBody(sampleSources, ["no"])));
+      await mockExamples(page, from, ALL_SAVED);
+      await mockExamples(page, to, ALL_SAVED);
+      await page.goto(`/${from}`);
+      await switchTo(page, from, to);
+
+      await page
+        .getByTestId("examples")
+        .getByRole("button", { name: sb.questions[1], exact: true })
+        .click();
+
+      const answer = page.getByTestId("answer");
+      await expect(answer).toContainText("items = [1]");
+      await expect(page.getByRole("heading", { level: 2, name: sb.questions[1] })).toHaveAttribute(
+        "lang",
+        to,
+      );
+      await expect(answer).toHaveAttribute("lang", to);
+    });
+
+    test(`CA-9: una pregunta que va a la API no lleva lang, ni antes ni después de cambiar a ${to}`, async ({
+      page,
+    }) => {
+      await mockAsk(page, (route) => fulfillSse(route, body));
+      await page.goto(`/${from}`);
+      await submitQuestion(page, from);
+
+      const question = page.getByRole("heading", { level: 2, name: QUESTION });
+      const answer = page.getByTestId("answer");
+      await expect(answer).toHaveAttribute("aria-busy", "false");
+      await expect(answer).toContainText("items = [1]");
+      await expect(question).not.toHaveAttribute("lang", /.*/);
+      await expect(answer).not.toHaveAttribute("lang", /.*/);
+
+      await switchTo(page, from, to);
+
+      await expect(answer.getByRole("button", { name: b.citation })).toHaveCount(2);
+      await expect(question).not.toHaveAttribute("lang", /.*/);
+      await expect(answer).not.toHaveAttribute("lang", /.*/);
+      expect(await effectiveLang(answer.getByRole("button", { name: b.citation }).first())).toBe(
+        to,
+      );
+    });
+  });
+}
