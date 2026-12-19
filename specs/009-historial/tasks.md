@@ -19,7 +19,7 @@ Rama: feat/009-answer-history
   - archivos: `src/components/ask/use-ask.ts`; tests: `e2e/history.spec.ts` (nuevo), `e2e/support/history.ts` (nuevo)
   - complejidad: baja
 
-- [ ] T3: El botón "Historial" y el panel con la lista.
+- [x] T3: El botón "Historial" y el panel con la lista.
   - Agrega el `Sheet` de shadcn, el provider y el panel, con las entradas, el estado vacío y el aviso. Las entradas todavía no se pueden elegir: eso es T4.
   - El encabezado suma un control, así que en el celular el título compacto les deja más lugar.
   - cubre: CA-4, CA-10, CA-11, CA-12

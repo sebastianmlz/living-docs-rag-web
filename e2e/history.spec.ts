@@ -15,7 +15,9 @@ import {
 } from "./support/ask";
 import { mockExamples, NO_ANSWERS, QUESTIONS, type Answers } from "./support/examples";
 import { mockHealth } from "./support/health";
-import { sampleEntry, seedHistory, storedHistory } from "./support/history";
+import { HISTORY_KEY } from "../src/lib/ask/history";
+import { formatSavedDate } from "../src/lib/ask/saved-date";
+import { sampleEntry, seedHistory, seedRawHistory, storedHistory } from "./support/history";
 
 test.use({ reducedMotion: "reduce", timezoneId: "America/La_Paz" });
 
@@ -247,4 +249,223 @@ test("CA-2 y CA-3: la misma pregunta reemplaza a la anterior y con 20 sale la m�
   expect(key(stored[1].question)).toBe(key(seeded[2].question));
   expect(stored.map((e) => e.question)).not.toContain(seeded[19].question);
   expect(stored.map((e) => e.question)).toContain(seeded[18].question);
+});
+
+// T3: el botón "Historial" y el panel con la lista.
+
+const panelTexts = {
+  es: {
+    title: "Historial",
+    close: "Cerrar historial",
+    empty: "Tus respuestas van a aparecer aquí, para leerlas de nuevo sin volver a preguntar.",
+    note: "Se guarda solo en este navegador.",
+  },
+  en: {
+    title: "History",
+    close: "Close history",
+    empty: "Your answers will appear here, so you can read them again without asking twice.",
+    note: "Saved only in this browser.",
+  },
+} as const;
+
+const historyButton = (page: Page, lang: "es" | "en") =>
+  page.getByRole("banner").getByRole("button", { name: panelTexts[lang].title });
+const historyPanel = (page: Page, lang: "es" | "en") =>
+  page.getByRole("dialog", { name: panelTexts[lang].title });
+
+for (const t of languages) {
+  const p = panelTexts[t.lang];
+
+  test(`CA-4: en /${t.lang} el panel lista las entradas de la más reciente a la más vieja, en la portada y en una conversación`, async ({
+    page,
+  }) => {
+    const seeded = [1, 2, 3].map(sampleEntry);
+    await seedHistory(page, seeded);
+    await mockAsk(page, (route) => fulfillSse(route, answerBody(sampleSources, ["Nueva [1]."])));
+    await page.goto(`/${t.lang}`);
+
+    await historyButton(page, t.lang).click();
+    const panel = historyPanel(page, t.lang);
+    await expect(panel).toBeVisible();
+    let entries = panel.getByTestId("history-entry");
+    await expect(entries).toHaveCount(3);
+    for (const [i, entry] of seeded.entries()) {
+      await expect(entries.nth(i)).toContainText(entry.question);
+      await expect(entries.nth(i).getByTestId("history-date")).toHaveText(
+        formatSavedDate(entry.savedAt, t.lang),
+      );
+    }
+    await expect(panel.getByTestId("history-note")).toHaveText(p.note);
+    await expect(panel.getByTestId("history-empty")).toHaveCount(0);
+
+    await panel.getByRole("button", { name: p.close }).click();
+    await expect(panel).toBeHidden();
+
+    // Con una respuesta en pantalla, la nueva se suma primera.
+    await ask(page, t, "Una pregunta de la conversación");
+    await expect(page.getByTestId("answer")).toHaveAttribute("aria-busy", "false");
+    await historyButton(page, t.lang).click();
+    entries = historyPanel(page, t.lang).getByTestId("history-entry");
+    await expect(entries).toHaveCount(4);
+    await expect(entries.nth(0)).toContainText("Una pregunta de la conversación");
+    await expect(entries.nth(1)).toContainText(seeded[0].question);
+    await expect(historyPanel(page, t.lang).getByTestId("history-note")).toHaveText(p.note);
+  });
+
+  test(`CA-4: en /${t.lang} sin historial el panel lo dice, y se cierra con el botón, Escape y un clic afuera`, async ({
+    page,
+  }) => {
+    await page.goto(`/${t.lang}`);
+    const trigger = historyButton(page, t.lang);
+    const panel = historyPanel(page, t.lang);
+
+    const closers = [
+      () => panel.getByRole("button", { name: p.close }).click(),
+      () => page.keyboard.press("Escape"),
+      () => page.mouse.click(10, 300),
+    ];
+    for (const close of closers) {
+      await trigger.click();
+      await expect(panel).toBeVisible();
+      await expect(panel.getByTestId("history-empty")).toHaveText(p.empty);
+      await expect(panel.getByTestId("history-entry")).toHaveCount(0);
+
+      await close();
+      await expect(panel).toBeHidden();
+      await expect(trigger).toBeFocused();
+    }
+  });
+}
+
+test("CA-10: con el navegador bloqueado la página responde igual y el panel queda vacío", async ({ page }) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await page.addInitScript((key) => {
+    for (const method of ["getItem", "setItem", "removeItem"] as const) {
+      const original = Storage.prototype[method];
+      Storage.prototype[method] = function (this: Storage, name: string, ...rest: string[]) {
+        if (name === key) throw new Error("bloqueado");
+        return (original as (...args: string[]) => string | null).call(this, name, ...rest);
+      } as never;
+    }
+  }, HISTORY_KEY);
+  await mockAsk(page, (route) => fulfillSse(route, answerBody(sampleSources, ["Texto [1]."])));
+  await page.goto("/es");
+
+  await historyButton(page, "es").click();
+  await expect(historyPanel(page, "es").getByTestId("history-empty")).toBeVisible();
+  await historyPanel(page, "es").getByRole("button", { name: "Cerrar historial" }).click();
+  await expect(historyPanel(page, "es")).toBeHidden();
+
+  await ask(page, languages[0], "¿Qué es Depends?");
+  await expect(page.getByTestId("answer")).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByTestId("answer")).toContainText("Texto");
+
+  await historyButton(page, "es").click();
+  await expect(historyPanel(page, "es").getByTestId("history-empty")).toBeVisible();
+  await expect(historyPanel(page, "es").getByTestId("history-entry")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("CA-10: con el guardado dañado el historial empieza vacío y vuelve a guardar", async ({ page }) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await seedRawHistory(page, "{");
+  await mockAsk(page, (route) => fulfillSse(route, answerBody(sampleSources, ["Texto [1]."])));
+  await page.goto("/es");
+
+  await historyButton(page, "es").click();
+  await expect(historyPanel(page, "es").getByTestId("history-empty")).toBeVisible();
+  await historyPanel(page, "es").getByRole("button", { name: "Cerrar historial" }).click();
+
+  await ask(page, languages[0], "¿Qué es Depends?");
+  await expect(page.getByTestId("answer")).toHaveAttribute("aria-busy", "false");
+
+  await historyButton(page, "es").click();
+  const entries = historyPanel(page, "es").getByTestId("history-entry");
+  await expect(entries).toHaveCount(1);
+  await expect(entries.first()).toContainText("¿Qué es Depends?");
+  expect(errors).toEqual([]);
+});
+
+test("CA-10: con una entrada dañada entre dos buenas las demás se conservan", async ({ page }) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  const good = sampleEntry(1);
+  await seedRawHistory(
+    page,
+    JSON.stringify([{ question: "Sin texto", savedAt: "2026-12-01" }, good, { nope: true }]),
+  );
+  await mockAsk(page, (route) => fulfillSse(route, answerBody(sampleSources, ["Texto [1]."])));
+  await page.goto("/es");
+
+  await historyButton(page, "es").click();
+  let entries = historyPanel(page, "es").getByTestId("history-entry");
+  await expect(entries).toHaveCount(1);
+  await expect(entries.first()).toContainText(good.question);
+  await historyPanel(page, "es").getByRole("button", { name: "Cerrar historial" }).click();
+
+  await ask(page, languages[0], "¿Qué es Depends?");
+  await expect(page.getByTestId("answer")).toHaveAttribute("aria-busy", "false");
+
+  await historyButton(page, "es").click();
+  entries = historyPanel(page, "es").getByTestId("history-entry");
+  await expect(entries).toHaveCount(2);
+  await expect(entries.nth(0)).toContainText("¿Qué es Depends?");
+  await expect(entries.nth(1)).toContainText(good.question);
+  expect(errors).toEqual([]);
+});
+
+test("CA-11: dos pestañas que guardan una después de la otra conservan las dos respuestas", async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  await mockHealth(other);
+  for (const p of [page, other]) {
+    await mockAsk(p, (route) => fulfillSse(route, answerBody(sampleSources, ["Texto [1]."])));
+    await p.goto("/es");
+  }
+
+  await ask(page, languages[0], "Pregunta de la primera pestaña");
+  await expect.poll(() => storedHistory(page)).toHaveLength(1);
+  await ask(other, languages[0], "Pregunta de la segunda pestaña");
+  await expect.poll(() => storedHistory(other)).toHaveLength(2);
+
+  for (const [p, first, second] of [
+    [other, "Pregunta de la segunda pestaña", "Pregunta de la primera pestaña"],
+    [page, "Pregunta de la segunda pestaña", "Pregunta de la primera pestaña"],
+  ] as const) {
+    await p.bringToFront();
+    await historyButton(p, "es").click();
+    const entries = historyPanel(p, "es").getByTestId("history-entry");
+    await expect(entries).toHaveCount(2);
+    await expect(entries.nth(0)).toContainText(first);
+    await expect(entries.nth(1)).toContainText(second);
+  }
+});
+
+test("CA-12: el panel cambia de idioma y la pregunta guardada queda como estaba", async ({ page }) => {
+  const entry = sampleEntry(1);
+  await seedHistory(page, [entry]);
+  await page.goto("/es");
+
+  await historyButton(page, "es").click();
+  await expect(historyPanel(page, "es").getByTestId("history-note")).toHaveText(panelTexts.es.note);
+  await expect(historyPanel(page, "es").getByTestId("history-date")).toHaveText(
+    formatSavedDate(entry.savedAt, "es"),
+  );
+  await historyPanel(page, "es").getByRole("button", { name: "Cerrar historial" }).click();
+  await expect(historyPanel(page, "es")).toBeHidden();
+
+  await page.getByRole("group", { name: "Idioma" }).getByRole("button", { name: "English" }).click();
+  await expect(page.getByRole("banner").getByRole("button", { name: "History" })).toBeVisible();
+
+  await historyButton(page, "en").click();
+  const panel = historyPanel(page, "en");
+  await expect(panel).toBeVisible();
+  await expect(panel.getByTestId("history-note")).toHaveText(panelTexts.en.note);
+  await expect(panel.getByTestId("history-date")).toHaveText(formatSavedDate(entry.savedAt, "en"));
+  await expect(panel.getByTestId("history-entry")).toContainText(entry.question);
+  await expect(panel.getByRole("button", { name: panelTexts.en.close })).toBeVisible();
 });

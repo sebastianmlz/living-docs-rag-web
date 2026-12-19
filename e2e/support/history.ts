@@ -26,6 +26,18 @@ export async function seedHistory(page: Page, entries: readonly HistoryEntry[]) 
   );
 }
 
+// Igual que `seedHistory`, pero con el texto tal cual: sirve para un contenido dañado.
+export async function seedRawHistory(page: Page, raw: string) {
+  await page.addInitScript(
+    ({ key, value }) => {
+      if (sessionStorage.getItem("history-seeded")) return;
+      sessionStorage.setItem("history-seeded", "1");
+      localStorage.setItem(key, value);
+    },
+    { key: HISTORY_KEY, value: raw },
+  );
+}
+
 // Lo que hay en `localStorage`, ya leído como JSON. Sin la clave, una lista vacía.
 export async function storedHistory(page: Page): Promise<HistoryEntry[]> {
   return page.evaluate((key) => {

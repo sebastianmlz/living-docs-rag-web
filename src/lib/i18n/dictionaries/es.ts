@@ -13,6 +13,13 @@ export const es = {
     toDark: "Cambiar a modo oscuro",
     toLight: "Cambiar a modo claro",
   },
+  history: {
+    title: "Historial",
+    close: "Cerrar historial",
+    empty:
+      "Tus respuestas van a aparecer aquí, para leerlas de nuevo sin volver a preguntar.",
+    note: "Se guarda solo en este navegador.",
+  },
   welcome: {
     logoLabel: "Logo de FastAPI",
     title: "¿Qué quieres saber de FastAPI?",

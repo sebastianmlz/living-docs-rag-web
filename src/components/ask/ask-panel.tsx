@@ -365,7 +365,7 @@ export function AskPanel({
           // en el lugar del nombre debajo de 1280px, y centrado desde ahí.
           <div className="pointer-events-none absolute inset-x-0 top-0 flex h-19 items-center px-4 sm:h-21 sm:px-6">
             <div className="mx-auto flex w-full max-w-[68ch] items-center xl:max-w-[calc(68ch+21rem)] xl:justify-center">
-              <div className="pointer-events-auto max-w-[calc(100%-8.5rem)] xl:max-w-none">
+              <div className="pointer-events-auto max-w-[calc(100%-10.25rem)] sm:max-w-[calc(100%-11.5rem)] xl:max-w-none">
                 <ViewTransition
                   key="compact"
                   name="ask-brand"

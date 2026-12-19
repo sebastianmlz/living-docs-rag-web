@@ -5,6 +5,7 @@ import {
 } from "next/font/google";
 import { notFound } from "next/navigation";
 
+import { HistoryProvider } from "@/components/history/history-provider";
 import { LanguageProvider } from "@/components/i18n/language-provider";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -69,9 +70,11 @@ export default async function RootLayout({
       <body className="relative min-h-full flex flex-col">
         <ThemeScript />
         <LanguageProvider initialLocale={lang}>
-          <SiteHeader />
-          {children}
-          <SiteFooter />
+          <HistoryProvider>
+            <SiteHeader />
+            {children}
+            <SiteFooter />
+          </HistoryProvider>
         </LanguageProvider>
       </body>
     </html>
