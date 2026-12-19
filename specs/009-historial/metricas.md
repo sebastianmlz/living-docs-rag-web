@@ -1,0 +1,36 @@
+# Métricas: Historial de respuestas
+
+<!-- Se completa al cerrar la feature. El orquestador anota implementador, rechazos, escalamientos y auditorías; el resto, el usuario. -->
+
+## Por tarea
+
+| Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
+| --- | --- | --- | --- | --- |
+| T1 | | | | |
+| T2 | | | | |
+| T3 | | | | |
+| T4 | | | | |
+| T5 | | | | |
+| T6 | | | | |
+
+## Observaciones del evaluador
+
+<!-- Lo menor que no bloqueó, una fila por observación. El worker las anota al aprobar la tarea; al cerrar la feature se muestran junto a las auditorías, y el usuario elige qué tomar. -->
+
+| Tarea | Observación | ¿Se tomó? |
+| --- | --- | --- |
+
+## Auditor (GPT-6.3 Astra)
+
+| Auditoría | Hallazgos | Tomados | Notas |
+| --- | --- | --- | --- |
+| Spec (ronda 1) | 8 | 8 | Del 1, solo limitar CA-11 a guardados consecutivos; el 4, con una regla corta |
+| Rama | | | |
+
+## Feature
+
+- Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca): antes de T1 (2026-12-19), Claude 25 % de la ventana de 5 h y 16 % semanal; Codex 0 % y 4 %; Antigravity (Gemini) 36 % y 42 %.
+- Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra):
+- Bugs encontrados después de aprobar:
+- Tiempo de los workers por tarea, en minutos (estrena Neon medium y una sola suite e2e; para comparar, 22 por tarea planeada en la 007 y en la 008):
+- Tiempo total, comparado con hacerlo solo con Opus:
