@@ -6,7 +6,7 @@
 
 | Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
 | --- | --- | --- | --- | --- |
-| T1 | Neon high | 0 | no | |
+| T1 | Neon medium | 0 | no | |
 
 ## Observaciones del evaluador
 

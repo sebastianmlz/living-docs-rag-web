@@ -20,7 +20,7 @@ Seis roles: Claude planifica, testea y evalúa; Gemini implementa; GPT audita. A
 | Planificador | Claude Opus 5.5 | Mi idea + memorias relevantes de Engram | `requirements.md`, `design.md`, `tasks.md` |
 | Auditor | GPT-6.3 Astra (Codex), esfuerzo high, solo lectura | Ruta a la spec, o la rama terminada | Hallazgos ordenados por gravedad; no bloquea |
 | Tester | Claude Sonnet 5.5 | Ruta a los criterios de aceptación | Tests que fallan hasta que la tarea esté hecha |
-| Implementador | Gemini 4 Neon, esfuerzo high (Carbon high si falla dos veces). A prueba: GPT-6.3 Astra high en las tareas con `implementador: astra` | Ruta a una tarea + ruta a sus tests | Código que pasa los tests, refactorizado |
+| Implementador | Gemini 4 Neon, esfuerzo medium (Neon high si lo rechazan una vez, Carbon high si dos). A prueba: GPT-6.3 Astra high en las tareas con `implementador: astra` | Ruta a una tarea + ruta a sus tests | Código que pasa los tests, refactorizado |
 | Evaluador | Claude Opus 5.5 | Diff con los checks en verde + ruta a la spec | Aprobado o rechazado + motivo y observaciones |
 
 Por qué cada modelo:
@@ -29,7 +29,9 @@ Por qué cada modelo:
 - **Sonnet en tests:** escribir tests desde criterios claros es mecánico, y Sonnet es fuerte en código. Además es de otro provider que el implementador, así no comparten puntos ciegos.
 - **Neon con escalamiento a Carbon:** la implementación es el rol que más tokens consume. Carbon se usa solo tras dos rechazos, en el tercer intento.
 - **Carbon solo por escalamiento, y la revisión del evaluador acotada (desde la 007):** medido en la 006, Carbon gasta unas 4 a 5 veces más cuota por token que Neon (una corrida: 36 puntos de la ventana de 5 h de Gemini), y el evaluador revisor duplicó su costo por corrida, sobre todo por el navegador. La revisión en el navegador se queda, porque encontró los dos errores que los e2e no veían, pero mira solo lo que agrega la tarea, con una o dos capturas, y sobre el build de los e2e en vez de `pnpm dev`. La sesión principal tampoco repite la suite al cerrar la feature: ya la corrió el último worker y la corre el CI. Los números están en `specs/006-carga-ejemplos-y-metrica/metricas.md`.
-- **Esfuerzo high, no xhigh, y sin repetir al evaluador (desde la 004):** lo que gasta no es el razonamiento sino la cantidad de llamadas, porque cada una reenvía todo el contexto. En la 004, las tareas más caras hicieron 65 a 73 llamadas, y cerca de un tercio fue revisar la app en Chrome y esperar la suite e2e, dos cosas que el evaluador vuelve a hacer. Por eso el implementador corre solo los tests de su tarea mientras trabaja y la suite completa una vez al final, y no abre el navegador: la revisión visual es solo del evaluador. Las tareas ya llegan chicas y con su contexto, así que xhigh no agrega calidad. Los números están en `specs/004-fuentes-y-citas/metricas.md`.
+- **Nunca xhigh, y sin repetir al evaluador (desde la 004):** lo que gasta no es el razonamiento sino la cantidad de llamadas, porque cada una reenvía todo el contexto. En la 004, las tareas más caras hicieron 65 a 73 llamadas, y cerca de un tercio fue revisar la app en Chrome y esperar la suite e2e, dos cosas que el evaluador vuelve a hacer. Por eso el implementador corre solo los tests de su tarea mientras trabaja y no abre el navegador: la revisión visual es solo del evaluador. Las tareas ya llegan chicas y con su contexto, así que xhigh no agrega calidad. Los números están en `specs/004-fuentes-y-citas/metricas.md`.
+- **Esfuerzo por intento y una sola suite e2e (desde la 009):** Opus ya pensó la spec y partió el trabajo, así que el primer intento va con Neon medium, y el esfuerzo sube solo si hay un rechazo. La suite e2e completa corría dos veces por vuelta, en el implementador y en el worker (en la 007, unos 44 de 153 minutos); ahora la corre solo el worker. A cambio, un fallo fuera de la tarea aparece recién en los checks y cuesta otra vuelta. Para comparar: 22 minutos por tarea planeada en la 007 y en la 008, y 3 rechazos en las 11 tareas planeadas de la 006 y la 007, ninguno en la 008. Si con medium suben claramente, vuelve a high: cada rechazo suma de 10 a 19 minutos.
+- **Workers de Playwright, por defecto:** medido antes de la 009 en mi compu (4 núcleos físicos, 8 GB de RAM), con un solo build y tres corridas de los 260 tests por configuración: 121 s de promedio con 4 workers y 123 s con 6. Ningún test falló, pero tampoco hay nada que ganar.
 - **Astra como auditor:** en las features 002 y 003 el evaluador no rechazó ninguna tarea, y lo que se escapó vino de huecos de la spec. Un modelo de otro provider mira la spec antes de que yo la apruebe y la rama antes del PR, donde Claude no ve sus propios puntos ciegos. Su informe no bloquea: yo decido qué tomar.
 - **El evaluador como revisor de código (desde la 006):** además de verificar la spec, juzga lo que una máquina no puede: si cada test fallaría con el código roto, la complejidad, la duplicación y cómo encaja la tarea con las anteriores. Lo menor va en `observaciones`, que antes se perdía, y los checks los corre el worker antes, para no gastar Opus en eso. Se calibró metiendo bugs a propósito en la T5 de la 005, de a uno: el contador que rueda con movimiento reducido, la caja que no se desbloquea con su test debilitado, y lógica duplicada en vez de usar la función que ya existía. El evaluador anterior atrapó los dos bugs y aprobó la duplicación. El nuevo rechazó los tres en menos de un minuto cada uno, y aprobó la T5 limpia con una observación de foco que en la 005 recién encontró la auditoría de la rama. Si cambia su prompt, la calibración se repite: un clon con `main` antes de la feature, el diff de una tarea aprobada más un bug, y `claude --agent evaluador -p "<el pedido del worker>"`.
 - **Astra como implementador, a prueba:** solo en las tareas que marco con `implementador: astra`, para compararlo con Neon con las métricas de `metricas.md`. Si un reintento falla, escala a Carbon igual que Neon.
@@ -153,7 +155,7 @@ flowchart TD
     aud1 --> ok3{¿Tomo algún hallazgo?}
     ok3 -- sí --> dis
     ok3 -- no --> test[Tester: tests que fallan]
-    test --> impl[Implementador: Gemini Neon, o Astra a prueba]
+    test --> impl[Implementador: Gemini Neon medium, o Astra a prueba]
     impl --> checks{Checks: lint, tipos y tests}
     checks -- en verde --> eval{Evaluador}
     eval -- aprobado --> commit[Commit de la tarea]
@@ -165,13 +167,14 @@ flowchart TD
     pr --> merge([Reviso el PR y mergeo])
     checks -- fallan --> rech{Rechazo}
     eval -- rechazado --> rech
-    rech -- 1.º --> impl
+    rech -- 1.º --> high[Implementador: Gemini Neon high, o Astra]
+    high --> checks
     rech -- 2.º --> carbon[Implementador: Gemini Carbon]
     carbon --> checks
     rech -- 3.º --> stop([Orca se detiene y me pregunta])
 ```
 
-El planificador repite hasta que apruebo la spec; después cada tarea de `tasks.md` recorre tester → implementador → checks → evaluador, en su propio worker de Orca. Los checks (lint, tipos y la suite completa) los corre el worker antes de llamar al evaluador; si fallan, es un rechazo y el evaluador no se gasta. Un rechazo vuelve al implementador; el segundo escala a Carbon. Si tomo hallazgos de la auditoría de la rama u observaciones del evaluador, se vuelven una tarea más.
+El planificador repite hasta que apruebo la spec; después cada tarea de `tasks.md` recorre tester → implementador → checks → evaluador, en su propio worker de Orca. Los checks (lint, tipos y la suite completa) los corre el worker antes de llamar al evaluador; si fallan, es un rechazo y el evaluador no se gasta. Un rechazo vuelve al implementador, con más esfuerzo; el segundo escala a Carbon. Si tomo hallazgos de la auditoría de la rama u observaciones del evaluador, los arreglos chicos van juntos en una o dos tareas más: en la 008 fueron 2 tareas y 36 minutos, contra 5 tareas y unos 55 minutos en la 007.
 
 Mi segunda aprobación es el diseño: reviso `design.md` y `tasks.md` antes de que empiece el tester. Revisar una página toma 5 minutos; corregir código hecho sobre una spec mal escrita toma la tarde.
 
@@ -244,7 +247,7 @@ Issue: #<n>
 - [ ] T2: ...
 ```
 
-La complejidad no cambia el modelo: toda tarea empieza en Neon. Una tarea que sale `alta` casi siempre se puede partir, y conviene: hasta la 006, `alta` iba directo a Carbon, y una sola de esas corridas costó más que las seis de Neon de la feature.
+La complejidad no cambia el modelo: toda tarea empieza en Neon medium. Una tarea que sale `alta` casi siempre se puede partir, y conviene: hasta la 006, `alta` iba directo a Carbon, y una sola de esas corridas costó más que las seis de Neon de la feature.
 
 ## Contexto y cuota
 
