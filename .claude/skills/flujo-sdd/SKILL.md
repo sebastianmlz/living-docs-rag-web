@@ -84,7 +84,7 @@ Los checks no se repiten acá: el worker de la última tarea corrió la suite co
    El hook del repo lo deja en solo lectura (sin escribir ni editar archivos, y solo comandos de lectura), porque el pedido nombra el rol del auditor. Cuando Orca te despierte, guarda su informe tal cual en `.sdd/auditoria-rama-sonnet.md`. No uses `agy -p`: sin una persona que apruebe, agy corta la corrida al primer permiso que no tiene.
 
    Muéstrale al usuario los informes tal cual, más la tabla Observaciones del evaluador de `metricas.md`, y pregúntale qué hallazgos y observaciones toma. Si hay dos informes, marca los hallazgos que se repiten, también con una observación. No corrijas nada por tu cuenta. Si toma alguno:
-   - Agrega a `tasks.md` una tarea nueva, "Arreglos de la auditoría de la rama", con cada hallazgo u observación tomados como un punto que se pueda probar, y los CA que toca en `cubre:`. Escríbelo con cuidado: un punto imposible de cumplir hace que el tester escriba un test imposible. Si los puntos son muchos o se cruzan entre sí, pártelos en varias tareas chicas en vez de marcarla `complejidad: alta`: la complejidad no cambia el modelo, y una sola corrida de Carbon cuesta más que varias de Neon.
+   - Agrega a `tasks.md` una tarea nueva, "Arreglos de la auditoría de la rama", con cada hallazgo u observación tomados como un punto que se pueda probar, y los CA que toca en `cubre:`. Los arreglos chicos van juntos en una o dos tareas, no una por hallazgo: cada tarea paga su propio tester, checks y evaluador. Escríbelo con cuidado: un punto imposible de cumplir hace que el tester escriba un test imposible. Si un arreglo es grande, o los puntos se cruzan entre sí, pártelos en tareas chicas en vez de marcarla `complejidad: alta`: la complejidad no cambia el modelo, y una sola corrida de Carbon cuesta más que varias de Neon.
    - En el issue, desmarca los CA que toca.
    - Lánzala como cualquier otra tarea.
    - Lo que no toma, si vale la pena, va como issue de seguimiento (paso 4).
@@ -105,21 +105,26 @@ Para los comandos de Orca, carga primero la skill `orchestration`: eres un worke
 2. **Implementador.** Ver "Implementador en agy" y "Implementador en Codex", abajo: los dos son un worker de Orca propio. Si devuelve `rechazado`, mira el porqué:
    - Si dice que un test está mal y señala uno concreto (archivo, línea y por qué), retoma al mismo tester con ese motivo para que lo arregle sin cambiar lo que comprueba el criterio. Después vuelve al implementador, con un worker nuevo. No cuenta como rechazo.
    - Si el tester no está de acuerdo, o la causa es la spec (falta algo o pide algo imposible), detente.
-3. **Checks.** Corre `pnpm lint`, `pnpm typecheck`, `pnpm test --reporter=dot` y `pnpm test:e2e`. Antes del e2e, cierra lo que escuche en el puerto 3100: un evaluador anterior pudo dejar su servidor abierto. Si algo falla, es un rechazo del código y cuenta como tal (paso 5): vuelve al paso 2 con las líneas del fallo como motivo, sin lanzar al evaluador. La revisión de una persona, o de un agente, empieza con los checks en verde.
+3. **Checks.** Corre `pnpm lint`, `pnpm typecheck`, `pnpm test --reporter=dot` y `pnpm test:e2e`. Es la única vez que corre la suite e2e completa en cada vuelta: el implementador corre solo la de sus archivos. Antes del e2e, cierra lo que escuche en el puerto 3100: un evaluador anterior pudo dejar su servidor abierto. Si algo falla, es un rechazo del código y cuenta como tal (paso 5): vuelve al paso 2 con las líneas del fallo como motivo, sin lanzar al evaluador. La revisión de una persona, o de un agente, empieza con los checks en verde.
 4. **Evaluador.** Lanza el subagente `evaluador` con: `tarea Tn de specs/<feature>/tasks.md. Checks en verde: lint, typecheck, test y test:e2e.`
 5. **Resultado.**
    - `aprobado`:
      - Marca la tarea `[x]` en `tasks.md` y completa su fila en `metricas.md`: implementador, rechazos, escalamiento y notas. Si trae `observaciones` (distintas de `ninguna`), anota cada una en la tabla Observaciones del evaluador de `metricas.md`.
      - Commitea todo con `git add -A` y `git commit -m "feat(<alcance>): Tn <descripción> [CA-n]"`, o `fix`/`test`/`chore` según la tarea, sin `Co-Authored-By`. `<alcance>` es la rama de `Rama:` sin `feat/`, número incluido: con `feat/005-response-states`, `feat(005-response-states): ...`.
      - Marca en el issue los criterios que ya se cumplen: los que cubre esta tarea y ninguna tarea sin marcar. Baja el cuerpo con `gh issue view <N> --json body --jq .body` a un archivo, cambia esas casillas a `- [x]` y súbelo con `gh issue edit <N> --body-file <archivo>`.
-   - `rechazado` por el código: vuelve al paso 2 con el motivo. Primer rechazo: reintento con el mismo modelo. Segundo rechazo: escala a Carbon. Si Carbon también es rechazado, detente. Nunca más intentos que esos: los bucles son lo que más cuota gasta.
+   - `rechazado` por el código: vuelve al paso 2 con el motivo. Primer rechazo: reintento con más esfuerzo (Neon high; Astra repite igual). Segundo rechazo: escala a Carbon. Si Carbon también es rechazado, detente. Nunca más intentos que esos: los bucles son lo que más cuota gasta.
    - `rechazado` porque un test está mal o es débil (no el código): retoma al tester como en el paso 2, y después vuelve a los checks y al evaluador. Al implementador vuelve solo si el código también tiene que cambiar. No cuenta como rechazo.
 
 ### Implementador en agy
 
 El implementador de Antigravity, como worker de Orca propio, igual que Codex. Si la tarea dice `implementador: astra` y es su primer o segundo intento, usa en cambio Codex (ver "Implementador en Codex"); el escalamiento a Carbon es igual para los dos.
 
-- Modelo `gemini-4-neon-high` (Neon con esfuerzo high: xhigh no agrega calidad en tareas chicas y alarga el trabajo). Usa `gemini-4-carbon-high` solo en el tercer intento, después de dos rechazos, sea cual sea la `complejidad` de la tarea. Carbon gasta unas 4 a 5 veces más cuota por token que Neon: en la 006, una sola corrida se llevó 36 puntos de la ventana de 5 h, más que las seis de Neon juntas.
+- El modelo depende del intento, no de la `complejidad` de la tarea:
+  - Primer intento: `gemini-4-neon-medium`. La tarea llega chica y explicada, con sus tests escritos.
+  - Después de un rechazo: `gemini-4-neon-high`.
+  - Después de dos: `gemini-4-carbon-high`.
+
+  Un test en disputa no es un rechazo: el worker nuevo usa el mismo modelo que el anterior. Carbon gasta unas 4 a 5 veces más cuota por token que Neon: en la 006, una sola corrida se llevó 36 puntos de la ventana de 5 h, más que las seis de Neon juntas.
 - Escribe el pedido en `.sdd/pedido.md` (está en `.gitignore`). Siempre con la misma forma, para que el caché sirva; solo cambian las tres últimas líneas:
   ```
   Rol: sigue .agents/agents/implementador.md (el cuerpo; el frontmatter es la configuración de agy).

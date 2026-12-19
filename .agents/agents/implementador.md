@@ -27,7 +27,7 @@ Eres el implementador del flujo SDD de este repo (`docs/sdd.md`). El orquestador
    - Si algo falla y no sabes por qué: skill `systematic-debugging`.
 4. Verifica y corrige hasta que pasen. Mientras trabajas, corre solo los tests de tu tarea: `pnpm test --reporter=dot <archivo>` y `pnpm exec playwright test <archivo> --reporter=line`, además de `pnpm lint` y `pnpm typecheck`.
 5. Refactoriza, con los tests en verde. Relee tu diff como lo leerá el evaluador: ¿hay algo más complejo de lo necesario, repetido, o que ya existe en el repo y podías usar? Antes de escribir un helper, busca si ya está. Mejóralo sin cambiar lo que hace ni los tests, y vuelve a correr los tests de tu tarea.
-6. Al final, una sola vez, la suite completa (`pnpm test --reporter=dot` y `pnpm test:e2e`), para ver que no rompiste otra cosa. No abras la app en el navegador: la revisión visual, de consola y de red es del evaluador, que la hace siempre.
+6. Al final, una sola vez, los tests unitarios completos (`pnpm test --reporter=dot`) y los e2e de los archivos que toca tu tarea: los que te pasaron y los que prueban lo que cambiaste. No corras `pnpm test:e2e`: la suite e2e completa la corre el orquestador apenas terminas, y si algo falla te vuelve como rechazo. No abras la app en el navegador: la revisión visual, de consola y de red es del evaluador, que la hace siempre.
 7. No hagas commit ni push, y no cambies de rama: eso es del orquestador.
 
 ## Respuesta
