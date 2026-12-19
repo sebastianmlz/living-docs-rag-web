@@ -796,6 +796,8 @@ test.describe("reescritura en la conversación, con movimiento", () => {
 
 // T7: el idioma del contenido y el de la interfaz que lo rodea.
 
+const FOOTNOTES = { es: "Notas al pie", en: "Footnotes" } as const;
+
 // El `lang` que rige a un elemento: el suyo o el del ancestro más cercano que lo tenga.
 const effectiveLang = (locator: Locator) =>
   locator.evaluate((el) => el.closest("[lang]")?.getAttribute("lang") ?? null);
@@ -842,6 +844,34 @@ for (const { from, to } of directions) {
         to,
       );
       expect(await effectiveLang(page.getByRole("button", { name: b.copy }))).toBe(to);
+    });
+
+    test(`#73: el título de las notas al pie está en ${from} y pasa a ${to} con la interfaz`, async ({
+      page,
+    }) => {
+      const answers: Answers = [
+        { ...SAVED, text: `${SAVED.text}\n\nUvicorn[^1]\n\n[^1]: Un servidor ASGI.` },
+        null,
+        null,
+      ];
+      const examples = await mockExamples(page, from, answers);
+      await mockExamples(page, to, NO_ANSWERS);
+      await page.goto(`/${from}`);
+      await expect.poll(examples.count).toBeGreaterThan(0);
+      await page.getByRole("button", { name: sa.questions[0], exact: true }).click();
+
+      const answer = page.getByTestId("answer");
+      await expect(answer).toContainText("Un servidor ASGI.");
+      // La respuesta guardada no tiene otros títulos: si aparece uno, es el de las notas.
+      const heading = answer.getByRole("heading");
+      await expect(heading).toHaveAccessibleName(FOOTNOTES[from]);
+      expect(await effectiveLang(heading)).toBe(from);
+
+      await switchTo(page, from, to);
+
+      await expect(heading).toHaveAccessibleName(FOOTNOTES[to]);
+      expect(await effectiveLang(heading)).toBe(to);
+      await expect(answer).toHaveAttribute("lang", from);
     });
 
     test(`CA-10: un ejemplo elegido después de cambiar a ${to} lleva lang ${to}`, async ({
