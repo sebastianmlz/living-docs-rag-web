@@ -46,3 +46,25 @@ Rama: feat/009-answer-history
   - cubre: CA-9, CA-10 (falla al borrar)
   - archivos: `src/components/history/history-provider.tsx`, `src/components/history/history-panel.tsx`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`; tests: `e2e/history.spec.ts`
   - complejidad: media
+
+- [ ] T7: Arreglos de la auditoría de la rama: comportamiento.
+  - **Aviso final (hallazgo 1).** Si la respuesta termina con el panel abierto, "Respuesta completa" no sale: ni encima del panel ni después, al cerrarlo. Si el aviso ya estaba a la vista, abrir el panel lo cierra en menos de 1 s, sin esperar a que se vaya solo. Con el panel cerrado, la respuesta siguiente lo muestra como siempre. Se prueba a 360×640.
+  - **Anuncio de una entrada (hallazgo 3).** Al elegir una entrada, la región `role="status"` de la conversación dice la nota y la pregunta: `Respuesta guardada el 18 de diciembre de 2026: <pregunta>` (`Saved answer from …: <pregunta>`). Dos entradas con la misma fecha, elegidas una después de la otra, dejan textos distintos. Al cambiar de idioma cambia la nota y la pregunta queda igual. `saved-note`, lo que se ve, no cambia, y un ejemplo guardado sigue anunciando solo la nota.
+  - **Respuesta en blanco (hallazgo 4).** Una respuesta de la API con solo espacios o saltos de línea no se guarda, y la entrada que ya había de esa pregunta queda igual. `parseHistory` descarta una entrada con un `text` así. Un texto que sí sirve se guarda tal cual llegó, sin recortarlo.
+  - **Regla de "no encontrado" (observación de T2).** Vive solo en `no-answer.ts`, como `isNotFound(llmCalled: boolean, text: string): boolean`: `true` si no se llamó al modelo o si `isNoAnswer(text)`. La usan `state.ts`, `saved-answer-check.ts` y `use-ask.ts`.
+  - **Limpieza, sin tests nuevos (observaciones de T1, T5 y T6).** `HistoryEntry` sale de `z.infer`. Los dos `useEffect` de `setHistoryBusy` en `ask-panel.tsx` pasan a ser uno, con su limpieza. `history-panel.tsx` guarda la lista en una sola variable.
+  - cubre: CA-1, CA-5, CA-7, CA-10, CA-12
+  - archivos: `src/components/ask/ask-panel.tsx`, `src/components/ask/use-ask.ts`, `src/components/history/history-panel.tsx`, `src/lib/ask/history.ts`, `src/lib/ask/no-answer.ts`, `src/lib/ask/state.ts`, `src/lib/ask/saved-answer-check.ts`; tests: `src/lib/ask/history.test.ts`, `src/lib/ask/no-answer.test.ts`, `e2e/history.spec.ts`
+  - complejidad: media
+
+- [ ] T8: Arreglos de la auditoría de la rama: solo tests. Nada de `src/` cambia.
+  - **Elegir con Enter (hallazgo 5).** En el test de CA-5 con movimiento, el clic y Enter eligen entradas distintas, y después de Enter se ve la segunda y no la primera. El orden guardado sigue igual.
+  - **`watchForText` (hallazgo 6).** Cada llamada tiene su propio resultado, aunque haya varias en la misma página. Su firma no cambia.
+  - **Espera fija (observación de T5).** El test de CA-7 con movimiento espera a que termine la animación de apertura del panel, en vez de `waitForTimeout(500)`. Pasa con `--repeat-each=5`.
+  - **`sampleEntry` (observación de T2)** da una fecha válida y distinta para cada `n`, por lo menos de 0 a 25, más vieja cuanto mayor es `n`.
+  - **Repeticiones (observaciones de T2 y T3).** `e2e/history.spec.ts` importa `questionKey` en vez de copiarla, y `seedHistory` usa `seedRawHistory`.
+  - **Nombre de un test (observación de T3).** En `e2e/ask-layout.spec.ts`, "encisman" pasa a "enciman".
+  - cubre: CA-5, CA-7
+  - archivos: tests: `e2e/history.spec.ts`, `e2e/support/history.ts`, `e2e/support/ask.ts`, `e2e/ask-layout.spec.ts`
+  - implementador: ninguno
+  - complejidad: baja

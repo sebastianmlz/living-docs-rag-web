@@ -101,7 +101,7 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 - **Código en línea:** una pastilla sobre la superficie, en la mono a 0.9375em, con radio de 4px.
 - **Bloques de código:** `CodeBlock` de RareUI con el acento `#009688`, el teal de FastAPI. Los colores de sintaxis salen de ese acento, en los dos temas.
 - **Error:** un bloque sobre la superficie, con borde izquierdo de 3px en `--destructive`, ícono de alerta, título, explicación y qué hacer. Va en el lugar de la respuesta, debajo del texto parcial si lo hay. Desde la 005 es el `Alert` de shadcn (ver "Estados de la respuesta").
-- **Aviso final:** abajo al centro, por encima de la caja, sobre `--popover`, con borde de regla y check teal. Se va solo a los 3 s.
+- **Aviso final:** abajo al centro, por encima de la caja, sobre `--popover`, con borde de regla y check teal. Se va solo a los 3 s. Con el panel del historial abierto no sale (desde la 009).
 - **Métrica (desde la 006):** debajo de la respuesta o del bloque "no encontrado", 1rem más abajo, una sola línea en grafito a 0.875rem/1.4 con cifras tabulares: "Búsqueda: 0,7 s". Es una nota al pie, no un panel de estadísticas. En un ejemplo guardado (desde la 007) o una respuesta del historial (desde la 009), la misma línea dice en cambio "Respuesta guardada el 17 de diciembre de 2026", sin ícono ni etiqueta.
 
 ### Portada: carga y ejemplos (desde la 006)

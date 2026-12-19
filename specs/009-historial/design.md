@@ -48,7 +48,7 @@ export const HISTORY_LIMIT = 20;
 export type HistoryEntry = {
   question: string;      // como se envió; no vacía ni solo espacios
   savedAt: string;       // "AAAA-MM-DD", fecha local
-  text: string;          // no vacío
+  text: string;          // no vacío ni solo espacios
   sources: AskSource[];
 };
 
@@ -90,7 +90,7 @@ Ya existe como `formatLocalDate`, privada, en `capture-examples.ts`. Se muda ac�
 ### Guardar (T2)
 
 - Se guarda **apenas llega `done`**, sin esperar a que el texto termine de revelarse. La respuesta ya gastó cuota: si el visitante cierra la página en ese momento, no se pierde.
-- No se guarda si es un "no encontrado" (`llm_called: false` o `isNoAnswer`), si el texto está vacío o si el stream falló.
+- No se guarda si es un "no encontrado" (`isNotFound`, en `no-answer.ts`), si el texto está vacío o en blanco, o si el stream falló.
 - Un ejemplo que fue a la API se guarda como cualquier pregunta. Uno con respuesta guardada, no.
 
 ### `HistoryProvider` y el panel (T3 a T6)
@@ -122,11 +122,13 @@ export function HistoryPanel(): ReactNode;           // el botón "Historial" y 
 - **El foco queda en "Historial"** y no pasa a la caja, a diferencia de un ejemplo. El visitante va a leer, y en el celular enfocar la caja puede abrir el teclado sobre la respuesta. La página no lo mueve después por su cuenta: si el visitante cambia de idioma, queda en el botón de idioma elegido, como en la 008 (hallazgo 6).
 - La pregunta y la respuesta van sin `lang`: su idioma no se conoce.
 - La respuesta se ve entera de una vez, con `saved-note`, sin `search-time` y sin "Respuesta completa", como un ejemplo guardado.
+- La región `role="status"` anuncia la nota y la pregunta, para distinguir dos entradas del mismo día (T7).
 - Con la tarjeta del límite en pantalla, la caja se libera sola: el bloqueo sale de `state.error`, que `submit` limpia.
 
 ### Con una respuesta en curso (T5)
 
-- "En curso" es `isBusy(state)`. Las entradas quedan con `disabled` y aparece `history.busy`. Borrar sigue disponible.
+- "En curso" es `isBusy(state)`. Las entradas quedan con `disabled` y aparece `history.busy`. Borrar sigue disponible. Sin entradas, la línea no aparece: no hay ninguna que abrir.
+- **"Respuesta completa" no sale con el panel abierto** (T7): taparía la lista, y que las entradas se habiliten ya lo dice.
 - **Entre `done` y el final del revelado** (hallazgo 5) la respuesta ya está guardada, así que aparece primera en la lista, pero sigue en curso: todas las entradas, también la nueva, siguen deshabilitadas.
 - Cuando el texto terminó de revelarse, o al fallar, se habilitan y la línea se va, sin cerrar el panel.
 - **El foco no sale del panel.** Hoy `AskPanel` enfoca la caja cuando una respuesta termina o falla, y cuando vence el límite. Con el panel abierto no lo hace, y al cerrarlo el foco va a "Historial", como siempre.

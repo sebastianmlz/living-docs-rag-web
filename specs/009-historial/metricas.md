@@ -12,6 +12,8 @@
 | T4 | Neon medium, Neon high y Carbon high (agy) | 2 | sí | 1.º: la fecha de la entrada no llegaba a los lectores de pantalla (aria-label); 2.º: la clase `block` anulaba `line-clamp-2` |
 | T5 | Neon medium (agy) | 0 | no | |
 | T6 | Neon medium, luego Neon high (agy) | 1 | no | rechazo por accesibilidad: la confirmación de "Borrar todo" sin role=group ni aria-labelledby |
+| T7 | | | | |
+| T8 | ninguno | | | |
 
 ## Observaciones del evaluador
 
@@ -19,26 +21,26 @@
 
 | Tarea | Observación | ¿Se tomó? |
 | --- | --- | --- |
-| T1 | `HistoryEntry` está escrito a mano junto a `historyEntrySchema`; podría salir de `z.infer`. | |
-| T2 | La regla "no encontrado" (`!llm_called || isNoAnswer`) está repetida en `state.ts`, `saved-answer-check.ts` y `use-ask.ts`; llevarla a `no-answer.ts`. | |
-| T2 | En `e2e/history.spec.ts`, `key` copia `questionKey`; podría importarse de `src/lib/ask/history`. | |
-| T3 | En `e2e/support/history.ts`, `seedHistory` podría ser `seedRawHistory(page, JSON.stringify(entries))` en vez de repetir el init script. | |
-| T3 | En `e2e/ask-layout.spec.ts`, el nombre de un test dice "encisman" y debería decir "enciman". | |
-| T4 | `openHistory` repite el par `submit` y `saved` de `submitExample`; extraer a una función si T5 lo vuelve a tocar. | |
-| T4 | El efecto de `registerOpen` depende del objeto `history` entero y vuelve a registrar el handler; podría depender solo de `history?.registerOpen`. | |
-| T5 | Con el historial vacío, `history-busy` no aparece (`busy && entries.length > 0`); `design.md` no lo dice. | |
-| T5 | Los dos `useEffect` de `setHistoryBusy` en `ask-panel.tsx` podrían ser uno solo, con su limpieza. | |
-| T5 | Un e2e con movimiento espera `waitForTimeout(500)` antes de pausar el reloj, en vez de una condición. | |
-| T2 | `sampleEntry(19)` y `sampleEntry(20)` comparten fecha `2026-12-01`; el diseño pide una fecha propia por entrada. | |
-| T6 | El panel guarda `entries` dos veces (`entries` y `list`); una sola variable alcanza. | |
-| T6 | `removeEntry` devuelve la lista y `clearEntries` un booleano; el aviso "Se guarda solo en este navegador" desaparece mientras se confirma. | |
+| T1 | `HistoryEntry` está escrito a mano junto a `historyEntrySchema`; podría salir de `z.infer`. | Sí, en T7 |
+| T2 | La regla "no encontrado" (`!llm_called || isNoAnswer`) está repetida en `state.ts`, `saved-answer-check.ts` y `use-ask.ts`; llevarla a `no-answer.ts`. | Sí, en T7 |
+| T2 | En `e2e/history.spec.ts`, `key` copia `questionKey`; podría importarse de `src/lib/ask/history`. | Sí, en T8 |
+| T3 | En `e2e/support/history.ts`, `seedHistory` podría ser `seedRawHistory(page, JSON.stringify(entries))` en vez de repetir el init script. | Sí, en T8 |
+| T3 | En `e2e/ask-layout.spec.ts`, el nombre de un test dice "encisman" y debería decir "enciman". | Sí, en T8 |
+| T4 | `openHistory` repite el par `submit` y `saved` de `submitExample`; extraer a una función si T5 lo vuelve a tocar. | No: es muy poco código |
+| T4 | El efecto de `registerOpen` depende del objeto `history` entero y vuelve a registrar el handler; podría depender solo de `history?.registerOpen`. | No hizo falta: el código final ya depende solo de `registerOpen` |
+| T5 | Con el historial vacío, `history-busy` no aparece (`busy && entries.length > 0`); `design.md` no lo dice. | No, igual que el hallazgo 2 de la rama |
+| T5 | Los dos `useEffect` de `setHistoryBusy` en `ask-panel.tsx` podrían ser uno solo, con su limpieza. | Sí, en T7 |
+| T5 | Un e2e con movimiento espera `waitForTimeout(500)` antes de pausar el reloj, en vez de una condición. | Sí, en T8 |
+| T2 | `sampleEntry(19)` y `sampleEntry(20)` comparten fecha `2026-12-01`; el diseño pide una fecha propia por entrada. | Sí, en T8 |
+| T6 | El panel guarda `entries` dos veces (`entries` y `list`); una sola variable alcanza. | Sí, en T7 |
+| T6 | `removeEntry` devuelve la lista y `clearEntries` un booleano; el aviso "Se guarda solo en este navegador" desaparece mientras se confirma. | No: `DESIGN.md` pide que la confirmación ocupe ese lugar |
 
 ## Auditor (GPT-6.3 Astra)
 
 | Auditoría | Hallazgos | Tomados | Notas |
 | --- | --- | --- | --- |
 | Spec (ronda 1) | 8 | 8 | Del 1, solo limitar CA-11 a guardados consecutivos; el 4, con una regla corta |
-| Rama | | | |
+| Rama | 6 | 5 | No se tomó el 2 (la línea de espera con el historial vacío): sin entradas no hay nada que abrir, y quedó aclarado en `design.md`. Los demás van en T7 y T8 |
 
 ## Feature
 
