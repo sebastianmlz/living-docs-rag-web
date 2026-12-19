@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { hasLocale, LANG_COOKIE } from "@/lib/i18n/locales";
+import {
+  hasLocale,
+  LANG_COOKIE,
+  LANG_COOKIE_MAX_AGE,
+} from "@/lib/i18n/locales";
 import { pickLocale } from "@/lib/i18n/negotiate";
 
 export function proxy(request: NextRequest) {
@@ -13,7 +17,20 @@ export function proxy(request: NextRequest) {
     });
     const url = request.nextUrl.clone();
     url.pathname = `/${locale}`;
-    return NextResponse.redirect(url);
+    return NextResponse.rewrite(url);
+  }
+
+  const exactLocale = pathname.slice(1);
+  if (hasLocale(exactLocale)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    const response = NextResponse.redirect(url, 307);
+    response.cookies.set(LANG_COOKIE, exactLocale, {
+      path: "/",
+      maxAge: LANG_COOKIE_MAX_AGE,
+      sameSite: "lax",
+    });
+    return response;
   }
 
   const firstSegment = pathname.split("/")[1] ?? "";

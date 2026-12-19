@@ -14,7 +14,7 @@ Rama: feat/008-switch-language-in-place
   - archivos: `src/components/i18n/language-provider.tsx` (nuevo), `src/components/home/home-content.tsx` (nuevo), `src/components/i18n/language-switcher.tsx`, `src/components/i18n/lang-swap.tsx` (se borra), `src/components/layout/site-header.tsx`, `src/components/layout/site-footer.tsx`, `src/components/home/welcome.tsx`, `src/components/ask/compact-header.tsx`, `src/components/ask/example-questions.tsx`, `src/app/[lang]/layout.tsx`, `src/app/[lang]/page.tsx`, `src/app/globals.css`, `src/lib/i18n/locales.ts`; tests: `src/components/i18n/language-provider.test.tsx` (nuevo), `e2e/language-switcher.spec.ts`, `e2e/home.spec.ts`, `e2e/theme.spec.ts`, `e2e/wake.spec.ts`, `e2e/examples.spec.ts`, `e2e/ask-layout.spec.ts`
   - complejidad: media
 
-- [ ] T2: Una sola URL, `/`.
+- [x] T2: Una sola URL, `/`.
   - El proxy sirve `/` en el idioma que corresponde sin redirigir. Los links a `/es` y `/en` llevan a `/` y dejan ese idioma elegido.
   - Al montar, el provider respeta la cookie si la página guardada por el navegador quedó en el otro idioma (volver con Atrás).
   - cubre: CA-1, CA-3, CA-4

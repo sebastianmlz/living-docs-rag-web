@@ -151,3 +151,48 @@ for (const { from, to } of directions) {
     });
   });
 }
+
+for (const { from, to } of directions) {
+  const a = texts[from];
+  const b = texts[to];
+
+  test.describe(`recordar el idioma, de ${from} a ${to}`, () => {
+    test.use({ locale: from === "es" ? "es-ES" : "en-US" });
+
+    test(`CA-3: el idioma elegido (${to}) sobrevive a recargar, a volver a entrar y a Atrás`, async ({
+      page,
+      baseURL,
+    }) => {
+      await mockHealth(page);
+      await page.goto("/");
+      await expect(page.locator("html")).toHaveAttribute("lang", from);
+
+      await page
+        .getByRole("group", { name: a.group })
+        .getByRole("button", { name: b.name })
+        .click();
+      await expect(page.locator("html")).toHaveAttribute("lang", to);
+
+      const expectChosen = async () => {
+        expect(page.url()).toBe(`${baseURL}/`);
+        await expect(page.locator("html")).toHaveAttribute("lang", to);
+        await expect(page).toHaveTitle(b.title);
+        await expect(
+          page.getByRole("heading", { level: 1, name: b.heading }),
+        ).toBeVisible();
+      };
+
+      await page.reload();
+      await expectChosen();
+
+      await page.goto("/");
+      await expectChosen();
+
+      // Ir a otra página del mismo sitio y volver con Atrás.
+      await page.goto("/fr");
+      await page.goBack();
+      await page.waitForURL(`${baseURL}/`);
+      await expectChosen();
+    });
+  });
+}

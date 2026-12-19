@@ -8,10 +8,12 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 import { type Dictionary, getDictionary } from "@/lib/i18n/get-dictionary";
 import {
+  hasLocale,
   LANG_COOKIE,
   LANG_COOKIE_MAX_AGE,
   type Locale,
@@ -24,6 +26,20 @@ type LanguageContextValue = {
 };
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
+
+const subscribe = () => () => {};
+
+function readLocaleCookie(): Locale | null {
+  const prefix = `${LANG_COOKIE}=`;
+  for (const part of document.cookie.split(";")) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      const value = trimmed.slice(prefix.length);
+      return hasLocale(value) ? value : null;
+    }
+  }
+  return null;
+}
 
 function persistLocale(locale: Locale) {
   document.cookie = `${LANG_COOKIE}=${locale}; path=/; max-age=${LANG_COOKIE_MAX_AGE}; samesite=lax`;
@@ -51,7 +67,14 @@ export function LanguageProvider({
   initialLocale,
   children,
 }: LanguageProviderProps) {
-  const [lang, setLang] = useState<Locale>(initialLocale);
+  // Al volver con Atrás el navegador puede restaurar HTML del idioma anterior: la cookie manda.
+  const cookieLocale = useSyncExternalStore(
+    subscribe,
+    () => readLocaleCookie() ?? initialLocale,
+    () => initialLocale,
+  );
+  const [selected, setSelected] = useState<Locale | null>(null);
+  const lang = selected ?? cookieLocale;
   const dict = getDictionary(lang);
 
   useEffect(() => {
@@ -60,7 +83,7 @@ export function LanguageProvider({
 
   const selectLanguage = useCallback((next: Locale) => {
     persistLocale(next);
-    setLang((current) => (current === next ? current : next));
+    setSelected((current) => (current === next ? current : next));
   }, []);
 
   const value = useMemo<LanguageContextValue>(
