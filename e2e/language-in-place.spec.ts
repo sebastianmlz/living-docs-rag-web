@@ -4,13 +4,16 @@ import {
   answerBody,
   citedDeltas,
   DONE,
+  fulfillError,
   fulfillSse,
   mockAsk,
+  NO_ANSWER,
   sampleSources,
   sse,
   streamAskByHand,
   watchForText,
 } from "./support/ask";
+import { mockExamples, NO_ANSWERS, type Answers } from "./support/examples";
 import { mockHealth } from "./support/health";
 
 test.use({ reducedMotion: "reduce" });
@@ -226,6 +229,248 @@ for (const { from, to } of directions) {
       await expect(page.getByText(a.complete)).toBeVisible();
       expect(await watcher.seen()).toBe(false);
       expect(await stream.count()).toBe(1);
+    });
+  });
+}
+
+// T4: los demás estados al cambiar de idioma.
+
+const states = {
+  es: {
+    placeholder: "Pregunta algo sobre FastAPI…",
+    retry: "Reintentar",
+    unavailable: [
+      "El modelo no está disponible ahora",
+      "El servidor respondió, pero no pudo generar la respuesta.",
+      "Intenta de nuevo en un momento.",
+    ],
+    notFound: [
+      "No encontré esto en la documentación",
+      "Revisé 4 secciones de la documentación, pero ninguna responde tu pregunta.",
+      "Prueba reformulando la pregunta con términos más específicos.",
+    ],
+    resets: (remaining: string) => `Se renueva a las 14:12 (en ${remaining}).`,
+    note: "Respuesta guardada el 17 de diciembre de 2026",
+    questions: [
+      "¿Cómo declaro un parámetro de query opcional?",
+      "¿Cómo comparto lógica entre endpoints con Depends?",
+      "¿Cómo lanzo varios workers de Uvicorn?",
+    ],
+  },
+  en: {
+    placeholder: "Ask something about FastAPI…",
+    retry: "Retry",
+    unavailable: [
+      "The model isn't available right now",
+      "The server responded, but couldn't generate the answer.",
+      "Try again in a moment.",
+    ],
+    notFound: [
+      "I couldn't find this in the docs",
+      "I reviewed 4 sections of the docs, but none of them answers your question.",
+      "Try rephrasing the question with more specific terms.",
+    ],
+    resets: (remaining: string) => `It resets at 14:12 (in ${remaining}).`,
+    note: "Saved answer from December 17, 2026",
+    questions: [
+      "How do I declare an optional query parameter?",
+      "How do I share logic between endpoints with Depends?",
+      "How do I run multiple Uvicorn workers?",
+    ],
+  },
+} as const;
+
+const SAVED = {
+  savedAt: "2026-12-17",
+  sources: sampleSources,
+  text: citedDeltas.join(""),
+  done: { retrieval_ms: 712, llm_called: true, model: "m" },
+};
+const ALL_SAVED: Answers = [SAVED, SAVED, SAVED];
+
+for (const { from, to } of directions) {
+  const a = texts[from];
+  const b = texts[to];
+  const sa = states[from];
+  const sb = states[to];
+
+  test.describe(`otros estados, de ${from} a ${to}`, () => {
+    // Huso al oeste de UTC: la fecha guardada no puede correrse un día.
+    test.use({ locale: from === "es" ? "es-ES" : "en-US", timezoneId: "America/Lima" });
+
+    test(`CA-7: la tarjeta de error pasa a ${to} y "${sb.retry}" envía la misma pregunta`, async ({
+      page,
+    }) => {
+      let calls = 0;
+      const { requests } = await mockAsk(page, (route) => {
+        calls += 1;
+        if (calls === 1) return fulfillError(route, 503, "unavailable");
+        return fulfillSse(route, answerBody(sampleSources, ["FastAPI usa Pydantic [1]."]));
+      });
+      await page.goto(`/${from}`);
+      await submitQuestion(page, from);
+
+      const card = page.getByTestId("ask-error");
+      for (const text of sa.unavailable) await expect(card).toContainText(text);
+
+      await switchTo(page, from, to);
+
+      await expect(card).toHaveAttribute("data-kind", "unavailable");
+      for (const text of sb.unavailable) await expect(card).toContainText(text);
+      for (const text of sa.unavailable) await expect(card).not.toContainText(text);
+      await expect(card.getByRole("button", { name: sa.retry })).toHaveCount(0);
+      expect(requests).toHaveLength(1);
+
+      await card.getByRole("button", { name: sb.retry }).click();
+
+      await expect(page.getByTestId("answer")).toContainText("Pydantic");
+      await expect(card).toHaveCount(0);
+      expect(requests).toEqual([{ question: QUESTION }, { question: QUESTION }]);
+    });
+
+    test(`CA-7: el "no encontrado" pasa a ${to}, con la cuenta de 4 secciones`, async ({ page }) => {
+      const { requests } = await mockAsk(page, (route) =>
+        fulfillSse(route, answerBody(sampleSources, [NO_ANSWER])),
+      );
+      await page.goto(`/${from}`);
+      await submitQuestion(page, from);
+
+      const card = page.getByTestId("ask-not-found");
+      for (const text of sa.notFound) await expect(card).toContainText(text);
+
+      await switchTo(page, from, to);
+
+      for (const text of sb.notFound) await expect(card).toContainText(text);
+      for (const text of sa.notFound) await expect(card).not.toContainText(text);
+      await expect(page.getByTestId("sources")).toHaveCount(0);
+      expect(requests).toHaveLength(1);
+    });
+
+    test(`CA-8: el texto sin enviar sigue en la caja y cambian la ayuda y el botón a ${to}`, async ({
+      page,
+    }) => {
+      const { requests } = await mockAsk(page, (route) =>
+        fulfillSse(route, answerBody(sampleSources, ["FastAPI usa Pydantic [1]."])),
+      );
+      await page.goto(`/${from}`);
+      const draft = "borrador sin enviar";
+      await page.getByRole("textbox", { name: a.box }).fill(draft);
+
+      await switchTo(page, from, to);
+
+      const box = page.getByRole("textbox", { name: b.box });
+      await expect(box).toHaveValue(draft);
+      await expect(box).toHaveAttribute("placeholder", sb.placeholder);
+      await expect(page.getByRole("textbox", { name: a.box })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: b.submit, exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: a.submit, exact: true })).toHaveCount(0);
+      expect(requests).toHaveLength(0);
+    });
+
+    test(`CA-8: tras una falla, la pregunta repuesta y editada sigue en la caja al cambiar a ${to}`, async ({
+      page,
+    }) => {
+      const { requests } = await mockAsk(page, (route) => fulfillError(route, 503, "unavailable"));
+      await page.goto(`/${from}`);
+      await submitQuestion(page, from);
+      await expect(page.getByTestId("ask-error")).toBeVisible();
+
+      const edited = `${QUESTION} (editada)`;
+      await page.getByRole("textbox", { name: a.box }).fill(edited);
+
+      await switchTo(page, from, to);
+
+      const box = page.getByRole("textbox", { name: b.box });
+      await expect(box).toHaveValue(edited);
+      await expect(box).toHaveAttribute("placeholder", sb.placeholder);
+      await expect(page.getByRole("button", { name: b.submit, exact: true })).toBeEnabled();
+      await expect(page.getByRole("textbox", { name: a.box })).toHaveCount(0);
+      expect(requests).toHaveLength(1);
+    });
+
+    test(`CA-9: un ejemplo guardado en pantalla queda en ${from} y su nota pasa a ${to}`, async ({
+      page,
+    }) => {
+      const { requests } = await mockAsk(page, (route) =>
+        fulfillSse(route, answerBody(sampleSources, ["no debería pedirse"])),
+      );
+      const examples = await mockExamples(page, from, ALL_SAVED);
+      await mockExamples(page, to, ALL_SAVED);
+      await page.goto(`/${from}`);
+      await expect.poll(examples.count).toBeGreaterThan(0);
+
+      await page.getByRole("button", { name: sa.questions[0], exact: true }).click();
+      await expect(page.getByTestId("saved-note")).toHaveText(sa.note);
+      const answer = page.getByTestId("answer");
+      await expect(answer).toContainText("items = [1]");
+      const answerBefore = await answer.innerText();
+
+      await switchTo(page, from, to);
+
+      await expect(page.getByTestId("saved-note")).toHaveText(sb.note);
+      await expect(page.getByRole("heading", { level: 2, name: sa.questions[0] })).toBeVisible();
+      expect(await answer.innerText()).toBe(answerBefore);
+      await expect(page.getByRole("textbox", { name: b.box })).toBeEnabled();
+      expect(requests).toHaveLength(0);
+    });
+
+    test(`CA-10: tras cambiar a ${to}, un ejemplo de ${to} muestra su respuesta guardada sin POST`, async ({
+      page,
+    }) => {
+      const { requests } = await mockAsk(page, (route) =>
+        fulfillSse(route, answerBody(sampleSources, ["no debería pedirse"])),
+      );
+      await mockExamples(page, from, NO_ANSWERS);
+      await mockExamples(page, to, ALL_SAVED);
+      await page.goto(`/${from}`);
+
+      await switchTo(page, from, to);
+
+      const example = page.getByTestId("examples").getByRole("button", {
+        name: sb.questions[1],
+        exact: true,
+      });
+      await expect(example).toBeVisible();
+      await example.click();
+
+      await expect(page.getByTestId("saved-note")).toHaveText(sb.note);
+      await expect(page.getByRole("heading", { level: 2, name: sb.questions[1] })).toBeVisible();
+      await expect(page.getByTestId("answer")).toContainText("items = [1]");
+      expect(requests).toHaveLength(0);
+    });
+  });
+
+  test.describe(`límite de preguntas, de ${from} a ${to}`, () => {
+    test.use({ locale: from === "es" ? "es-ES" : "en-US", timezoneId: "UTC" });
+
+    test(`CA-7: la cuenta del límite pasa a ${to} y sigue avanzando`, async ({ page }) => {
+      await page.clock.install({ time: new Date("2026-12-15T09:00:00Z") });
+      await mockAsk(page, (route) =>
+        fulfillError(route, 429, "rate_limited", {
+          "Access-Control-Expose-Headers": "Retry-After",
+          "Retry-After": "18750",
+        }),
+      );
+      await page.goto(`/${from}`);
+      await submitQuestion(page, from);
+
+      const countdown = page.getByTestId("rate-limit-countdown");
+      await expect(countdown).toHaveText(sa.resets("5 h 12 min"));
+
+      await page.clock.runFor(60_000);
+      await expect(countdown).toHaveText(sa.resets("5 h 11 min"));
+
+      await switchTo(page, from, to);
+
+      // No volvió a 12: sigue por donde iba.
+      await expect(countdown).toHaveText(sb.resets("5 h 11 min"));
+      await expect(page.getByTestId("rate-limit-minutes")).toHaveAttribute("data-value", "11");
+      await expect(page.getByRole("textbox", { name: b.box })).toBeDisabled();
+      await expect(page.getByRole("textbox", { name: b.box })).toHaveValue(QUESTION);
+
+      await page.clock.runFor(60_000);
+      await expect(countdown).toHaveText(sb.resets("5 h 10 min"));
+      await expect(page.getByTestId("rate-limit-minutes")).toHaveAttribute("data-value", "10");
     });
   });
 }

@@ -9,7 +9,7 @@
 | T1 | agy (Neon high) | 0 | no | |
 | T2 | agy (Neon high) | 0 | no | Un test de CA-3 (Atrás) era intermitente; el tester le agregó `waitForURL` |
 | T3 | agy (Neon high) | 0 | no | |
-| T4 | ninguno (solo tests) | | | |
+| T4 | ninguno (solo tests) | 0 | no | |
 | T5 | | | | |
 | T6 | | | | |
 
@@ -24,6 +24,7 @@
 | T2 | `language-provider.tsx`: el snapshot relee la cookie en cada render, así que otra pestaña podría cambiar el idioma en un re-render sin recargar; hoy nada lo dispara | |
 | T3 | `createMarkdownComponents` ya no se usa en producción, solo en su test; el contexto de textos de copia lo cubre solo el e2e de CA-5 | |
 | T3 | Si el chunk de `sonner` tarda y el idioma cambia antes de que cargue, el aviso de esa respuesta se pierde en vez de salir en el idioma nuevo; en la práctica no pasa, porque se precarga al montar | |
+| T4 | En el test de CA-9, `ALL_SAVED` tiene el mismo texto en los dos idiomas: el test distingue solo por el título de la pregunta; `states.*.questions` repite `QUESTIONS` de `e2e/support/examples.ts`, que se podría exportar | |
 
 ## Auditor (GPT-6.3 Astra)
 

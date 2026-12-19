@@ -29,7 +29,7 @@ Rama: feat/008-switch-language-in-place
   - archivos: `src/components/ask/ask-panel.tsx`, `src/components/ask/answer.tsx`, `src/components/ask/markdown-components.tsx`; tests: `e2e/language-in-place.spec.ts` (nuevo), `e2e/support/ask.ts`
   - complejidad: media
 
-- [ ] T4: Tests de los demás estados al cambiar de idioma.
+- [x] T4: Tests de los demás estados al cambiar de idioma.
   - Errores, cuenta del límite, "no encontrado", borrador de la caja y ejemplos guardados. El código ya queda hecho con T1: esta tarea lo deja probado. Si un test falla, la tarea pasa a tener implementador.
   - cubre: CA-7, CA-8, CA-9, CA-10
   - archivos: tests: `e2e/language-in-place.spec.ts`
