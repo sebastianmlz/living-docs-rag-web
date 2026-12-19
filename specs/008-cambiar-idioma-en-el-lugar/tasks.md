@@ -63,12 +63,12 @@ Rama: feat/008-switch-language-in-place
 - [ ] T8: Arreglos de la auditoría de la rama: tests y limpieza. Nada de esto cambia lo que ve el usuario.
   - **Ejemplos distinguibles (hallazgo 7 y observación de T4).** En los e2e de CA-9 y CA-10, cada respuesta guardada tiene un texto propio según el idioma y la pregunta, y el test comprueba que se ve la que corresponde y ninguna de las otras. `e2e/support/examples.ts` exporta `QUESTIONS`, y `language-in-place.spec.ts` la usa en vez de repetir las preguntas.
   - **`SwapText` (observación de T5).** Un test: un texto ya partido en palabras por un cambio de idioma, que después cambia por otra razón, se muestra directo, sin `.word`.
-  - **`stubMatchMedia` (observación de T5)** queda en un solo archivo, `src/lib/testing/match-media.ts`, que usan los tests del provider y de `SwapText`.
+  - **`stubMatchMedia` (observación de T5)** queda en un solo archivo, `src/lib/testing/match-media.ts`, que usan los tests del provider, de `SwapText` y del selector.
   - **`src/lib/motion.ts` (observación de T5)** es el único archivo de `src/`, fuera de los tests y de `globals.css`, con la consulta `(prefers-reduced-motion: reduce)`. `use-reveal.ts`, `citations-context.tsx` y `circular-reveal.ts` usan `prefersReducedMotion`; `use-reveal.ts` sigue reaccionando si la preferencia cambia con la página abierta, con la consulta que exporta `motion.ts`.
   - **`createMarkdownComponents` (observación de T3)** se borra. `markdown-components.test.tsx` prueba los mismos casos con los componentes y el provider de textos que usa la respuesta en pantalla. Esto reemplaza lo que dice `design.md` sobre mantener su firma.
   - **`Probe` (observación de T6)** de `language-provider.test.tsx` pierde el cast y el comentario de `switching`.
   - cubre: CA-9, CA-10, CA-12
-  - archivos: `src/lib/motion.ts`, `src/components/ask/use-reveal.ts`, `src/components/ask/citations-context.tsx`, `src/lib/theme/circular-reveal.ts`, `src/components/ask/markdown-components.tsx`; tests: `src/lib/testing/match-media.ts` (nuevo), `src/components/i18n/language-provider.test.tsx`, `src/components/i18n/swap-text.test.tsx`, `src/components/ask/markdown-components.test.tsx`, `e2e/support/examples.ts`, `e2e/language-in-place.spec.ts`
+  - archivos: `src/lib/motion.ts`, `src/components/ask/use-reveal.ts`, `src/components/ask/citations-context.tsx`, `src/lib/theme/circular-reveal.ts`, `src/components/ask/markdown-components.tsx`; tests: `src/lib/testing/match-media.ts` (nuevo), `src/components/i18n/language-provider.test.tsx`, `src/components/i18n/swap-text.test.tsx`, `src/components/i18n/language-switcher.test.tsx`, `src/components/ask/markdown-components.test.tsx`, `e2e/support/examples.ts`, `e2e/language-in-place.spec.ts`
   - complejidad: baja
 
 ## Antes de mergear, a mano (el usuario)
