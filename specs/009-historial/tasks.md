@@ -40,7 +40,7 @@ Rama: feat/009-answer-history
   - archivos: `src/components/history/history-provider.tsx`, `src/components/history/history-panel.tsx`, `src/components/ask/use-ask.ts`, `src/components/ask/ask-panel.tsx`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`; tests: `e2e/history.spec.ts`
   - complejidad: media
 
-- [ ] T6: Borrar una entrada o todo el historial.
+- [x] T6: Borrar una entrada o todo el historial.
   - Una se borra en el acto; todo pide confirmación en el mismo panel. El foco nunca se pierde al desaparecer el botón que se tocó.
   - Si el navegador no deja borrar, la lista queda igual, la confirmación se cierra y el foco sigue en el panel.
   - cubre: CA-9, CA-10 (falla al borrar)

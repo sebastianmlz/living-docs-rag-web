@@ -20,6 +20,11 @@ export const es = {
       "Tus respuestas van a aparecer aquí, para leerlas de nuevo sin volver a preguntar.",
     note: "Se guarda solo en este navegador.",
     busy: "Podrás abrir una cuando termine la respuesta en curso.",
+    remove: "Borrar: {question}",
+    clear: "Borrar todo",
+    clearConfirm: "¿Borrar todo el historial?",
+    clearYes: "Sí, borrar",
+    cancel: "Cancelar",
   },
   welcome: {
     logoLabel: "Logo de FastAPI",

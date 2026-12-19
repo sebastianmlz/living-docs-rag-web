@@ -11,7 +11,7 @@
 | T3 | Neon medium (agy) | 0 | no | El primer worker se estancó sin avanzar (10 min); se cortó y se relanzó con el mismo modelo, sin contar como rechazo |
 | T4 | Neon medium, Neon high y Carbon high (agy) | 2 | sí | 1.º: la fecha de la entrada no llegaba a los lectores de pantalla (aria-label); 2.º: la clase `block` anulaba `line-clamp-2` |
 | T5 | Neon medium (agy) | 0 | no | |
-| T6 | | | | |
+| T6 | Neon medium, luego Neon high (agy) | 1 | no | rechazo por accesibilidad: la confirmación de "Borrar todo" sin role=group ni aria-labelledby |
 
 ## Observaciones del evaluador
 
@@ -30,6 +30,8 @@
 | T5 | Los dos `useEffect` de `setHistoryBusy` en `ask-panel.tsx` podrían ser uno solo, con su limpieza. | |
 | T5 | Un e2e con movimiento espera `waitForTimeout(500)` antes de pausar el reloj, en vez de una condición. | |
 | T2 | `sampleEntry(19)` y `sampleEntry(20)` comparten fecha `2026-12-01`; el diseño pide una fecha propia por entrada. | |
+| T6 | El panel guarda `entries` dos veces (`entries` y `list`); una sola variable alcanza. | |
+| T6 | `removeEntry` devuelve la lista y `clearEntries` un booleano; el aviso "Se guarda solo en este navegador" desaparece mientras se confirma. | |
 
 ## Auditor (GPT-6.3 Astra)
 

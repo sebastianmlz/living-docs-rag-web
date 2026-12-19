@@ -11,7 +11,11 @@ import {
 } from "react";
 
 import type { HistoryEntry } from "@/lib/ask/history";
-import { readHistory } from "@/lib/ask/history-storage";
+import {
+  clearHistory,
+  readHistory,
+  removeFromHistory,
+} from "@/lib/ask/history-storage";
 
 type OpenEntryHandler = (entry: HistoryEntry) => void;
 
@@ -23,6 +27,8 @@ export type HistoryValue = {
   setBusy: (busy: boolean) => void;
   syncEntries: (entries: HistoryEntry[]) => void;
   selectEntry: (entry: HistoryEntry) => void;
+  removeEntry: (question: string) => HistoryEntry[] | null;
+  clearEntries: () => boolean;
   onOpenChangeComplete: (open: boolean) => void;
   registerOpen: (handler: OpenEntryHandler) => () => void;
 };
@@ -66,6 +72,21 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
     setOpenState(false);
   }, []);
 
+  const removeEntry = useCallback((question: string) => {
+    const next = removeFromHistory(question);
+    if (next !== null) {
+      setEntries(next);
+    }
+    return next;
+  }, []);
+
+  const clearEntries = useCallback(() => {
+    const next = clearHistory();
+    if (next === null) return false;
+    setEntries(next);
+    return true;
+  }, []);
+
   // La conversación cambia recién cuando el panel terminó de cerrarse: así la transición no se pinta encima
   // y los lectores de pantalla oyen el anuncio de la página.
   const onOpenChangeComplete = useCallback((nextOpen: boolean) => {
@@ -93,6 +114,8 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       setBusy,
       syncEntries,
       selectEntry,
+      removeEntry,
+      clearEntries,
       onOpenChangeComplete,
       registerOpen,
     }),
@@ -104,6 +127,8 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       setBusy,
       syncEntries,
       selectEntry,
+      removeEntry,
+      clearEntries,
       onOpenChangeComplete,
       registerOpen,
     ],

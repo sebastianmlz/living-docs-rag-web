@@ -821,3 +821,179 @@ test("CA-7: si la respuesta falla las entradas se habilitan, sin ninguna nueva",
   await expect(panel).toBeHidden();
   await expect(historyButton(page, "es")).toBeFocused();
 });
+
+// T6: borrar una entrada o todo el historial.
+
+const removeTexts = {
+  es: {
+    remove: (question: string) => `Borrar: ${question}`,
+    clear: "Borrar todo",
+    confirm: "¿Borrar todo el historial?",
+    yes: "Sí, borrar",
+    cancel: "Cancelar",
+  },
+  en: {
+    remove: (question: string) => `Delete: ${question}`,
+    clear: "Delete all",
+    confirm: "Delete the whole history?",
+    yes: "Yes, delete",
+    cancel: "Cancel",
+  },
+} as const;
+
+const removeButton = (panel: ReturnType<typeof historyPanel>, lang: "es" | "en", question: string) =>
+  panel.getByRole("button", { name: removeTexts[lang].remove(question), exact: true });
+
+test("CA-9: borrar una entrada la quita en el acto, mueve el foco y no toca la respuesta en pantalla", async ({
+  page,
+}) => {
+  const seeded = [1, 2, 3].map(sampleEntry);
+  await seedHistory(page, seeded);
+  await page.goto("/es");
+  await openEntry(page, "es", seeded[1].question, "click");
+  await expectEntryShown(page, "es", seeded[1]);
+
+  await historyButton(page, "es").click();
+  const panel = historyPanel(page, "es");
+  const entries = panel.getByTestId("history-entry");
+  await expect(entries).toHaveCount(3);
+
+  // La del medio: el foco pasa a la que ocupa su lugar.
+  await removeButton(panel, "es", seeded[1].question).click();
+  await expect(entries).toHaveCount(2);
+  await expect(entries.nth(0)).toContainText(seeded[0].question);
+  await expect(entries.nth(1)).toContainText(seeded[2].question);
+  await expect(panel.getByText(seeded[1].question)).toHaveCount(0);
+  await expect(removeButton(panel, "es", seeded[2].question)).toBeFocused();
+  expect((await storedHistory(page)).map((e) => e.question)).toEqual([
+    seeded[0].question,
+    seeded[2].question,
+  ]);
+
+  // La última: el foco pasa a la anterior.
+  await removeButton(panel, "es", seeded[2].question).click();
+  await expect(entries).toHaveCount(1);
+  await expect(entries.nth(0)).toContainText(seeded[0].question);
+  await expect(removeButton(panel, "es", seeded[0].question)).toBeFocused();
+
+  // La que queda: el foco pasa a "Cerrar historial".
+  await removeButton(panel, "es", seeded[0].question).click();
+  await expect(entries).toHaveCount(0);
+  await expect(panel.getByTestId("history-empty")).toHaveText(panelTexts.es.empty);
+  await expect(panel.getByRole("button", { name: "Borrar todo" })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: panelTexts.es.close })).toBeFocused();
+  expect(await storedHistory(page)).toEqual([]);
+
+  // La respuesta que estaba en pantalla sigue ahí.
+  await panel.getByRole("button", { name: panelTexts.es.close }).click();
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole("heading", { level: 2, name: seeded[1].question })).toBeVisible();
+  await expect(page.getByTestId("answer")).toContainText(seeded[1].text.replace(" [1].", ""));
+  await expect(page.getByTestId("saved-note")).toBeVisible();
+
+  await page.reload();
+  await historyButton(page, "es").click();
+  await expect(historyPanel(page, "es").getByTestId("history-empty")).toBeVisible();
+  await expect(historyPanel(page, "es").getByTestId("history-entry")).toHaveCount(0);
+});
+
+for (const t of languages) {
+  const r = removeTexts[t.lang];
+
+  test(`CA-9: en /${t.lang} "${r.clear}" pide confirmación en el panel y se puede cancelar, cerrar o confirmar`, async ({
+    page,
+  }) => {
+    const seeded = [1, 2, 3].map(sampleEntry);
+    await seedHistory(page, seeded);
+    await page.goto(`/${t.lang}`);
+    await historyButton(page, t.lang).click();
+    const panel = historyPanel(page, t.lang);
+    const entries = panel.getByTestId("history-entry");
+    const confirm = panel.getByTestId("history-confirm");
+    const clear = panel.getByRole("button", { name: r.clear });
+    await expect(entries).toHaveCount(3);
+    await expect(confirm).toHaveCount(0);
+
+    // Cancelar: no cambia nada y el foco vuelve a "Borrar todo".
+    await clear.click();
+    await expect(confirm).toBeVisible();
+    await expect(confirm).toContainText(r.confirm);
+    await expect(confirm.getByRole("button", { name: r.yes })).toBeVisible();
+    await expect(confirm.getByRole("button", { name: r.cancel })).toBeFocused();
+    await expect(entries).toHaveCount(3);
+    expect(await storedHistory(page)).toEqual(seeded);
+    await confirm.getByRole("button", { name: r.cancel }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(entries).toHaveCount(3);
+    await expect(clear).toBeFocused();
+    expect(await storedHistory(page)).toEqual(seeded);
+
+    // Escape: cierra el panel, no borra y descarta la confirmación pendiente.
+    await clear.click();
+    await expect(confirm).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    expect(await storedHistory(page)).toEqual(seeded);
+    await historyButton(page, t.lang).click();
+    await expect(panel).toBeVisible();
+    await expect(entries).toHaveCount(3);
+    await expect(confirm).toHaveCount(0);
+
+    // Confirmar: el historial queda vacío, también tras recargar.
+    await clear.click();
+    await confirm.getByRole("button", { name: r.yes }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(entries).toHaveCount(0);
+    await expect(panel.getByTestId("history-empty")).toHaveText(panelTexts[t.lang].empty);
+    await expect(panel.getByRole("button", { name: r.clear })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: panelTexts[t.lang].close })).toBeFocused();
+    expect(await storedHistory(page)).toEqual([]);
+
+    await page.reload();
+    await historyButton(page, t.lang).click();
+    await expect(historyPanel(page, t.lang).getByTestId("history-empty")).toBeVisible();
+    await expect(historyPanel(page, t.lang).getByTestId("history-entry")).toHaveCount(0);
+  });
+}
+
+test("CA-10: si el navegador no deja borrar la lista queda igual, sin error y con el foco en el panel", async ({
+  page,
+}) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  const seeded = [1, 2, 3].map(sampleEntry);
+  await seedHistory(page, seeded);
+  await page.goto("/es");
+  await historyButton(page, "es").click();
+  const panel = historyPanel(page, "es");
+  const entries = panel.getByTestId("history-entry");
+  await expect(entries).toHaveCount(3);
+
+  await page.evaluate(() => {
+    for (const method of ["setItem", "removeItem"] as const) {
+      Storage.prototype[method] = function () {
+        throw new Error("bloqueado");
+      };
+    }
+  });
+
+  await removeButton(panel, "es", seeded[1].question).click();
+  await expect(entries).toHaveCount(3);
+  for (const [i, entry] of seeded.entries()) {
+    await expect(entries.nth(i)).toContainText(entry.question);
+  }
+  await expect(removeButton(panel, "es", seeded[1].question)).toBeFocused();
+
+  await panel.getByRole("button", { name: "Borrar todo" }).click();
+  await panel.getByTestId("history-confirm").getByRole("button", { name: "Sí, borrar" }).click();
+  await expect(panel.getByTestId("history-confirm")).toHaveCount(0);
+  await expect(entries).toHaveCount(3);
+  await expect(panel.getByRole("button", { name: "Borrar todo" })).toBeFocused();
+  await expect(panel).toBeVisible();
+
+  await page.reload();
+  expect(await storedHistory(page)).toEqual(seeded);
+  await historyButton(page, "es").click();
+  await expect(historyPanel(page, "es").getByTestId("history-entry")).toHaveCount(3);
+  expect(errors).toEqual([]);
+});
