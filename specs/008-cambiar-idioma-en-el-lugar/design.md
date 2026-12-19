@@ -91,7 +91,7 @@ export function useLanguage(): {
 ### La conversación al cambiar de idioma (T3)
 
 - **El aviso "Respuesta completa" a la vista se cierra** y no vuelve a salir. Si la respuesta termina después del cambio, sale en el idioma nuevo.
-- **Los bloques de código no se vuelven a montar.** Hoy `createMarkdownComponents` crea un `pre` nuevo cada vez que cambian `copyCode` o `copied`, y React remonta cada `CodeBlock`. La firma de `createMarkdownComponents(texts)` se mantiene, porque la usa su test; cómo llegan los textos nuevos sin cambiar el componente lo decide el implementador.
+- **Los bloques de código no se vuelven a montar.** Antes, `createMarkdownComponents` creaba un `pre` nuevo cada vez que cambiaban `copyCode` o `copied`, y React remontaba cada `CodeBlock`. Ahora los componentes son siempre los mismos (`markdownComponents`) y los textos les llegan por un contexto (`MarkdownCopyTextsProvider`). `createMarkdownComponents` se borró en T8.
 - **El resto ya funciona** al tomar los textos del idioma actual: el estado, las tarjetas, la cuenta del límite, la métrica y la nota del ejemplo. En `useAsk` no hay nada que cambiar: una espera en curso conserva la promesa del idioma en que se hizo clic, y el efecto carga el archivo del idioma nuevo.
 - **El foco no se mueve** al cambiar de idioma.
 

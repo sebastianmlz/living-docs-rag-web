@@ -34,8 +34,8 @@
 | T7 | `language-switcher.test.tsx` suma una tercera copia de `stubMatchMedia`; conviene sumarlo a la lista de T8 | Sí, T8 |
 | T7 | `MarkdownCopyTexts` ahora lleva también `lang`, y su nombre ya no describe lo que contiene | No |
 | T7 | En `use-ask.ts`, `exampleLang` es solo otro nombre para `lang` | No |
-| T8 | `design.md` (línea 94) todavía dice que se mantiene la firma de `createMarkdownComponents`, ya borrada | |
-| T8 | `ask-panel.test.tsx` tiene su propio stub de `matchMedia`, y `e2e/examples.spec.ts` y `e2e/language-switcher.spec.ts` repiten las preguntas en vez de usar `QUESTIONS` | |
+| T8 | `design.md` (línea 94) todavía dice que se mantiene la firma de `createMarkdownComponents`, ya borrada | Sí, en el PR |
+| T8 | `ask-panel.test.tsx` tiene su propio stub de `matchMedia`, y `e2e/examples.spec.ts` y `e2e/language-switcher.spec.ts` repiten las preguntas en vez de usar `QUESTIONS` | No |
 
 ## Auditor (GPT-6.3 Astra)
 
