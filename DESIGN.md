@@ -198,7 +198,7 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 | `--ease-out` | `cubic-bezier(0.2, 0, 0, 1)` | Todo lo que entra |
 
 - **Cambio de tema:** el tema nuevo se expande en un círculo desde el botón. El ícono rota y escala entre sol y luna.
-- **Cambio de idioma:** los textos que cambian se reemplazan en cascada, de arriba hacia abajo. El viejo se desvanece y el nuevo baja 8px mientras aparece, con 60ms de diferencia entre bloques.
+- **Cambio de idioma (desde la 008):** los textos de la interfaz se borran y se reescriben, como una respuesta. El viejo se desvanece en `--duration-fast` y el nuevo aparece palabra por palabra, de arriba hacia abajo, con el mismo fundido de `--duration-base`. Van 30ms entre palabras, o menos si hay muchas: todo termina en menos de 1 s. La pregunta, la respuesta y los títulos de las fuentes no se mueven ni se animan. El estado en curso usa su propio reemplazo, el mismo de cuando cambia de fase.
 - **Primera pregunta (desde la 003):** la bienvenida se encoge y sube hasta el encabezado compacto en `--duration-reveal`, la caja se desliza de la izquierda al centro y la pregunta entra subiendo 8px.
 - **Mientras espera:** el estado (`AiStatus` de RareUI) muestra un ícono por fase y un shimmer en tinta y grafito, con los segundos desde el envío.
 - **Mientras escribe:** cada palabra aparece con un fundido de `--duration-base`, a un ritmo que se acelera si se acumula texto. Al final del texto parpadea un cursor teal de 2px.
