@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
+import { wordDelays } from "../src/lib/i18n/word-delays";
 import { mockHealth } from "./support/health";
 
 type Marked = Window & { __sinRecarga?: boolean };
@@ -196,3 +197,130 @@ for (const { from, to } of directions) {
     });
   });
 }
+
+// CA-12: la reescritura de la portada.
+
+type Leaving = Window & { __leaving?: boolean };
+
+async function readWords(page: Page) {
+  return page.$$eval("[data-lang-text] .word", (nodes) =>
+    nodes.map((node) => {
+      const style = getComputedStyle(node);
+      return {
+        name: style.animationName,
+        delay: style.animationDelay,
+        drawn: node.getClientRects().length > 0,
+      };
+    }),
+  );
+}
+
+function toMs(delay: string) {
+  return delay.endsWith("ms") ? parseFloat(delay) : parseFloat(delay) * 1000;
+}
+
+// Devuelve "ok" o qué falló, para que `expect.poll` espere a que el provider asigne las demoras.
+async function checkWords(page: Page) {
+  const words = await readWords(page);
+  if (words.length === 0) return "no hay palabras";
+  const notAnimated = words.filter((word) => word.name !== "word-in");
+  if (notAnimated.length > 0) return `${notAnimated.length} palabras sin word-in`;
+  const drawn = words.filter((word) => word.drawn);
+  const expected = wordDelays(drawn.length);
+  const wrong = drawn.findIndex((word, i) => Math.abs(toMs(word.delay) - expected[i]) > 1);
+  if (wrong !== -1) {
+    return `la palabra ${wrong} de ${drawn.length} tiene demora ${drawn[wrong].delay}, esperaba ${expected[wrong]} ms`;
+  }
+  return "ok";
+}
+
+test.describe("reescritura por palabras, con movimiento", () => {
+  test.use({ locale: "es-ES", reducedMotion: "no-preference" });
+
+  test("CA-12: la portada se reescribe palabra por palabra, de arriba hacia abajo, en los dos sentidos", async ({
+    page,
+  }) => {
+    await mockHealth(page);
+    await page.goto("/es");
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+
+    // Antes del cambio hay textos marcados, pero ninguno va por palabras.
+    expect(await page.locator("[data-lang-text]").count()).toBeGreaterThan(0);
+    await expect(page.locator("[data-lang-text] .word")).toHaveCount(0);
+
+    for (const { from, to } of directions) {
+      const a = texts[from];
+      const b = texts[to];
+
+      await page
+        .getByRole("group", { name: a.group })
+        .getByRole("button", { name: b.name })
+        .click();
+      await expect(page.locator("html")).toHaveAttribute("lang", to);
+
+      await expect.poll(() => checkWords(page)).toBe("ok");
+
+      // Cada texto sigue entero para quien lo lee.
+      await expect(page.getByRole("heading", { level: 1, name: b.heading })).toBeVisible();
+      for (const example of b.examples) {
+        await expect(
+          page.getByTestId("examples").getByRole("button", { name: example, exact: true }),
+        ).toBeVisible();
+      }
+      await expect(page.getByRole("textbox", { name: b.box })).toBeVisible();
+      await expect(page.getByRole("button", { name: b.submit, exact: true })).toBeVisible();
+      await expect(page.getByTestId("disclaimer")).toHaveText(b.disclaimer);
+      await expect(page.locator("p").filter({ hasText: b.subtitle })).toMatchAriaSnapshot(
+        `- paragraph: ${JSON.stringify(b.subtitle)}`,
+      );
+
+      // Las palabras cubren la portada, la caja y el pie.
+      const covered = await page.$$eval("[data-lang-text] .word", (nodes) =>
+        nodes.map((node) => node.closest("[data-lang-text]")?.textContent ?? ""),
+      );
+      for (const piece of [b.heading, b.subtitle, b.examples[0], b.submit, b.disclaimer]) {
+        expect(covered.some((text) => text.includes(piece)), `sin palabras en: ${piece}`).toBe(
+          true,
+        );
+      }
+    }
+  });
+});
+
+test.describe("reescritura por palabras, con movimiento reducido", () => {
+  test.use({ locale: "es-ES", reducedMotion: "reduce" });
+
+  test("CA-12: con movimiento reducido el cambio es instantáneo: sin borrado y sin palabras", async ({
+    page,
+  }) => {
+    await mockHealth(page);
+    await page.goto("/es");
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await page.evaluate(() => {
+      (window as Leaving).__leaving = false;
+      new MutationObserver(() => {
+        if (document.documentElement.hasAttribute("data-lang-leaving")) {
+          (window as Leaving).__leaving = true;
+        }
+      }).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-lang-leaving"],
+      });
+    });
+
+    for (const { from, to } of directions) {
+      await page
+        .getByRole("group", { name: texts[from].group })
+        .getByRole("button", { name: texts[to].name })
+        .click();
+      await expect(page.locator("html")).toHaveAttribute("lang", to);
+      await expect(
+        page.getByRole("heading", { level: 1, name: texts[to].heading }),
+      ).toBeVisible();
+
+      expect(await page.locator("[data-lang-text]").count()).toBeGreaterThan(0);
+      await expect(page.locator("[data-lang-text] .word")).toHaveCount(0);
+      expect(await page.evaluate(() => (window as Leaving).__leaving)).toBe(false);
+    }
+  });
+});

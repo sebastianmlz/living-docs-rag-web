@@ -36,7 +36,7 @@ Rama: feat/008-switch-language-in-place
   - implementador: ninguno
   - complejidad: baja
 
-- [ ] T5: Los textos se borran y se reescriben, en la portada.
+- [x] T5: Los textos se borran y se reescriben, en la portada.
   - Agrega `SwapText`, `wordDelays` y la secuencia de borrado en el provider, y los aplica a la portada, la caja y el pie.
   - `prefersReducedMotion` sale de `wake-notice.tsx` a `src/lib/motion.ts`, para no escribirla de nuevo.
   - cubre: CA-12 (portada)

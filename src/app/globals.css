@@ -152,6 +152,11 @@
   animation: word-in var(--duration-base) var(--ease-out) both;
 }
 
+html[data-lang-leaving] [data-lang-text] {
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
 .source-in {
   animation-delay: calc(var(--source-index, 0) * 120ms);
 }
@@ -262,7 +267,8 @@
     animation: none;
   }
 
-  .wake-notice {
+  .wake-notice,
+  html[data-lang-leaving] [data-lang-text] {
     transition: none;
   }
 }

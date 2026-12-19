@@ -6,7 +6,9 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -18,6 +20,11 @@ import {
   LANG_COOKIE_MAX_AGE,
   type Locale,
 } from "@/lib/i18n/locales";
+import { wordDelays } from "@/lib/i18n/word-delays";
+import { prefersReducedMotion } from "@/lib/motion";
+
+const LEAVE_DURATION_MS = 120;
+const LEAVING_ATTR = "data-lang-leaving";
 
 type LanguageContextValue = {
   lang: Locale;
@@ -25,9 +32,23 @@ type LanguageContextValue = {
   selectLanguage: (locale: Locale) => void;
 };
 
+export type LanguageSwap = {
+  id: number;
+  animated: boolean;
+};
+
 const LanguageContext = createContext<LanguageContextValue | null>(null);
+const LanguageSwapContext = createContext<LanguageSwap | null>(null);
 
 const subscribe = () => () => {};
+
+function shouldAnimateSwap(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    !prefersReducedMotion()
+  );
+}
 
 function readLocaleCookie(): Locale | null {
   const prefix = `${LANG_COOKIE}=`;
@@ -58,6 +79,16 @@ function syncDocumentMetadata(locale: Locale, dict: Dictionary) {
   }
 }
 
+function assignWordDelays() {
+  const words = Array.from(
+    document.querySelectorAll<HTMLElement>("[data-lang-text] .word"),
+  ).filter((word) => word.getClientRects().length > 0);
+  const delays = wordDelays(words.length);
+  words.forEach((word, index) => {
+    word.style.animationDelay = `${delays[index]}ms`;
+  });
+}
+
 type LanguageProviderProps = {
   initialLocale: Locale;
   children: ReactNode;
@@ -74,24 +105,85 @@ export function LanguageProvider({
     () => initialLocale,
   );
   const [selected, setSelected] = useState<Locale | null>(null);
+  const [swap, setSwap] = useState<LanguageSwap>({ id: 0, animated: false });
   const lang = selected ?? cookieLocale;
   const dict = getDictionary(lang);
+
+  const langRef = useRef(lang);
+  const leaveTimerRef = useRef<number | null>(null);
+  const pendingLocaleRef = useRef<Locale | null>(null);
+
+  const cancelLeave = useCallback(() => {
+    if (leaveTimerRef.current !== null) {
+      window.clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    pendingLocaleRef.current = null;
+    document.documentElement.removeAttribute(LEAVING_ATTR);
+  }, []);
+
+  const commitLocale = useCallback((target: Locale, animated: boolean) => {
+    if (target === langRef.current) return;
+    langRef.current = target;
+    setSelected(target);
+    setSwap((prev) => ({ id: prev.id + 1, animated }));
+  }, []);
+
+  useLayoutEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
 
   useEffect(() => {
     syncDocumentMetadata(lang, dict);
   }, [lang, dict]);
 
-  const selectLanguage = useCallback((next: Locale) => {
-    persistLocale(next);
-    setSelected((current) => (current === next ? current : next));
-  }, []);
+  // Reparte las demoras en orden del DOM entre todas las palabras dibujadas, antes de pintar.
+  useLayoutEffect(() => {
+    if (swap.animated) assignWordDelays();
+  }, [swap]);
+
+  useEffect(() => cancelLeave, [cancelLeave]);
+
+  const selectLanguage = useCallback(
+    (next: Locale) => {
+      persistLocale(next);
+
+      if (!shouldAnimateSwap()) {
+        cancelLeave();
+        commitLocale(next, false);
+        return;
+      }
+
+      if (next === langRef.current) {
+        cancelLeave();
+        return;
+      }
+
+      pendingLocaleRef.current = next;
+      if (leaveTimerRef.current !== null) return;
+
+      document.documentElement.setAttribute(LEAVING_ATTR, "");
+      leaveTimerRef.current = window.setTimeout(() => {
+        leaveTimerRef.current = null;
+        const target = pendingLocaleRef.current;
+        pendingLocaleRef.current = null;
+        document.documentElement.removeAttribute(LEAVING_ATTR);
+        if (target) commitLocale(target, true);
+      }, LEAVE_DURATION_MS);
+    },
+    [cancelLeave, commitLocale],
+  );
 
   const value = useMemo<LanguageContextValue>(
     () => ({ lang, dict, selectLanguage }),
     [lang, dict, selectLanguage],
   );
 
-  return <LanguageContext value={value}>{children}</LanguageContext>;
+  return (
+    <LanguageContext value={value}>
+      <LanguageSwapContext value={swap}>{children}</LanguageSwapContext>
+    </LanguageContext>
+  );
 }
 
 export function useLanguage(): LanguageContextValue {
@@ -100,4 +192,8 @@ export function useLanguage(): LanguageContextValue {
     throw new Error("useLanguage debe usarse dentro de LanguageProvider");
   }
   return value;
+}
+
+export function useLanguageSwap(): LanguageSwap | null {
+  return useContext(LanguageSwapContext);
 }

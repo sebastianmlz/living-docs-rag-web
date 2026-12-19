@@ -1,5 +1,5 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 
@@ -46,7 +46,28 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   clearCookie();
+  vi.useRealTimers();
+  // @ts-expect-error: jsdom no trae matchMedia, se deja como estaba
+  delete window.matchMedia;
 });
+
+function stubMatchMedia(reduce: boolean) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: reduce && query.includes("prefers-reduced-motion"),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+    }),
+  });
+}
+
+const leaving = () => document.documentElement.hasAttribute("data-lang-leaving");
+const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
 
 const description = () =>
   document.head.querySelector('meta[name="description"]')?.getAttribute("content");
@@ -116,4 +137,107 @@ test("CA-2: selectLanguage con el idioma actual guarda la cookie y no cambia nad
   expect(document.documentElement.lang).toBe("es");
   expect(document.title).toBe(es.meta.title);
   expect(description()).toBe(es.meta.description);
+});
+
+test("CA-12: con movimiento, al elegir hay data-lang-leaving y el idioma cambia a los 120 ms", () => {
+  vi.useFakeTimers();
+  stubMatchMedia(false);
+  render(
+    <LanguageProvider initialLocale="es">
+      <Probe />
+    </LanguageProvider>,
+  );
+
+  act(() => screen.getByRole("button", { name: "a-en" }).click());
+
+  expect(leaving()).toBe(true);
+  expect(screen.getByTestId("lang").textContent).toBe("es");
+  expect(heading()).toBe(es.welcome.title);
+  expect(document.documentElement.lang).toBe("es");
+  expect(cookieValue()).toBe("en");
+
+  act(() => {
+    vi.advanceTimersByTime(100);
+  });
+  expect(leaving()).toBe(true);
+  expect(screen.getByTestId("lang").textContent).toBe("es");
+
+  act(() => {
+    vi.advanceTimersByTime(20);
+  });
+  expect(leaving()).toBe(false);
+  expect(screen.getByTestId("lang").textContent).toBe("en");
+  expect(heading()).toBe(en.welcome.title);
+  expect(document.documentElement.lang).toBe("en");
+  expect(document.title).toBe(en.meta.title);
+});
+
+test("CA-12: elegir en y volver a es antes de los 120 ms no cambia nada y quita data-lang-leaving", () => {
+  vi.useFakeTimers();
+  stubMatchMedia(false);
+  render(
+    <LanguageProvider initialLocale="es">
+      <Probe />
+    </LanguageProvider>,
+  );
+
+  act(() => screen.getByRole("button", { name: "a-en" }).click());
+  act(() => {
+    vi.advanceTimersByTime(50);
+  });
+  expect(leaving()).toBe(true);
+  act(() => screen.getByRole("button", { name: "a-es" }).click());
+
+  expect(leaving()).toBe(false);
+
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
+  expect(leaving()).toBe(false);
+  expect(screen.getByTestId("lang").textContent).toBe("es");
+  expect(heading()).toBe(es.welcome.title);
+  expect(document.documentElement.lang).toBe("es");
+  expect(document.title).toBe(es.meta.title);
+  expect(cookieValue()).toBe("es");
+});
+
+test("CA-12: elegir otro idioma durante el borrado reemplaza el destino", () => {
+  vi.useFakeTimers();
+  stubMatchMedia(false);
+  render(
+    <LanguageProvider initialLocale="en">
+      <Probe />
+    </LanguageProvider>,
+  );
+
+  act(() => screen.getByRole("button", { name: "a-es" }).click());
+  act(() => {
+    vi.advanceTimersByTime(50);
+  });
+  act(() => screen.getByRole("button", { name: "a-en" }).click());
+  act(() => screen.getByRole("button", { name: "a-es" }).click());
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
+
+  expect(leaving()).toBe(false);
+  expect(screen.getByTestId("lang").textContent).toBe("es");
+  expect(cookieValue()).toBe("es");
+});
+
+test("CA-12: con movimiento reducido el idioma cambia en el acto y sin data-lang-leaving", () => {
+  vi.useFakeTimers();
+  stubMatchMedia(true);
+  render(
+    <LanguageProvider initialLocale="es">
+      <Probe />
+    </LanguageProvider>,
+  );
+
+  act(() => screen.getByRole("button", { name: "a-en" }).click());
+
+  expect(leaving()).toBe(false);
+  expect(screen.getByTestId("lang").textContent).toBe("en");
+  expect(heading()).toBe(en.welcome.title);
+  expect(document.documentElement.lang).toBe("en");
 });

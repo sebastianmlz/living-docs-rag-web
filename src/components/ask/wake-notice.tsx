@@ -2,7 +2,9 @@
 
 import { useEffect, useLayoutEffect, useState } from "react";
 
+import { SwapText } from "@/components/i18n/swap-text";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
+import { prefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const EXIT_FALLBACK_MS = 200;
@@ -11,14 +13,6 @@ export type WakeNoticeTexts = Pick<Dictionary["ask"], "waking" | "wakingHint">;
 
 export function wakeMessage(texts: WakeNoticeTexts): string {
   return `${texts.waking} ${texts.wakingHint}`;
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
 }
 
 type WakeNoticeProps = {
@@ -78,7 +72,7 @@ export function WakeNotice({ open, texts, className }: WakeNoticeProps) {
       }}
     >
       <p className="text-sm leading-[1.4] text-muted-foreground">
-        {wakeMessage(texts)}
+        <SwapText text={wakeMessage(texts)} />
       </p>
       <div
         data-testid="wake-bar"

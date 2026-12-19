@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 
+import { SwapText } from "@/components/i18n/swap-text";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -114,7 +115,7 @@ export function Composer({
         disabled={busy || !submittable}
         className="h-11 shrink-0 rounded-lg px-4 text-sm font-medium"
       >
-        {texts.submit}
+        <SwapText text={texts.submit} />
       </Button>
     </form>
   );

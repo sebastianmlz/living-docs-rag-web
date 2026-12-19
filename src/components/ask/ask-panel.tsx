@@ -21,6 +21,7 @@ import { statusPhase } from "@/lib/ask/status";
 import { fill } from "@/lib/i18n/format";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
 import type { Locale } from "@/lib/i18n/locales";
+import { prefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { Answer } from "./answer";
@@ -297,10 +298,10 @@ export function AskPanel({
     currentIdRef.current = state.id;
     if (state.id === 0) return;
     dismissLastToast();
-    const reduced =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    window.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
   }, [state.id, dismissLastToast]);
 
   return (

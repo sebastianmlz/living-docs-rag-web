@@ -1,6 +1,7 @@
 "use client";
 
 import { useLanguage } from "@/components/i18n/language-provider";
+import { SwapText } from "@/components/i18n/swap-text";
 
 export function SiteFooter() {
   const { dict } = useLanguage();
@@ -12,7 +13,7 @@ export function SiteFooter() {
           data-testid="disclaimer"
           className="text-sm leading-[1.4] text-muted-foreground"
         >
-          {dict.footer.disclaimer}
+          <SwapText text={dict.footer.disclaimer} />
         </p>
       </div>
     </footer>
