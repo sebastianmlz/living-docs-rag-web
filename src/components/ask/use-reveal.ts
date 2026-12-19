@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { nextShown } from "@/lib/ask/reveal";
+import { prefersReducedMotion, REDUCED_MOTION_QUERY } from "@/lib/motion";
 
 const REVEAL_INTERVAL_MS = 40;
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 type UseRevealOptions = {
   instant?: boolean;
@@ -34,14 +34,7 @@ function getImmediateModeSnapshot(): boolean {
   if (typeof document !== "undefined" && document.visibilityState === "hidden") {
     return true;
   }
-  if (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia(REDUCED_MOTION_QUERY).matches
-  ) {
-    return true;
-  }
-  return false;
+  return prefersReducedMotion();
 }
 
 function getServerImmediateModeSnapshot(): boolean {

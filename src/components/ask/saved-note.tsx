@@ -1,3 +1,4 @@
+import { SwapText } from "@/components/i18n/swap-text";
 import { formatSavedDate } from "@/lib/ask/saved-date";
 import { fill } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/locales";
@@ -20,7 +21,7 @@ export function SavedNote({ text }: SavedNoteProps) {
       data-testid="saved-note"
       className="mt-4 text-sm leading-[1.4] text-muted-foreground"
     >
-      {text}
+      <SwapText text={text} />
     </p>
   );
 }

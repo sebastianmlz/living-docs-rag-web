@@ -1,11 +1,12 @@
+"use client";
+
 import { FastApiLogo } from "@/components/brand/fastapi-logo";
-import type { Dictionary } from "@/lib/i18n/get-dictionary";
+import { useLanguage } from "@/components/i18n/language-provider";
+import { SwapText } from "@/components/i18n/swap-text";
 
-type CompactHeaderProps = {
-  dict: Dictionary;
-};
+export function CompactHeader() {
+  const { dict } = useLanguage();
 
-export function CompactHeader({ dict }: CompactHeaderProps) {
   return (
     <div
       data-slot="compact-header"
@@ -16,7 +17,7 @@ export function CompactHeader({ dict }: CompactHeaderProps) {
         className="size-6 shrink-0 xl:size-7"
       />
       <h1 className="text-[0.9375rem] font-semibold leading-[1.25] tracking-[-0.01em] text-foreground text-balance sm:text-base xl:text-xl">
-        {dict.compact.title}
+        <SwapText text={dict.compact.title} />
       </h1>
     </div>
   );

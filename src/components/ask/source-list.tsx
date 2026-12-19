@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useId } from "react";
 
+import { SwapText } from "@/components/i18n/swap-text";
 import { safeUrl, splitSection } from "@/lib/ask/citations";
 import type { AskSource } from "@/lib/ask/events";
 import { isSourceMarked, type MarkTarget } from "@/lib/ask/marking";
@@ -33,7 +34,7 @@ export function SourceList({ sources, title, texts, cited }: SourceListProps) {
       {/* Desde 1280px la caja y las fuentes van en columnas distintas: no se descuenta la caja; se reserva el pie y se mantiene al menos 20rem (hasta 100svh − 3rem). */}
       <div className="xl:sticky xl:top-6 xl:flex xl:max-h-[min(calc(100svh-3rem),max(20rem,calc(100svh-13rem)))] xl:flex-col">
         <h3 id={headingId} className="text-base font-semibold leading-[1.6]">
-          {title}
+          <SwapText text={title} />
         </h3>
         <ol
           role="list"

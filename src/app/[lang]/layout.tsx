@@ -5,6 +5,7 @@ import {
 } from "next/font/google";
 import { notFound } from "next/navigation";
 
+import { LanguageProvider } from "@/components/i18n/language-provider";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ThemeScript } from "@/components/theme/theme-script";
@@ -58,8 +59,6 @@ export default async function RootLayout({
     notFound();
   }
 
-  const dict = getDictionary(lang);
-
   return (
     <html
       lang={lang}
@@ -69,9 +68,11 @@ export default async function RootLayout({
       {/* relative: el encabezado compacto de AskPanel se ubica sobre la fila del encabezado. */}
       <body className="relative min-h-full flex flex-col">
         <ThemeScript />
-        <SiteHeader lang={lang} dict={dict} />
-        {children}
-        <SiteFooter dict={dict} />
+        <LanguageProvider initialLocale={lang}>
+          <SiteHeader />
+          {children}
+          <SiteFooter />
+        </LanguageProvider>
       </body>
     </html>
   );

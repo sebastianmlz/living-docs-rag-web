@@ -40,6 +40,8 @@ export type CodeBlockProps = Omit<React.ComponentProps<'div'>, 'children'> & {
     copyLabel?: string
     /** Accessible label for the copy button after copying. */
     copiedLabel?: string
+    /** Language tag for the copy button labels when they differ from surrounding content. */
+    copyLang?: string
     /** Optional 1-based line numbers to highlight with an accent wash. Off when omitted. */
     highlightLines?: number[]
 }
@@ -167,11 +169,13 @@ function CopyButton({
     code,
     copyLabel,
     copiedLabel,
+    copyLang,
     floating,
 }: {
     code: string
     copyLabel: string
     copiedLabel: string
+    copyLang?: string
     floating?: boolean
 }) {
     const [copied, setCopied] = useState(false)
@@ -230,6 +234,7 @@ function CopyButton({
             <motion.button
                 type='button'
                 data-slot='code-block-copy'
+                lang={copyLang}
                 aria-label={copied ? copiedLabel : copyLabel}
                 onClick={copy}
                 whileTap={reduceMotion ? undefined : { scale: 0.9 }}
@@ -280,7 +285,7 @@ function CopyButton({
                     )}
                 </AnimatePresence>
             </motion.button>
-            <span role='status' className='sr-only'>
+            <span role='status' lang={copyLang} className='sr-only'>
                 {copied ? copiedLabel : ''}
             </span>
         </>
@@ -299,6 +304,7 @@ export function CodeBlock({
     showCopyButton = true,
     copyLabel = 'Copy code',
     copiedLabel = 'Copied',
+    copyLang,
     highlightLines,
     className,
     style,
@@ -356,6 +362,7 @@ export function CodeBlock({
                             code={trimmed}
                             copyLabel={copyLabel}
                             copiedLabel={copiedLabel}
+                            copyLang={copyLang}
                         />
                     )}
                 </div>
@@ -366,6 +373,7 @@ export function CodeBlock({
                     code={trimmed}
                     copyLabel={copyLabel}
                     copiedLabel={copiedLabel}
+                    copyLang={copyLang}
                     floating
                 />
             )}

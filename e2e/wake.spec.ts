@@ -137,11 +137,11 @@ test("CA-1: al cambiar de idioma durante la carga el aviso sigue, sin otro GET /
   // Desde acá el tiempo ya no cambia nada, y la navegación no depende del reloj.
   await page.clock.resume();
   await page
-    .getByRole("navigation", { name: "Idioma" })
-    .getByRole("link", { name: "English" })
+    .getByRole("group", { name: "Idioma" })
+    .getByRole("button", { name: "English" })
     .click();
 
-  const notice = page.getByTestId("wake-notice").filter({ visible: true });
+  const notice = page.getByTestId("wake-notice");
   await expect(notice).toHaveText(en.notice);
   await expect(announced(page, en.waking)).toHaveText(en.notice);
   expect(health.count()).toBe(1);
@@ -339,26 +339,30 @@ test.describe("salida del aviso", () => {
     expect(shown.filter((sample) => sample.at - sentAt > 80)).toEqual([]);
   });
 
-  test("CA-3: al volver a una página oculta el aviso ya resuelto no reaparece", async ({ page }) => {
+  test("CA-11: con el aviso ya resuelto, cambiar de idioma no lo hace reaparecer", async ({ page }) => {
     const health = await holdHealth(page);
     await page.goto("/es");
-    const notice = page.getByTestId("wake-notice").filter({ visible: true });
+    const notice = page.getByTestId("wake-notice");
     await expect(notice).toHaveText(es.notice);
-    const language = (name: string, link: string) =>
-      page.getByRole("navigation", { name }).getByRole("link", { name: link });
+    const html = page.locator("html");
+    const language = (name: string, button: string) =>
+      page.getByRole("group", { name }).getByRole("button", { name: button });
 
     await language("Idioma", "English").click();
+    await expect(html).toHaveAttribute("lang", "en");
     await expect(notice).toHaveText(en.notice);
     await health.release("ok");
     await expect(notice).toHaveCount(0);
 
     const read = await recordNotice(page);
     await language("Language", "Español").click();
+    await expect(html).toHaveAttribute("lang", "es");
     await expect(page.getByRole("textbox", { name: es.label })).toBeVisible();
     await page.waitForTimeout(800);
 
     const { samples } = await read();
     expect(samples.length).toBeGreaterThan(0);
     expect(samples.filter((sample) => sample.opacity !== null)).toEqual([]);
+    expect(health.count()).toBe(1);
   });
 });

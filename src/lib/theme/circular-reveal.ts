@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "@/lib/motion";
+
 export type RevealOrigin = {
   x: number;
   y: number;
@@ -5,7 +7,6 @@ export type RevealOrigin = {
 
 const REVEAL_DURATION_MS = 450;
 const REVEAL_EASING = "cubic-bezier(0.2, 0, 0, 1)";
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 export function withCircularReveal(
   origin: RevealOrigin,
@@ -13,7 +14,7 @@ export function withCircularReveal(
 ): void {
   if (
     typeof document.startViewTransition !== "function" ||
-    window.matchMedia(REDUCED_MOTION_QUERY).matches
+    prefersReducedMotion()
   ) {
     update();
     return;

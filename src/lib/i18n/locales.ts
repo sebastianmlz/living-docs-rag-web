@@ -4,6 +4,8 @@ export type Locale = (typeof LOCALES)[number];
 
 export const LANG_COOKIE = "lang";
 
+export const LANG_COOKIE_MAX_AGE = 31536000;
+
 export const SITE_NAME = "living-docs-rag";
 
 export const LOCALE_LABELS = {

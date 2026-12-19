@@ -6,6 +6,7 @@ import type { Options } from "react-markdown";
 
 import type { AskSource } from "@/lib/ask/events";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
+import type { Locale } from "@/lib/i18n/locales";
 import { rehypeCitations } from "@/lib/markdown/rehype-citations";
 import { rehypeWordFade } from "@/lib/markdown/rehype-word-fade";
 
@@ -14,6 +15,7 @@ type AnswerTexts = Pick<Dictionary["ask"], "copyCode" | "copied">;
 type MarkdownAnswerProps = {
   text: string;
   texts: AnswerTexts;
+  uiLang: Locale;
   sources: AskSource[];
   onReady?: () => void;
 };
@@ -24,7 +26,7 @@ const MarkdownAnswer = dynamic(
     const [
       { default: Markdown },
       { default: remarkGfm },
-      { createMarkdownComponents },
+      { markdownComponents, MarkdownCopyTextsProvider },
     ] = await Promise.all([
       import("react-markdown"),
       import("remark-gfm"),
@@ -35,6 +37,7 @@ const MarkdownAnswer = dynamic(
     return function MarkdownAnswer({
       text,
       texts,
+      uiLang,
       sources,
       onReady,
     }: MarkdownAnswerProps) {
@@ -47,23 +50,21 @@ const MarkdownAnswer = dynamic(
         const ids = sourceIds ? sourceIds.split(",").map(Number) : [];
         return [[rehypeCitations, { ids: new Set(ids) }], rehypeWordFade];
       }, [sourceIds]);
-      const components = useMemo(
-        () =>
-          createMarkdownComponents({
-            copyCode: texts.copyCode,
-            copied: texts.copied,
-          }),
-        [texts.copyCode, texts.copied],
+      const copyTexts = useMemo(
+        () => ({ copyCode: texts.copyCode, copied: texts.copied, lang: uiLang }),
+        [texts.copyCode, texts.copied, uiLang],
       );
 
       return (
-        <Markdown
-          remarkPlugins={remarkPlugins}
-          rehypePlugins={rehypePlugins}
-          components={components}
-        >
-          {text}
-        </Markdown>
+        <MarkdownCopyTextsProvider texts={copyTexts}>
+          <Markdown
+            remarkPlugins={remarkPlugins}
+            rehypePlugins={rehypePlugins}
+            components={markdownComponents}
+          >
+            {text}
+          </Markdown>
+        </MarkdownCopyTextsProvider>
       );
     };
   },
@@ -72,18 +73,29 @@ const MarkdownAnswer = dynamic(
 
 type AnswerProps = MarkdownAnswerProps & {
   busy: boolean;
+  contentLang?: Locale;
 };
 
-export function Answer({ text, busy, texts, sources, onReady }: AnswerProps) {
+export function Answer({
+  text,
+  busy,
+  texts,
+  uiLang,
+  contentLang,
+  sources,
+  onReady,
+}: AnswerProps) {
   return (
     <section
       data-testid="answer"
+      lang={contentLang}
       aria-busy={busy}
       className="answer min-w-0 break-words text-base leading-[1.6] text-foreground [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
     >
       <MarkdownAnswer
         text={text}
         texts={texts}
+        uiLang={uiLang}
         sources={sources}
         onReady={onReady}
       />

@@ -34,6 +34,7 @@ function startSubmitTransition(action: () => void) {
 
 export function useAsk(lang: Locale) {
   const [state, dispatch] = useReducer(askReducer, initialAskState);
+  const [contentLang, setContentLang] = useState<Locale | null>(null);
   const [waitingExamples, setWaitingExamples] = useState(false);
   const inFlightRef = useRef(false);
   const examplesRef = useRef<ExamplesCache | null>(null);
@@ -89,6 +90,7 @@ export function useAsk(lang: Locale) {
       inFlightRef.current = true;
 
       startSubmitTransition(() => {
+        setContentLang(null);
         dispatch({ type: "submit", question, now: Date.now() });
       });
 
@@ -101,8 +103,9 @@ export function useAsk(lang: Locale) {
     (question: string) => {
       if (inFlightRef.current) return;
 
+      const exampleLang = lang;
       const cache = examplesRef.current;
-      if (cache && cache.lang === lang && cache.loaded !== null) {
+      if (cache && cache.lang === exampleLang && cache.loaded !== null) {
         const answer = cache.loaded.get(question);
         if (!answer) {
           submit(question);
@@ -110,6 +113,7 @@ export function useAsk(lang: Locale) {
         }
         const now = Date.now();
         startSubmitTransition(() => {
+          setContentLang(exampleLang);
           dispatch({ type: "submit", question, now });
           dispatch({ type: "saved", answer, now });
         });
@@ -119,9 +123,12 @@ export function useAsk(lang: Locale) {
       inFlightRef.current = true;
       setWaitingExamples(true);
       const promise =
-        cache && cache.lang === lang ? cache.promise : loadSavedExamples(lang);
+        cache && cache.lang === exampleLang
+          ? cache.promise
+          : loadSavedExamples(exampleLang);
 
       startSubmitTransition(() => {
+        setContentLang(null);
         dispatch({ type: "submit", question, now: Date.now() });
       });
 
@@ -130,6 +137,7 @@ export function useAsk(lang: Locale) {
         const answer = loaded.get(question);
         if (answer) {
           inFlightRef.current = false;
+          setContentLang(exampleLang);
           dispatch({ type: "saved", answer, now: Date.now() });
         } else {
           runStream(question);
@@ -139,5 +147,12 @@ export function useAsk(lang: Locale) {
     [lang, runStream, submit],
   );
 
-  return { state, waitingExamples, submit, submitExample, markRevealed };
+  return {
+    state,
+    contentLang,
+    waitingExamples,
+    submit,
+    submitExample,
+    markRevealed,
+  };
 }

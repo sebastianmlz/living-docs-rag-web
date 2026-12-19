@@ -1,58 +1,44 @@
 "use client";
 
-import Link from "next/link";
-
-import {
-  LANG_COOKIE,
-  type Locale,
-  LOCALE_LABELS,
-  LOCALES,
-} from "@/lib/i18n/locales";
+import { useLanguage } from "@/components/i18n/language-provider";
+import { LOCALE_LABELS, LOCALES } from "@/lib/i18n/locales";
 import { cn } from "@/lib/utils";
 
-const LANG_COOKIE_MAX_AGE = 31536000;
-const LANG_TRANSITION_TYPES: string[] = ["lang-switch"];
+export function LanguageSwitcher() {
+  const { lang, dict, selectLanguage } = useLanguage();
 
-function persistLocale(locale: Locale) {
-  document.cookie = `${LANG_COOKIE}=${locale}; path=/; max-age=${LANG_COOKIE_MAX_AGE}; samesite=lax`;
-}
-
-type LanguageSwitcherProps = {
-  currentLocale: Locale;
-  navLabel: string;
-};
-
-export function LanguageSwitcher({
-  currentLocale,
-  navLabel,
-}: LanguageSwitcherProps) {
   return (
-    <nav aria-label={navLabel} className="flex items-center gap-1">
+    <div
+      role="group"
+      aria-label={dict.header.languageNav}
+      className="flex items-center gap-1"
+    >
       {LOCALES.map((locale) => {
         const label = LOCALE_LABELS[locale];
-        const isCurrent = locale === currentLocale;
+        const isCurrent = locale === lang;
 
         return (
-          <Link
+          <button
             key={locale}
-            href={`/${locale}`}
-            hrefLang={locale}
+            type="button"
             lang={locale}
             aria-label={label.name}
-            aria-current={isCurrent ? "page" : undefined}
-            transitionTypes={LANG_TRANSITION_TYPES}
-            onClick={() => persistLocale(locale)}
+            aria-pressed={isCurrent}
+            onClick={(event) => {
+              event.currentTarget.focus({ preventScroll: true });
+              selectLanguage(locale);
+            }}
             className={cn(
-              "inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg px-2 text-sm font-medium transition-colors duration-[var(--duration-fast)]",
+              "inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-medium transition-colors duration-[var(--duration-fast)] motion-reduce:transition-none",
               isCurrent
                 ? "text-foreground underline decoration-primary decoration-2 underline-offset-[6px]"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
             {label.short}
-          </Link>
+          </button>
         );
       })}
-    </nav>
+    </div>
   );
 }
