@@ -99,10 +99,9 @@ test.describe("botón de tema", () => {
     await expect(page.locator("html")).toHaveClass(dark);
 
     await page
-      .getByRole("navigation", { name: "Idioma" })
-      .getByRole("link", { name: "English" })
+      .getByRole("group", { name: "Idioma" })
+      .getByRole("button", { name: "English" })
       .click();
-    await expect(page).toHaveURL(/\/en$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("html")).toHaveClass(dark);
     await expect(

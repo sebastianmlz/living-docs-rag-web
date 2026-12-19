@@ -5,7 +5,7 @@
 Issue: #70
 Rama: feat/008-switch-language-in-place
 
-- [ ] T1: El idioma cambia en el navegador, sin navegar.
+- [x] T1: El idioma cambia en el navegador, sin navegar.
   - Agrega `LanguageProvider` y `useLanguage`. El encabezado, la bienvenida, la conversación y el pie toman sus textos de ahí, así que al cambiar nada se desmonta.
   - El selector pasa de links a botones. También cambian `lang`, el título y la descripción del documento.
   - Se borra la cascada por bloques (`LangSwap`, su CSS y el tipo `lang-switch`): dependía de la navegación. Hasta T5, el cambio no tiene animación.

@@ -26,8 +26,8 @@ export function ExampleQuestions({ texts, onPick }: ExampleQuestionsProps) {
         aria-labelledby={labelId}
         className="mt-1 flex w-full flex-col items-start sm:mt-1.5 sm:gap-0.5"
       >
-        {texts.questions.map((question) => (
-          <li key={question} className="max-w-full">
+        {texts.questions.map((question, index) => (
+          <li key={index} className="max-w-full">
             <Button
               type="button"
               variant="link"

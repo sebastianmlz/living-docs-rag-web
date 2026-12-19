@@ -643,7 +643,7 @@ test("CA-9: una pregunta escrita igual a un ejemplo va a la API", async ({ page 
   await expect(page.getByTestId("saved-note")).toHaveCount(0);
 });
 
-test("CA-7: si se cambia de idioma mientras llega el archivo, al volver se ve la guardada y la caja queda habilitada", async ({
+test("CA-9: si se cambia de idioma mientras llega el archivo, la guardada llega en el idioma en que se eligió", async ({
   page,
 }) => {
   await mockHealth(page);
@@ -657,26 +657,18 @@ test("CA-7: si se cambia de idioma mientras llega el archivo, al volver se ve la
   await expect(page.getByTestId("ask-status")).toContainText(savedTexts.es.searching);
 
   await page
-    .getByRole("navigation", { name: "Idioma" })
-    .getByRole("link", { name: "English" })
+    .getByRole("group", { name: "Idioma" })
+    .getByRole("button", { name: "English" })
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: languages[1].title })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByTestId("ask-status")).toContainText(savedTexts.en.searching);
 
-  // El archivo llega con la página en español oculta: se le da tiempo de procesarlo antes de volver.
-  const arrived = page.waitForResponse("**/examples/es.json");
   examples.release();
-  await (await arrived).finished();
-  await page.waitForTimeout(1_000);
-
-  await page
-    .getByRole("navigation", { name: "Language" })
-    .getByRole("link", { name: "Español" })
-    .click();
 
   await expect(page.getByRole("heading", { level: 2, name: es.questions[0] })).toBeVisible();
-  await expect(page.getByTestId("saved-note")).toHaveText(savedTexts.es.note);
+  await expect(page.getByTestId("saved-note")).toHaveText(savedTexts.en.note);
   await expect(page.getByTestId("answer")).toContainText("Final");
   await expect(page.getByTestId("ask-status")).toHaveCount(0);
-  await expect(page.getByRole("textbox", { name: es.box })).toBeEnabled();
+  await expect(page.getByRole("textbox", { name: languages[1].box })).toBeEnabled();
   expect(requests).toEqual([]);
 });

@@ -6,7 +6,7 @@
 
 | Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
 | --- | --- | --- | --- | --- |
-| T1 | | | | |
+| T1 | agy (Neon high) | 0 | no | |
 | T2 | | | | |
 | T3 | | | | |
 | T4 | ninguno (solo tests) | | | |
@@ -19,6 +19,7 @@
 
 | Tarea | Observación | ¿Se tomó? |
 | --- | --- | --- |
+| T1 | `language-provider.tsx`: `setLang((current) => (current === next ? current : next))` equivale a `setLang(next)`; simplificar cuando T2 o T5 toquen el archivo | |
 
 ## Auditor (GPT-6.3 Astra)
 

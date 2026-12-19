@@ -81,7 +81,7 @@ test.describe("celular", () => {
     const compact = await box(
       page.getByRole("heading", { level: 1, name: "Búsqueda en la documentación de FastAPI" }),
     );
-    const languages = await box(banner.getByRole("navigation"));
+    const languages = await box(banner.getByRole("group", { name: "Idioma" }));
     expect(compact.x + compact.width).toBeLessThanOrEqual(languages.x);
     expect(Math.abs(centerY(compact) - centerY(languages))).toBeLessThanOrEqual(6);
   });

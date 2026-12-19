@@ -59,15 +59,15 @@ for (const t of languages) {
       banner.getByText("living-docs-rag", { exact: true }),
     ).toBeVisible();
 
-    const nav = banner.getByRole("navigation", { name: t.languageNav });
+    const nav = banner.getByRole("group", { name: t.languageNav });
     await expect(nav).toBeVisible();
-    await expect(nav.getByRole("link", { name: "Español" })).toHaveText("ES");
-    await expect(nav.getByRole("link", { name: "English" })).toHaveText("EN");
+    await expect(nav.getByRole("button", { name: "Español" })).toHaveText("ES");
+    await expect(nav.getByRole("button", { name: "English" })).toHaveText("EN");
     await expect(
-      nav.getByRole("link", {
+      nav.getByRole("button", {
         name: t.lang === "es" ? "Español" : "English",
       }),
-    ).toHaveAttribute("aria-current", "page");
+    ).toHaveAttribute("aria-pressed", "true");
 
     await expect(
       banner.getByRole("button", { name: t.toDark }),

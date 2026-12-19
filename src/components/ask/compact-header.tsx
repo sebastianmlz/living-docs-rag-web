@@ -1,11 +1,11 @@
+"use client";
+
 import { FastApiLogo } from "@/components/brand/fastapi-logo";
-import type { Dictionary } from "@/lib/i18n/get-dictionary";
+import { useLanguage } from "@/components/i18n/language-provider";
 
-type CompactHeaderProps = {
-  dict: Dictionary;
-};
+export function CompactHeader() {
+  const { dict } = useLanguage();
 
-export function CompactHeader({ dict }: CompactHeaderProps) {
   return (
     <div
       data-slot="compact-header"
