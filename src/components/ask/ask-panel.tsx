@@ -110,6 +110,7 @@ export function AskPanel({
   compactHeader,
   switchingLanguage = false,
 }: AskPanelProps) {
+  const history = useHistory();
   const {
     state,
     contentLang,
@@ -119,9 +120,11 @@ export function AskPanel({
     submitExample,
     openHistory,
     markRevealed,
-  } = useAsk(lang);
+  } = useAsk(lang, history?.syncEntries);
   const health = useHealth();
-  const history = useHistory();
+  const setHistoryBusy = history?.setBusy;
+  const registerHistoryOpen = history?.registerOpen;
+  const historyOpen = history?.open ?? false;
   const toasterId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const composerWrapRef = useRef<HTMLDivElement | null>(null);
@@ -261,13 +264,26 @@ export function AskPanel({
 
   // Registra cómo abrir una entrada del historial en esta conversación.
   useEffect(() => {
-    if (!history) return;
-    return history.registerOpen(openHistory);
-  }, [history, openHistory]);
+    if (!registerHistoryOpen) return;
+    return registerHistoryOpen(openHistory);
+  }, [registerHistoryOpen, openHistory]);
+
+  // Informa al panel de historial si hay una respuesta en curso.
+  useEffect(() => {
+    if (!setHistoryBusy) return;
+    setHistoryBusy(busy);
+  }, [setHistoryBusy, busy]);
+
+  useEffect(() => {
+    if (!setHistoryBusy) return;
+    return () => {
+      setHistoryBusy(false);
+    };
+  }, [setHistoryBusy]);
 
   // Devuelve el foco al terminar o fallar (una vez por `id`). Antes de pintar: si no, quien llega a
   // apretar Tab apenas aparece la tarjeta de error pierde el foco cuando el efecto corre después.
-  // Si la respuesta vino del historial, el foco queda en el botón "Historial".
+  // Si la respuesta vino del historial o el panel está abierto, el foco no sale de donde está.
   useLayoutEffect(() => {
     if (
       (state.phase === "complete" || restoreQuestion) &&
@@ -276,9 +292,11 @@ export function AskPanel({
       focusedIdRef.current !== state.id
     ) {
       focusedIdRef.current = state.id;
-      textareaRef.current?.focus();
+      if (!historyOpen) {
+        textareaRef.current?.focus();
+      }
     }
-  }, [state.phase, state.id, restoreQuestion, locked, fromHistory]);
+  }, [state.phase, state.id, restoreQuestion, locked, fromHistory, historyOpen]);
 
   // Si el idioma cambia con el aviso a la vista, se cierra para que no quede en el idioma anterior.
   useEffect(() => {

@@ -37,13 +37,20 @@ function startSubmitTransition(action: () => void) {
   });
 }
 
-export function useAsk(lang: Locale) {
+export function useAsk(
+  lang: Locale,
+  onHistorySaved?: (entries: HistoryEntry[]) => void,
+) {
   const [state, dispatch] = useReducer(askReducer, initialAskState);
   const [contentLang, setContentLang] = useState<Locale | null>(null);
   const [fromHistory, setFromHistory] = useState(false);
   const [waitingExamples, setWaitingExamples] = useState(false);
   const inFlightRef = useRef(false);
   const examplesRef = useRef<ExamplesCache | null>(null);
+  const onHistorySavedRef = useRef(onHistorySaved);
+  useEffect(() => {
+    onHistorySavedRef.current = onHistorySaved;
+  }, [onHistorySaved]);
 
   // Precarga las respuestas guardadas del idioma después de hidratar, sin esperar al clic.
   useEffect(() => {
@@ -81,12 +88,15 @@ export function useAsk(lang: Locale) {
               retrievalMs: event.data.retrieval_ms,
             });
             if (event.data.llm_called && text !== "" && !isNoAnswer(text)) {
-              saveToHistory({
+              const saved = saveToHistory({
                 question,
                 savedAt: localDate(new Date()),
                 text,
                 sources: sources ?? [],
               });
+              if (saved !== null) {
+                onHistorySavedRef.current?.(saved);
+              }
             }
           }
         }

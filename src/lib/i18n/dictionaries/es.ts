@@ -19,6 +19,7 @@ export const es = {
     empty:
       "Tus respuestas van a aparecer aquí, para leerlas de nuevo sin volver a preguntar.",
     note: "Se guarda solo en este navegador.",
+    busy: "Podrás abrir una cuando termine la respuesta en curso.",
   },
   welcome: {
     logoLabel: "Logo de FastAPI",

@@ -17,8 +17,11 @@ type OpenEntryHandler = (entry: HistoryEntry) => void;
 
 export type HistoryValue = {
   open: boolean;
+  busy: boolean;
   entries: readonly HistoryEntry[];
   setOpen: (open: boolean) => void;
+  setBusy: (busy: boolean) => void;
+  syncEntries: (entries: HistoryEntry[]) => void;
   selectEntry: (entry: HistoryEntry) => void;
   onOpenChangeComplete: (open: boolean) => void;
   registerOpen: (handler: OpenEntryHandler) => () => void;
@@ -28,11 +31,15 @@ const HistoryContext = createContext<HistoryValue | null>(null);
 
 export function HistoryProvider({ children }: { children: ReactNode }) {
   const [open, setOpenState] = useState(false);
+  const [busy, setBusyState] = useState(false);
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
+  const openRef = useRef(false);
+  const busyRef = useRef(false);
   const openHandlerRef = useRef<OpenEntryHandler | null>(null);
   const pendingEntryRef = useRef<HistoryEntry | null>(null);
 
   const setOpen = useCallback((next: boolean) => {
+    openRef.current = next;
     // Lee del navegador solo al abrir el panel: así SSR e hidratación coinciden y recoge lo guardado en otras pestañas.
     if (next) {
       pendingEntryRef.current = null;
@@ -41,8 +48,21 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
     setOpenState(next);
   }, []);
 
+  const setBusy = useCallback((next: boolean) => {
+    busyRef.current = next;
+    setBusyState(next);
+  }, []);
+
+  const syncEntries = useCallback((next: HistoryEntry[]) => {
+    if (openRef.current) {
+      setEntries(next);
+    }
+  }, []);
+
   const selectEntry = useCallback((entry: HistoryEntry) => {
+    if (busyRef.current) return;
     pendingEntryRef.current = entry;
+    openRef.current = false;
     setOpenState(false);
   }, []);
 
@@ -67,13 +87,26 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
   const value = useMemo<HistoryValue>(
     () => ({
       open,
+      busy,
       entries,
       setOpen,
+      setBusy,
+      syncEntries,
       selectEntry,
       onOpenChangeComplete,
       registerOpen,
     }),
-    [open, entries, setOpen, selectEntry, onOpenChangeComplete, registerOpen],
+    [
+      open,
+      busy,
+      entries,
+      setOpen,
+      setBusy,
+      syncEntries,
+      selectEntry,
+      onOpenChangeComplete,
+      registerOpen,
+    ],
   );
 
   return <HistoryContext value={value}>{children}</HistoryContext>;

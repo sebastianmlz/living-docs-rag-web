@@ -33,7 +33,7 @@ Rama: feat/009-answer-history
   - archivos: `src/components/history/history-provider.tsx`, `src/components/history/history-panel.tsx`, `src/components/ask/use-ask.ts`, `src/components/ask/ask-panel.tsx`, `src/components/ask/composer.tsx`, `src/lib/ask/state.ts`; tests: `src/lib/ask/state.test.ts`, `e2e/history.spec.ts`
   - complejidad: media
 
-- [ ] T5: El panel abierto mientras llega una respuesta.
+- [x] T5: El panel abierto mientras llega una respuesta.
   - Las entradas se deshabilitan, con una línea que lo explica, y se habilitan solas al terminar o fallar. La respuesta nueva aparece en la lista apenas se guarda, pero ninguna se habilita hasta que su texto terminó de revelarse.
   - Al terminar, la conversación ya no se lleva el foco si el panel está abierto.
   - cubre: CA-7

@@ -695,3 +695,129 @@ test.describe("con el límite diario", () => {
     expect(requests).toHaveLength(2);
   });
 });
+
+// T5: el panel abierto mientras llega una respuesta.
+
+const busyTexts = {
+  es: "Podrás abrir una cuando termine la respuesta en curso.",
+  en: "You can open one when the current answer finishes.",
+} as const;
+
+// El foco está en algún elemento dentro del panel.
+const focusInside = (panel: ReturnType<typeof historyPanel>) =>
+  panel.evaluate((el) => el.contains(document.activeElement) && el !== document.activeElement);
+
+async function expectEntriesDisabled(panel: ReturnType<typeof historyPanel>, count: number) {
+  const entries = panel.getByTestId("history-entry");
+  await expect(entries).toHaveCount(count);
+  for (let i = 0; i < count; i++) {
+    await expect(entries.nth(i).getByRole("button").first()).toBeDisabled();
+  }
+}
+
+async function expectEntriesEnabled(panel: ReturnType<typeof historyPanel>, count: number) {
+  const entries = panel.getByTestId("history-entry");
+  await expect(entries).toHaveCount(count);
+  for (let i = 0; i < count; i++) {
+    await expect(entries.nth(i).getByRole("button").first()).toBeEnabled();
+  }
+}
+
+const doneEvent = ["done", { retrieval_ms: 40, llm_called: true, model: "m" }] as [string, unknown];
+
+for (const t of languages) {
+  test(`CA-7: en /${t.lang} con el panel abierto las entradas esperan y se habilitan solas al terminar`, async ({
+    page,
+  }) => {
+    const seeded = [1, 2].map(sampleEntry);
+    await seedHistory(page, seeded);
+    const hand = await streamAskByHand(page);
+    await page.goto(`/${t.lang}`);
+    const question = "Una pregunta en curso";
+    await ask(page, t, question);
+    await hand.push(sse([["sources", sampleSources], ["delta", { text: "Empieza " }]]));
+
+    await historyButton(page, t.lang).click();
+    const panel = historyPanel(page, t.lang);
+    await expect(panel).toBeVisible();
+    await expectEntriesDisabled(panel, 2);
+    await expect(panel.getByTestId("history-busy")).toHaveText(busyTexts[t.lang]);
+
+    await hand.push(sse([["delta", { text: "y termina [1]." }], doneEvent]));
+
+    await expect(panel.getByTestId("history-entry")).toHaveCount(3);
+    await expect(panel.getByTestId("history-entry").nth(0)).toContainText(question);
+    await expect(panel.getByTestId("history-entry").nth(1)).toContainText(seeded[0].question);
+    await expectEntriesEnabled(panel, 3);
+    await expect(panel.getByTestId("history-busy")).toHaveCount(0);
+    await expect(panel).toBeVisible();
+    await expect.poll(() => focusInside(panel)).toBe(true);
+
+    await panel.getByRole("button", { name: panelTexts[t.lang].close }).click();
+    await expect(panel).toBeHidden();
+    await expect(historyButton(page, t.lang)).toBeFocused();
+  });
+}
+
+test.describe("CA-7 con movimiento", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("CA-7: entre done y el final del revelado la nueva ya está en la lista pero todas siguen deshabilitadas", async ({
+    page,
+  }) => {
+    const seeded = [1, 2].map(sampleEntry);
+    await seedHistory(page, seeded);
+    const hand = await streamAskByHand(page);
+    await page.clock.install({ time: NOW });
+    await page.goto("/es");
+    await ask(page, languages[0], "¿Qué es Depends?");
+    await hand.push(sse([["sources", sampleSources]]));
+
+    await historyButton(page, "es").click();
+    const panel = historyPanel(page, "es");
+    await expect(panel).toBeVisible();
+    await expect(panel.getByTestId("history-busy")).toBeVisible();
+    await page.waitForTimeout(500);
+
+    await page.clock.pauseAt(new Date(NOW.getTime() + 120_000));
+    await hand.push(
+      sse([...longDeltas.map((text): [string, unknown] => ["delta", { text }]), doneEvent]),
+    );
+
+    await expect(panel.getByTestId("history-entry")).toHaveCount(3);
+    await expect(panel.getByTestId("history-entry").nth(0)).toContainText("¿Qué es Depends?");
+    await expectEntriesDisabled(panel, 3);
+    await expect(panel.getByTestId("history-busy")).toBeVisible();
+
+    await page.clock.resume();
+    await expect(panel.getByTestId("history-busy")).toHaveCount(0, { timeout: 30_000 });
+    await expectEntriesEnabled(panel, 3);
+    await expect.poll(() => focusInside(panel)).toBe(true);
+  });
+});
+
+test("CA-7: si la respuesta falla las entradas se habilitan, sin ninguna nueva", async ({ page }) => {
+  const seeded = [1, 2].map(sampleEntry);
+  await seedHistory(page, seeded);
+  const hand = await streamAskByHand(page);
+  await page.goto("/es");
+  await ask(page, languages[0], "¿Qué es Depends?");
+  await hand.push(sse([["sources", sampleSources], ["delta", { text: "Texto parcial" }]]));
+
+  await historyButton(page, "es").click();
+  const panel = historyPanel(page, "es");
+  await expectEntriesDisabled(panel, 2);
+  await expect(panel.getByTestId("history-busy")).toBeVisible();
+
+  await hand.push(sse([["error", { code: "unavailable", message: "mensaje-interno-api" }]]));
+
+  await expect(panel.getByTestId("history-busy")).toHaveCount(0);
+  await expectEntriesEnabled(panel, 2);
+  expect(await storedHistory(page)).toEqual(seeded);
+  await expect(panel).toBeVisible();
+  await expect.poll(() => focusInside(panel)).toBe(true);
+
+  await panel.getByRole("button", { name: "Cerrar historial" }).click();
+  await expect(panel).toBeHidden();
+  await expect(historyButton(page, "es")).toBeFocused();
+});

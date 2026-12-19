@@ -25,7 +25,8 @@ export function HistoryPanel() {
   const listId = useId();
   if (!history) return null;
 
-  const { open, entries, setOpen, selectEntry, onOpenChangeComplete } = history;
+  const { open, busy, entries, setOpen, selectEntry, onOpenChangeComplete } =
+    history;
   const texts = dict.history;
 
   return (
@@ -68,6 +69,15 @@ export function HistoryPanel() {
           </SheetClose>
         </SheetHeader>
 
+        {busy && entries.length > 0 && (
+          <p
+            data-testid="history-busy"
+            className="border-b border-border px-4 py-2.5 text-sm leading-[1.4] text-muted-foreground"
+          >
+            {texts.busy}
+          </p>
+        )}
+
         <div className="flex-1 overflow-y-auto">
           {entries.length === 0 ? (
             <p
@@ -89,10 +99,11 @@ export function HistoryPanel() {
                   >
                     <button
                       type="button"
+                      disabled={busy}
                       aria-labelledby={questionId}
                       aria-describedby={dateId}
                       onClick={() => selectEntry(entry)}
-                      className="min-w-0 flex-1 cursor-pointer px-4 py-3 text-left transition-colors duration-[var(--duration-fast)] hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                      className="min-w-0 flex-1 cursor-pointer px-4 py-3 text-left transition-colors duration-[var(--duration-fast)] hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
                     >
                       <span
                         id={questionId}

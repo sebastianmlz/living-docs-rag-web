@@ -21,6 +21,7 @@ export const en = {
     empty:
       "Your answers will appear here, so you can read them again without asking twice.",
     note: "Saved only in this browser.",
+    busy: "You can open one when the current answer finishes.",
   },
   welcome: {
     logoLabel: "FastAPI logo",
