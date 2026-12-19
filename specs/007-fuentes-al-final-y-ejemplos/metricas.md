@@ -46,7 +46,7 @@
 | T9 | `design.md:165` todavía dice `today: string`; conviene alinearlo con `now: () => Date` al cerrar la spec | Sí, al cerrar la spec |
 | T10 | El e2e comprueba «un solo POST» una vez, apenas aparece la respuesta, igual que el resto de `examples.spec.ts` | No |
 | T11 | Los tests de 320px de `examples.spec.ts` siguen en el perfil de escritorio, donde la página mide 305px: es más exigente y no hace falta cambiarlos | No hace falta |
-| T12 | Un `[1]` dentro de un link no web ahora se ve como texto suelto y sigue sin ser cita, igual que cuenta `citedIds` | |
+| T12 | Un `[1]` dentro de un link no web ahora se ve como texto suelto y sigue sin ser cita, igual que cuenta `citedIds` | No |
 
 ## Auditor (GPT-6.3 Astra)
 

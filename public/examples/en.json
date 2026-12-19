@@ -2,15 +2,147 @@
   "examples": [
     {
       "question": "How do I declare an optional query parameter?",
-      "answer": null
+      "answer": {
+        "savedAt": "2026-12-19",
+        "sources": [
+          {
+            "id": 1,
+            "section": "Query Parameters > Optional parameters",
+            "url": "https://fastapi.tiangolo.com/tutorial/query-params/#optional-parameters",
+            "path": "tutorial/query-params.md"
+          },
+          {
+            "id": 2,
+            "section": "Query Parameter Models > Optional Query Parameter Models",
+            "url": "https://fastapi.tiangolo.com/tutorial/query-param-models/#optional-query-parameter-models",
+            "path": "tutorial/query-param-models.md"
+          },
+          {
+            "id": 3,
+            "section": "Query Parameters and String Validations > Alternative (old): `Query` as the default value",
+            "url": "https://fastapi.tiangolo.com/tutorial/query-params-str-validations/#alternative-old-query-as-the-default-value",
+            "path": "tutorial/query-params-str-validations.md"
+          },
+          {
+            "id": 4,
+            "section": "Query Parameters and String Validations",
+            "url": "https://fastapi.tiangolo.com/tutorial/query-params-str-validations/#query-parameters-and-string-validations",
+            "path": "tutorial/query-params-str-validations.md"
+          },
+          {
+            "id": 5,
+            "section": "Query Parameters and String Validations > Required parameters",
+            "url": "https://fastapi.tiangolo.com/tutorial/query-params-str-validations/#required-parameters",
+            "path": "tutorial/query-params-str-validations.md"
+          }
+        ],
+        "text": "You can declare an optional query parameter by setting its default value to `None` [1][4]:\n\n```python\nfrom fastapi import FastAPI\n\napp = FastAPI()\n\n\n@app.get(\"/items/{item_id}\")\nasync def read_item(item_id: str, q: str | None = None):\n    if q:\n        return {\"item_id\": item_id, \"q\": q}\n    return {\"item_id\": item_id}\n```\n\nIn this example, `q` is optional and defaults to `None` because of `= None` [1][4]. FastAPI automatically recognizes that `item_id` is a path parameter and `q` is a query parameter [1]. Using `str | None` also gives your editor better support and error detection [4].\n\nIf you also want to add validation with `Query`, you can combine it with `Annotated` and still set the default to `None` [5]:\n\n```python\nq: Annotated[str | None, Query(min_length=3)] = None\n```\n\n*(Older FastAPI code before version 0.95.0 used `Query(default=None)` as the default value instead of `Annotated`, such as `q: str | None = Query(default=None, max_length=50)`, though `Annotated` is recommended for new code [3].)*\n\nTo make an entire **query parameter model** optional, declare it with `| None` and a default of `None` [2]:\n\n```python\ndate_range: Annotated[DateRange | None, Query()] = None\n```\n\nIf you use `| None` **without** a default value, the parameter will still be required [2].",
+        "done": {
+          "retrieval_ms": 226,
+          "llm_called": true,
+          "model": "gemini-helium",
+          "first_token_ms": 2858,
+          "total_ms": 3096,
+          "input_tokens": 1960,
+          "output_tokens": 373
+        }
+      }
     },
     {
       "question": "How do I share logic between endpoints with Depends?",
-      "answer": null
+      "answer": {
+        "savedAt": "2026-12-19",
+        "sources": [
+          {
+            "id": 1,
+            "section": "Dependencies > First Steps > Import `Depends`",
+            "url": "https://fastapi.tiangolo.com/tutorial/dependencies/#import-depends",
+            "path": "tutorial/dependencies/index.md"
+          },
+          {
+            "id": 2,
+            "section": "Dependencies > First Steps > Declare the dependency, in the \"dependant\"",
+            "url": "https://fastapi.tiangolo.com/tutorial/dependencies/#declare-the-dependency-in-the-dependant",
+            "path": "tutorial/dependencies/index.md"
+          },
+          {
+            "id": 3,
+            "section": "Dependencies > First Steps > Declare the dependency, in the \"dependant\"",
+            "url": "https://fastapi.tiangolo.com/tutorial/dependencies/#declare-the-dependency-in-the-dependant",
+            "path": "tutorial/dependencies/index.md"
+          },
+          {
+            "id": 4,
+            "section": "Dependencies > Share `Annotated` dependencies",
+            "url": "https://fastapi.tiangolo.com/tutorial/dependencies/#share-annotated-dependencies",
+            "path": "tutorial/dependencies/index.md"
+          },
+          {
+            "id": 5,
+            "section": "Sub-dependencies > Using the same dependency multiple times",
+            "url": "https://fastapi.tiangolo.com/tutorial/dependencies/sub-dependencies/#using-the-same-dependency-multiple-times",
+            "path": "tutorial/dependencies/sub-dependencies.md"
+          }
+        ],
+        "text": "To share logic between endpoints using `Depends`, you can write your shared code once as a dependency function and pass it to `Depends()` in your *path operation functions* [2][3].\n\n### 1. Define and declare the dependency\nImport `Depends` from `fastapi` and define a function that takes parameters the same way a *path operation function* does [1][2]. Then, declare it as a parameter in your endpoints using `Annotated` and `Depends()` [1][2]:\n\n```python\nfrom typing import Annotated\n\nfrom fastapi import Depends, FastAPI\n\napp = FastAPI()\n\n\nasync def common_parameters(q: str | None = None, skip: int = 0, limit: int = 100):\n    return {\"q\": q, \"skip\": skip, \"limit\": limit}\n\n\n@app.get(\"/items/\")\nasync def read_items(commons: Annotated[dict, Depends(common_parameters)]):\n    return commons\n\n\n@app.get(\"/users/\")\nasync def read_users(commons: Annotated[dict, Depends(common_parameters)]):\n    return commons\n```\n[1][2]\n\nKey details on how `Depends` works:\n* Pass a single parameter to `Depends()`—something like a function—**without calling it** (do not add parentheses) [2].\n* You do not need to create a special class or \"register\" it anywhere in FastAPI [3].\n* On each request, FastAPI calls your dependency function with the appropriate parameters, retrieves its result, and assigns that result to the endpoint parameter [2].\n\n### 2. Avoid duplicating the `Annotated` declaration\nIf you reuse the same dependency across many *path operations*, you can store the `Annotated` value in a variable (a standard Python type alias) and reuse it in multiple places [4]:\n\n```python\nfrom typing import Annotated\n\nfrom fastapi import Depends, FastAPI\n\napp = FastAPI()\n\n\nasync def common_parameters(q: str | None = None, skip: int = 0, limit: int = 100):\n    return {\"q\": q, \"skip\": skip, \"limit\": limit}\n\n\nCommonsDep = Annotated[dict, Depends(common_parameters)]\n\n\n@app.get(\"/items/\")\nasync def read_items(commons: CommonsDep):\n    return commons\n\n\n@app.get(\"/users/\")\nasync def read_users(commons: CommonsDep):\n    return commons\n```\n[4]\n\nThis preserves type information for editor autocompletion, inline errors, and tools like `mypy` [4].",
+        "done": {
+          "retrieval_ms": 225,
+          "llm_called": true,
+          "model": "gemini-helium",
+          "first_token_ms": 10930,
+          "total_ms": 11180,
+          "input_tokens": 1927,
+          "output_tokens": 555
+        }
+      }
     },
     {
       "question": "How do I run multiple Uvicorn workers?",
-      "answer": null
+      "answer": {
+        "savedAt": "2026-12-19",
+        "sources": [
+          {
+            "id": 1,
+            "section": "Server Workers - Uvicorn with Workers > Multiple Workers",
+            "url": "https://fastapi.tiangolo.com/deployment/server-workers/#multiple-workers",
+            "path": "deployment/server-workers.md"
+          },
+          {
+            "id": 2,
+            "section": "Server Workers - Uvicorn with Workers",
+            "url": "https://fastapi.tiangolo.com/deployment/server-workers/#server-workers-uvicorn-with-workers",
+            "path": "deployment/server-workers.md"
+          },
+          {
+            "id": 3,
+            "section": "Server Workers - Uvicorn with Workers > Multiple Workers",
+            "url": "https://fastapi.tiangolo.com/deployment/server-workers/#multiple-workers",
+            "path": "deployment/server-workers.md"
+          },
+          {
+            "id": 4,
+            "section": "Server Workers - Uvicorn with Workers > Multiple Workers",
+            "url": "https://fastapi.tiangolo.com/deployment/server-workers/#multiple-workers",
+            "path": "deployment/server-workers.md"
+          },
+          {
+            "id": 5,
+            "section": "Server Workers - Uvicorn with Workers > Multiple Workers",
+            "url": "https://fastapi.tiangolo.com/deployment/server-workers/#multiple-workers",
+            "path": "deployment/server-workers.md"
+          }
+        ],
+        "text": "You can run multiple Uvicorn workers using the `--workers` command line option with either the `fastapi` command or the `uvicorn` command directly [2].\n\n### Using the `fastapi` command\nPass `--workers` to `fastapi run` (for example, to start 4 worker processes) [1][4]:\n\n```console\n$ fastapi run --workers 4 main.py\n```\n\n### Using the `uvicorn` command directly\nYou can also invoke `uvicorn` directly with `--workers` [3]:\n\n```console\n$ uv run uvicorn main:app --host 0.0.0.0 --port 8080 --workers 4\n```\n\nWhen started, Uvicorn prints the PID of the parent process (the process manager) and the PID of each worker process [1].",
+        "done": {
+          "retrieval_ms": 263,
+          "llm_called": true,
+          "model": "gemini-helium",
+          "first_token_ms": 2548,
+          "total_ms": 2818,
+          "input_tokens": 2255,
+          "output_tokens": 170
+        }
+      }
     }
   ]
 }

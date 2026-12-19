@@ -2,15 +2,147 @@
   "examples": [
     {
       "question": "¿Cómo declaro un parámetro de query opcional?",
-      "answer": null
+      "answer": {
+        "savedAt": "2026-12-19",
+        "sources": [
+          {
+            "id": 1,
+            "section": "Query Parameters > Optional parameters",
+            "url": "https://fastapi.tiangolo.com/tutorial/query-params/#optional-parameters",
+            "path": "tutorial/query-params.md"
+          },
+          {
+            "id": 2,
+            "section": "Query Parameter Models > Optional Query Parameter Models",
+            "url": "https://fastapi.tiangolo.com/tutorial/query-param-models/#optional-query-parameter-models",
+            "path": "tutorial/query-param-models.md"
+          },
+          {
+            "id": 3,
+            "section": "Query Parameters and String Validations > Required parameters",
+            "url": "https://fastapi.tiangolo.com/tutorial/query-params-str-validations/#required-parameters",
+            "path": "tutorial/query-params-str-validations.md"
+          },
+          {
+            "id": 4,
+            "section": "Query Parameters and String Validations > Alternative (old): `Query` as the default value",
+            "url": "https://fastapi.tiangolo.com/tutorial/query-params-str-validations/#alternative-old-query-as-the-default-value",
+            "path": "tutorial/query-params-str-validations.md"
+          },
+          {
+            "id": 5,
+            "section": "Query Parameters and String Validations",
+            "url": "https://fastapi.tiangolo.com/tutorial/query-params-str-validations/#query-parameters-and-string-validations",
+            "path": "tutorial/query-params-str-validations.md"
+          }
+        ],
+        "text": "Puedes declarar un parámetro de query opcional asignándole `None` como valor por defecto [1][5]:\n\n```python\nfrom fastapi import FastAPI\n\napp = FastAPI()\n\n\n@app.get(\"/items/{item_id}\")\nasync def read_item(item_id: str, q: str | None = None):\n    if q:\n        return {\"item_id\": item_id, \"q\": q}\n    return {\"item_id\": item_id}\n```\n\nEn este caso, el parámetro `q` será opcional y tendrá `None` por defecto [1]. FastAPI sabe que no es requerido gracias al valor por defecto `= None`, mientras que usar `str | None` permite que tu editor te dé un mejor soporte y detecte errores [5].\n\n### Con `Query` y validaciones adicionales\nSi quieres añadir validaciones o metadatos usando `Annotated` y `Query`, también puedes hacerlo manteniendo el valor por defecto `= None` [3]:\n\n```python\nq: Annotated[str | None, Query(min_length=3)] = None\n```\n\n*(En versiones anteriores de FastAPI, antes de la 0.95.0, se usaba `Query(default=None)` como valor por defecto en lugar de `Annotated`, aunque para código nuevo se recomienda usar `Annotated`)* [4].\n\n### Modelos de parámetros de query opcionales\nSi usas un modelo de Pydantic para agrupar parámetros de query, puedes hacerlo opcional declarándolo con `| None` y un valor por defecto `= None` [2]:\n\n```python\ndate_range: Annotated[DateRange | None, Query()] = None\n```\n\nSi no se envía ninguno de los campos del modelo, `date_range` será `None`; si se envía alguno, FastAPI validará el modelo y exigirá todos sus campos [2].",
+        "done": {
+          "retrieval_ms": 759,
+          "llm_called": true,
+          "model": "gemini-helium",
+          "first_token_ms": 3051,
+          "total_ms": 3820,
+          "input_tokens": 1916,
+          "output_tokens": 398
+        }
+      }
     },
     {
       "question": "¿Cómo comparto lógica entre endpoints con Depends?",
-      "answer": null
+      "answer": {
+        "savedAt": "2026-12-19",
+        "sources": [
+          {
+            "id": 1,
+            "section": "Dependencies > First Steps > Declare the dependency, in the \"dependant\"",
+            "url": "https://fastapi.tiangolo.com/tutorial/dependencies/#declare-the-dependency-in-the-dependant",
+            "path": "tutorial/dependencies/index.md"
+          },
+          {
+            "id": 2,
+            "section": "Dependencies > First Steps > Import `Depends`",
+            "url": "https://fastapi.tiangolo.com/tutorial/dependencies/#import-depends",
+            "path": "tutorial/dependencies/index.md"
+          },
+          {
+            "id": 3,
+            "section": "Dependencies > First Steps > Declare the dependency, in the \"dependant\"",
+            "url": "https://fastapi.tiangolo.com/tutorial/dependencies/#declare-the-dependency-in-the-dependant",
+            "path": "tutorial/dependencies/index.md"
+          },
+          {
+            "id": 4,
+            "section": "Dependencies > Share `Annotated` dependencies",
+            "url": "https://fastapi.tiangolo.com/tutorial/dependencies/#share-annotated-dependencies",
+            "path": "tutorial/dependencies/index.md"
+          },
+          {
+            "id": 5,
+            "section": "Sub-dependencies > Using the same dependency multiple times",
+            "url": "https://fastapi.tiangolo.com/tutorial/dependencies/sub-dependencies/#using-the-same-dependency-multiple-times",
+            "path": "tutorial/dependencies/sub-dependencies.md"
+          }
+        ],
+        "text": "Para compartir lógica entre endpoints (*path operations*) con `Depends`, escribes el código compartido una sola vez en una función y la pasas como parámetro a `Depends()` en los parámetros de cada *path operation function* [1][3].\n\n### 1. Declarar e importar la dependencia\nImporta `Depends` desde `fastapi` y `Annotated` desde `typing` [2][3]. Luego define tu función de dependencia (con los parámetros que necesite, igual que una *path operation function*) y pásala a `Depends()` **sin llamarla** (sin paréntesis al final) [3]:\n\n```python\nfrom typing import Annotated\n\nfrom fastapi import Depends, FastAPI\n\napp = FastAPI()\n\n\nasync def common_parameters(q: str | None = None, skip: int = 0, limit: int = 100):\n    return {\"q\": q, \"skip\": skip, \"limit\": limit}\n\n\n@app.get(\"/items/\")\nasync def read_items(commons: Annotated[dict, Depends(common_parameters)]):\n    return commons\n\n\n@app.get(\"/users/\")\nasync def read_users(commons: Annotated[dict, Depends(common_parameters)]):\n    return commons\n```\n[2][3]\n\nNo necesitas crear una clase especial ni \"registrar\" la dependencia en **FastAPI**; basta con pasarla a `Depends` [1]. Cada vez que llega una petición, **FastAPI** se encarga de llamar a la función de dependencia con los parámetros correctos, obtener el resultado y asignarlo al parámetro de tu *path operation function* [3].\n\n### 2. Reutilizar dependencias `Annotated` (evitar duplicación)\nSi usas la misma dependencia en muchos endpoints, puedes guardar el valor de `Annotated` en una variable (un *type alias* estándar de Python) y reutilizarla en múltiples lugares [4]:\n\n```python\nfrom typing import Annotated\n\nfrom fastapi import Depends, FastAPI\n\napp = FastAPI()\n\n\nasync def common_parameters(q: str | None = None, skip: int = 0, limit: int = 100):\n    return {\"q\": q, \"skip\": skip, \"limit\": limit}\n\n\nCommonsDep = Annotated[dict, Depends(common_parameters)]\n\n\n@app.get(\"/items/\")\nasync def read_items(commons: CommonsDep):\n    return commons\n\n\n@app.get(\"/users/\")\nasync def read_users(commons: CommonsDep):\n    return commons\n```\n[4]\n\nDe esta forma, las dependencias siguen funcionando igual y se conserva la información de tipos, lo que mantiene el autocompletado, los errores en línea y la compatibilidad con herramientas como `mypy` [4].",
+        "done": {
+          "retrieval_ms": 259,
+          "llm_called": true,
+          "model": "gemini-helium",
+          "first_token_ms": 1252,
+          "total_ms": 3416,
+          "input_tokens": 1882,
+          "output_tokens": 588
+        }
+      }
     },
     {
       "question": "¿Cómo lanzo varios workers de Uvicorn?",
-      "answer": null
+      "answer": {
+        "savedAt": "2026-12-19",
+        "sources": [
+          {
+            "id": 1,
+            "section": "Server Workers - Uvicorn with Workers > Multiple Workers",
+            "url": "https://fastapi.tiangolo.com/deployment/server-workers/#multiple-workers",
+            "path": "deployment/server-workers.md"
+          },
+          {
+            "id": 2,
+            "section": "Server Workers - Uvicorn with Workers",
+            "url": "https://fastapi.tiangolo.com/deployment/server-workers/#server-workers-uvicorn-with-workers",
+            "path": "deployment/server-workers.md"
+          },
+          {
+            "id": 3,
+            "section": "Server Workers - Uvicorn with Workers > Multiple Workers",
+            "url": "https://fastapi.tiangolo.com/deployment/server-workers/#multiple-workers",
+            "path": "deployment/server-workers.md"
+          },
+          {
+            "id": 4,
+            "section": "Server Workers - Uvicorn with Workers > Multiple Workers",
+            "url": "https://fastapi.tiangolo.com/deployment/server-workers/#multiple-workers",
+            "path": "deployment/server-workers.md"
+          },
+          {
+            "id": 5,
+            "section": "Server Workers - Uvicorn with Workers > Multiple Workers",
+            "url": "https://fastapi.tiangolo.com/deployment/server-workers/#multiple-workers",
+            "path": "deployment/server-workers.md"
+          }
+        ],
+        "text": "Puedes iniciar múltiples workers de Uvicorn utilizando la opción de línea de comandos `--workers` [2], que le indica a Uvicorn cuántos procesos worker debe iniciar [1].\n\nTienes dos formas de hacerlo [2]:\n\n* **Con el comando `fastapi`:** [4]\n```console\n$ fastapi run --workers 4 main.py\n```\n\n* **Directamente con el comando `uvicorn`:** [3]\n```console\n$ uv run uvicorn main:app --host 0.0.0.0 --port 8080 --workers 4\n```\n\nAl ejecutarlo, verás en los registros el **PID** del proceso padre (el *process manager*) y el de cada uno de los procesos worker iniciados [1]. Ten en cuenta que si despliegas en Kubernetes, probablemente **no** querrás usar workers, sino ejecutar un solo proceso de Uvicorn por contenedor [2].",
+        "done": {
+          "retrieval_ms": 235,
+          "llm_called": true,
+          "model": "gemini-helium",
+          "first_token_ms": 2998,
+          "total_ms": 3239,
+          "input_tokens": 2211,
+          "output_tokens": 193
+        }
+      }
     }
   ]
 }
