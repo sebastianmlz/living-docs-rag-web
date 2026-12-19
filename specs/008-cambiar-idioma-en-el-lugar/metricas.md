@@ -32,8 +32,8 @@
 | T5 | `use-reveal.ts`, `citations-context.tsx` y `circular-reveal.ts` siguen con su propia consulta de movimiento reducido en vez de `src/lib/motion.ts` | Sí, T8 |
 | T6 | `language-provider.test.tsx`: el `Probe` conserva un cast y un comentario que dicen que `switching` "todavía no está en el tipo"; sobran | Sí, T8 |
 | T7 | `language-switcher.test.tsx` suma una tercera copia de `stubMatchMedia`; conviene sumarlo a la lista de T8 | Sí, T8 |
-| T7 | `MarkdownCopyTexts` ahora lleva también `lang`, y su nombre ya no describe lo que contiene | |
-| T7 | En `use-ask.ts`, `exampleLang` es solo otro nombre para `lang` | |
+| T7 | `MarkdownCopyTexts` ahora lleva también `lang`, y su nombre ya no describe lo que contiene | No |
+| T7 | En `use-ask.ts`, `exampleLang` es solo otro nombre para `lang` | No |
 | T8 | `design.md` (línea 94) todavía dice que se mantiene la firma de `createMarkdownComponents`, ya borrada | |
 | T8 | `ask-panel.test.tsx` tiene su propio stub de `matchMedia`, y `e2e/examples.spec.ts` y `e2e/language-switcher.spec.ts` repiten las preguntas en vez de usar `QUESTIONS` | |
 
@@ -46,7 +46,8 @@
 
 ## Feature
 
-- Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca): antes de T1 (2026-12-19 11:11): Claude 25 % (5 h) y 4 % (semana); Antigravity Gemini 0 % (5 h), sin lectura semanal nueva (33 % el 2026-12-17); Codex 3 % (5 h) y 3 % (semana).
-- Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra):
+- Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca): antes de T1 (2026-12-19 11:11): Claude 25 % (5 h) y 4 % (semana); Antigravity Gemini 0 % (5 h), sin lectura semanal nueva (33 % el 2026-12-17); Codex 3 % (5 h) y 3 % (semana). Al cerrar (14:10): Claude 85 % (5 h) y 12 % (semana); Antigravity Gemini 35 % (5 h) y 42 % (semana); Codex 14 % (5 h) y 4 % (semana, lectura de las 13:37). En la semana: Claude +8, Codex +1.
+- Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra): Codex, auditoría de la spec: 669.599 de entrada (589.737 del caché) y 2.771 de salida. Auditoría de la rama: 1.572.593 de entrada (1.471.326 del caché) y 4.280 de salida.
 - Bugs encontrados después de aprobar:
+- Tiempo de los workers por tarea, en minutos: T1 19, T2 20, T3 22, T4 11, T5 20, T6 39, T7 22 y T8 14; en total, 2 h 47. En T6 y T7 el implementador disputó dos tests y tuvo razón: los corrigió el tester.
 - Tiempo total, comparado con hacerlo solo con Opus:
