@@ -35,7 +35,7 @@
 | T6 | El panel guarda `entries` dos veces (`entries` y `list`); una sola variable alcanza. | Sí, en T7 |
 | T6 | `removeEntry` devuelve la lista y `clearEntries` un booleano; el aviso "Se guarda solo en este navegador" desaparece mientras se confirma. | No: `DESIGN.md` pide que la confirmación ocupe ese lugar |
 | T7 | `e2e/history.spec.ts` tiene finales de línea mezclados (CRLF y LF); git los deja en LF. | No: no afecta |
-| T7 | Los tests nuevos de T7 esperan con `waitForTimeout(500/1000)`, como los anteriores. | Sí, en T8 (junto a la de T5) |
+| T7 | Los tests nuevos de T7 esperan con `waitForTimeout(500/1000)`, como los anteriores. | Por decidir al cerrar; fuera de T8: comprueban que algo no aparece, y eso no tiene una condición que esperar |
 | T7 | En `history-panel.tsx`, `if (!history \|\| !entries)` es redundante pero TypeScript lo necesita. | No: se deja |
 
 ## Auditor (GPT-6.3 Astra)
