@@ -11,7 +11,11 @@ import {
 } from "react";
 
 import { streamAsk } from "@/lib/ask/client";
+import type { AskSource } from "@/lib/ask/events";
 import { classifyFailure } from "@/lib/ask/failure";
+import { saveToHistory } from "@/lib/ask/history-storage";
+import { isNoAnswer } from "@/lib/ask/no-answer";
+import { localDate } from "@/lib/ask/saved-date";
 import {
   loadSavedExamples,
   type SavedAnswer,
@@ -57,11 +61,15 @@ export function useAsk(lang: Locale) {
   const runStream = useCallback((question: string) => {
     void (async () => {
       let gotDone = false;
+      let sources: AskSource[] | null = null;
+      let text = "";
       try {
         for await (const event of streamAsk(question)) {
           if (event.type === "sources") {
+            if (sources === null) sources = event.data;
             dispatch({ type: "sources", sources: event.data });
           } else if (event.type === "delta") {
+            text += event.data.text;
             dispatch({ type: "delta", text: event.data.text });
           } else if (event.type === "done") {
             gotDone = true;
@@ -70,6 +78,14 @@ export function useAsk(lang: Locale) {
               llmCalled: event.data.llm_called,
               retrievalMs: event.data.retrieval_ms,
             });
+            if (event.data.llm_called && text !== "" && !isNoAnswer(text)) {
+              saveToHistory({
+                question,
+                savedAt: localDate(new Date()),
+                text,
+                sources: sources ?? [],
+              });
+            }
           }
         }
       } catch (err) {

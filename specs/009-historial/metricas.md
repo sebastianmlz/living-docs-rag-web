@@ -7,7 +7,7 @@
 | Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
 | --- | --- | --- | --- | --- |
 | T1 | Neon medium (agy) | 0 | no | e2e: un fallo intermitente en wake.spec.ts bajo carga, pasa solo |
-| T2 | | | | |
+| T2 | Neon medium (agy) | 0 | no | |
 | T3 | | | | |
 | T4 | | | | |
 | T5 | | | | |
@@ -20,6 +20,9 @@
 | Tarea | Observación | ¿Se tomó? |
 | --- | --- | --- |
 | T1 | `HistoryEntry` está escrito a mano junto a `historyEntrySchema`; podría salir de `z.infer`. | |
+| T2 | La regla "no encontrado" (`!llm_called || isNoAnswer`) está repetida en `state.ts`, `saved-answer-check.ts` y `use-ask.ts`; llevarla a `no-answer.ts`. | |
+| T2 | En `e2e/history.spec.ts`, `key` copia `questionKey`; podría importarse de `src/lib/ask/history`. | |
+| T2 | `sampleEntry(19)` y `sampleEntry(20)` comparten fecha `2026-12-01`; el diseño pide una fecha propia por entrada. | |
 
 ## Auditor (GPT-6.3 Astra)
 

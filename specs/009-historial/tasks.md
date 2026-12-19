@@ -13,7 +13,7 @@ Rama: feat/009-answer-history
   - archivos: `src/lib/ask/history.ts` (nuevo), `src/lib/ask/history-storage.ts` (nuevo), `src/lib/ask/saved-date.ts`, `src/lib/ask/capture-examples.ts`; tests: `src/lib/ask/history.test.ts` (nuevo), `src/lib/ask/history-storage.test.ts` (nuevo), `src/lib/ask/saved-date.test.ts`
   - complejidad: baja
 
-- [ ] T2: Cada respuesta completa de la API se guarda.
+- [x] T2: Cada respuesta completa de la API se guarda.
   - Se guarda apenas llega `done`, para no perderla si el visitante cierra la página mientras el texto se revela. Las fallas, los "no encontrado" y los ejemplos guardados quedan afuera.
   - cubre: CA-1, CA-2, CA-3
   - archivos: `src/components/ask/use-ask.ts`; tests: `e2e/history.spec.ts` (nuevo), `e2e/support/history.ts` (nuevo)
