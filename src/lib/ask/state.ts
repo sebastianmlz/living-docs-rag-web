@@ -27,13 +27,15 @@ export type AskState = {
   savedAt: string | null;
 };
 
+export type SavedDisplay = Pick<SavedAnswer, "text" | "sources" | "savedAt">;
+
 export type AskAction =
   | { type: "submit"; question: string; now: number }
   | { type: "sources"; sources: AskSource[] }
   | { type: "delta"; text: string }
   | { type: "done"; llmCalled: boolean; retrievalMs: number }
   | { type: "revealed"; now: number }
-  | { type: "saved"; answer: SavedAnswer; now: number }
+  | { type: "saved"; answer: SavedDisplay; now: number }
   | { type: "fail"; now: number; error: AskError };
 
 export const initialAskState: AskState = {

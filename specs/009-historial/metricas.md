@@ -9,7 +9,7 @@
 | T1 | Neon medium (agy) | 0 | no | e2e: un fallo intermitente en wake.spec.ts bajo carga, pasa solo |
 | T2 | Neon medium (agy) | 0 | no | |
 | T3 | Neon medium (agy) | 0 | no | El primer worker se estancó sin avanzar (10 min); se cortó y se relanzó con el mismo modelo, sin contar como rechazo |
-| T4 | | | | |
+| T4 | Neon medium, Neon high y Carbon high (agy) | 2 | sí | 1.º: la fecha de la entrada no llegaba a los lectores de pantalla (aria-label); 2.º: la clase `block` anulaba `line-clamp-2` |
 | T5 | | | | |
 | T6 | | | | |
 
@@ -24,6 +24,8 @@
 | T2 | En `e2e/history.spec.ts`, `key` copia `questionKey`; podría importarse de `src/lib/ask/history`. | |
 | T3 | En `e2e/support/history.ts`, `seedHistory` podría ser `seedRawHistory(page, JSON.stringify(entries))` en vez de repetir el init script. | |
 | T3 | En `e2e/ask-layout.spec.ts`, el nombre de un test dice "encisman" y debería decir "enciman". | |
+| T4 | `openHistory` repite el par `submit` y `saved` de `submitExample`; extraer a una función si T5 lo vuelve a tocar. | |
+| T4 | El efecto de `registerOpen` depende del objeto `history` entero y vuelve a registrar el handler; podría depender solo de `history?.registerOpen`. | |
 | T2 | `sampleEntry(19)` y `sampleEntry(20)` comparten fecha `2026-12-01`; el diseño pide una fecha propia por entrada. | |
 
 ## Auditor (GPT-6.3 Astra)

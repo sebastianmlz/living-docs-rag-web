@@ -15,6 +15,7 @@ import {
 } from "react";
 
 import { useHealth } from "@/components/health/use-health";
+import { useHistory } from "@/components/history/history-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { completedSeconds, isBusy, shownSources, visibleText } from "@/lib/ask/state";
 import { statusPhase } from "@/lib/ask/status";
@@ -112,12 +113,15 @@ export function AskPanel({
   const {
     state,
     contentLang,
+    fromHistory,
     waitingExamples,
     submit,
     submitExample,
+    openHistory,
     markRevealed,
   } = useAsk(lang);
   const health = useHealth();
+  const history = useHistory();
   const toasterId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const composerWrapRef = useRef<HTMLDivElement | null>(null);
@@ -255,18 +259,26 @@ export function AskPanel({
     }
   }, [state.doneReceived, caughtUp, busy, markRevealed]);
 
+  // Registra cómo abrir una entrada del historial en esta conversación.
+  useEffect(() => {
+    if (!history) return;
+    return history.registerOpen(openHistory);
+  }, [history, openHistory]);
+
   // Devuelve el foco al terminar o fallar (una vez por `id`). Antes de pintar: si no, quien llega a
   // apretar Tab apenas aparece la tarjeta de error pierde el foco cuando el efecto corre después.
+  // Si la respuesta vino del historial, el foco queda en el botón "Historial".
   useLayoutEffect(() => {
     if (
       (state.phase === "complete" || restoreQuestion) &&
       !locked &&
+      !fromHistory &&
       focusedIdRef.current !== state.id
     ) {
       focusedIdRef.current = state.id;
       textareaRef.current?.focus();
     }
-  }, [state.phase, state.id, restoreQuestion, locked]);
+  }, [state.phase, state.id, restoreQuestion, locked, fromHistory]);
 
   // Si el idioma cambia con el aviso a la vista, se cierra para que no quede en el idioma anterior.
   useEffect(() => {
@@ -482,7 +494,7 @@ export function AskPanel({
               busy={busy || locked}
               onSubmit={submit}
               textareaRef={textareaRef}
-              clearId={state.id}
+              clearId={fromHistory ? undefined : state.id}
               restore={
                 restoreQuestion
                   ? { id: state.id, text: state.question }

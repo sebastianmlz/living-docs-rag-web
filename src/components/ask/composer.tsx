@@ -30,6 +30,7 @@ type ComposerProps = {
   busy: boolean;
   onSubmit: (question: string) => void;
   textareaRef?: RefObject<HTMLTextAreaElement | null>;
+  /** Al cambiar vacía la caja; `undefined` significa no vaciar la caja. */
   clearId?: number;
   /** Pregunta que vuelve a la caja cuando su respuesta falla; `id` evita reponerla dos veces. */
   restore?: { id: number; text: string } | null;
@@ -48,7 +49,7 @@ export function Composer({
   const [value, setValue] = useState("");
   const [clearedId, setClearedId] = useState(clearId);
   const [restoredId, setRestoredId] = useState<number | null>(null);
-  if (clearId !== clearedId) {
+  if (clearId !== undefined && clearId !== clearedId) {
     // Reintentar también inicia un envío, sin pasar por el formulario.
     setClearedId(clearId);
     setValue("");

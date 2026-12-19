@@ -26,7 +26,7 @@ Rama: feat/009-answer-history
   - archivos: `src/components/ui/sheet.tsx` (nuevo, con la CLI), `src/components/history/history-provider.tsx` (nuevo), `src/components/history/history-panel.tsx` (nuevo), `src/app/[lang]/layout.tsx`, `src/app/globals.css`, `src/components/layout/site-header.tsx`, `src/components/ask/ask-panel.tsx`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`; tests: `e2e/history.spec.ts`, `e2e/support/history.ts`, `e2e/ask-layout.spec.ts`
   - complejidad: media
 
-- [ ] T4: Elegir una entrada la muestra, sin llamar a la API.
+- [x] T4: Elegir una entrada la muestra, sin llamar a la API.
   - Reusa el camino de los ejemplos guardados. Cambian dos cosas: lo escrito en la caja queda, y el foco vuelve a "Historial" en vez de ir a la caja.
   - La conversación cambia recién cuando el panel terminó de cerrarse.
   - cubre: CA-5, CA-6, CA-8, CA-12 (una entrada en pantalla)

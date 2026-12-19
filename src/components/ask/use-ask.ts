@@ -13,6 +13,7 @@ import {
 import { streamAsk } from "@/lib/ask/client";
 import type { AskSource } from "@/lib/ask/events";
 import { classifyFailure } from "@/lib/ask/failure";
+import type { HistoryEntry } from "@/lib/ask/history";
 import { saveToHistory } from "@/lib/ask/history-storage";
 import { isNoAnswer } from "@/lib/ask/no-answer";
 import { localDate } from "@/lib/ask/saved-date";
@@ -39,6 +40,7 @@ function startSubmitTransition(action: () => void) {
 export function useAsk(lang: Locale) {
   const [state, dispatch] = useReducer(askReducer, initialAskState);
   const [contentLang, setContentLang] = useState<Locale | null>(null);
+  const [fromHistory, setFromHistory] = useState(false);
   const [waitingExamples, setWaitingExamples] = useState(false);
   const inFlightRef = useRef(false);
   const examplesRef = useRef<ExamplesCache | null>(null);
@@ -107,6 +109,7 @@ export function useAsk(lang: Locale) {
 
       startSubmitTransition(() => {
         setContentLang(null);
+        setFromHistory(false);
         dispatch({ type: "submit", question, now: Date.now() });
       });
 
@@ -130,6 +133,7 @@ export function useAsk(lang: Locale) {
         const now = Date.now();
         startSubmitTransition(() => {
           setContentLang(exampleLang);
+          setFromHistory(false);
           dispatch({ type: "submit", question, now });
           dispatch({ type: "saved", answer, now });
         });
@@ -145,6 +149,7 @@ export function useAsk(lang: Locale) {
 
       startSubmitTransition(() => {
         setContentLang(null);
+        setFromHistory(false);
         dispatch({ type: "submit", question, now: Date.now() });
       });
 
@@ -163,12 +168,25 @@ export function useAsk(lang: Locale) {
     [lang, runStream, submit],
   );
 
+  const openHistory = useCallback((entry: HistoryEntry) => {
+    if (inFlightRef.current) return;
+    const now = Date.now();
+    startSubmitTransition(() => {
+      setContentLang(null);
+      setFromHistory(true);
+      dispatch({ type: "submit", question: entry.question, now });
+      dispatch({ type: "saved", answer: entry, now });
+    });
+  }, []);
+
   return {
     state,
     contentLang,
+    fromHistory,
     waitingExamples,
     submit,
     submitExample,
+    openHistory,
     markRevealed,
   };
 }

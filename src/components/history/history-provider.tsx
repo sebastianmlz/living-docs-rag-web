@@ -6,16 +6,22 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
 import type { HistoryEntry } from "@/lib/ask/history";
 import { readHistory } from "@/lib/ask/history-storage";
 
+type OpenEntryHandler = (entry: HistoryEntry) => void;
+
 export type HistoryValue = {
   open: boolean;
   entries: readonly HistoryEntry[];
   setOpen: (open: boolean) => void;
+  selectEntry: (entry: HistoryEntry) => void;
+  onOpenChangeComplete: (open: boolean) => void;
+  registerOpen: (handler: OpenEntryHandler) => () => void;
 };
 
 const HistoryContext = createContext<HistoryValue | null>(null);
@@ -23,18 +29,51 @@ const HistoryContext = createContext<HistoryValue | null>(null);
 export function HistoryProvider({ children }: { children: ReactNode }) {
   const [open, setOpenState] = useState(false);
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
+  const openHandlerRef = useRef<OpenEntryHandler | null>(null);
+  const pendingEntryRef = useRef<HistoryEntry | null>(null);
 
   const setOpen = useCallback((next: boolean) => {
     // Lee del navegador solo al abrir el panel: así SSR e hidratación coinciden y recoge lo guardado en otras pestañas.
     if (next) {
+      pendingEntryRef.current = null;
       setEntries(readHistory());
     }
     setOpenState(next);
   }, []);
 
+  const selectEntry = useCallback((entry: HistoryEntry) => {
+    pendingEntryRef.current = entry;
+    setOpenState(false);
+  }, []);
+
+  // La conversación cambia recién cuando el panel terminó de cerrarse: así la transición no se pinta encima
+  // y los lectores de pantalla oyen el anuncio de la página.
+  const onOpenChangeComplete = useCallback((nextOpen: boolean) => {
+    if (nextOpen || !pendingEntryRef.current) return;
+    const entry = pendingEntryRef.current;
+    pendingEntryRef.current = null;
+    openHandlerRef.current?.(entry);
+  }, []);
+
+  const registerOpen = useCallback((handler: OpenEntryHandler) => {
+    openHandlerRef.current = handler;
+    return () => {
+      if (openHandlerRef.current === handler) {
+        openHandlerRef.current = null;
+      }
+    };
+  }, []);
+
   const value = useMemo<HistoryValue>(
-    () => ({ open, entries, setOpen }),
-    [open, entries, setOpen],
+    () => ({
+      open,
+      entries,
+      setOpen,
+      selectEntry,
+      onOpenChangeComplete,
+      registerOpen,
+    }),
+    [open, entries, setOpen, selectEntry, onOpenChangeComplete, registerOpen],
   );
 
   return <HistoryContext value={value}>{children}</HistoryContext>;

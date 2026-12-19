@@ -12,10 +12,11 @@ import {
   sampleSources,
   sse,
   streamAskByHand,
+  watchForText,
 } from "./support/ask";
 import { mockExamples, NO_ANSWERS, QUESTIONS, type Answers } from "./support/examples";
-import { mockHealth } from "./support/health";
-import { HISTORY_KEY } from "../src/lib/ask/history";
+import { holdHealth, mockHealth } from "./support/health";
+import { HISTORY_KEY, type HistoryEntry } from "../src/lib/ask/history";
 import { formatSavedDate } from "../src/lib/ask/saved-date";
 import { sampleEntry, seedHistory, seedRawHistory, storedHistory } from "./support/history";
 
@@ -468,4 +469,229 @@ test("CA-12: el panel cambia de idioma y la pregunta guardada queda como estaba"
   await expect(panel.getByTestId("history-date")).toHaveText(formatSavedDate(entry.savedAt, "en"));
   await expect(panel.getByTestId("history-entry")).toContainText(entry.question);
   await expect(panel.getByRole("button", { name: panelTexts.en.close })).toBeVisible();
+});
+
+// T4: elegir una entrada la muestra, sin llamar a la API.
+
+const shownTexts = {
+  es: {
+    citation: "Fuente 1: Optional parameters",
+    note: (savedAt: string) => `Respuesta guardada el ${formatSavedDate(savedAt, "es")}`,
+    complete: "Respuesta completa",
+    searchTime: "Búsqueda: ",
+    language: { group: "Idioma", name: "Español" },
+  },
+  en: {
+    citation: "Source 1: Optional parameters",
+    note: (savedAt: string) => `Saved answer from ${formatSavedDate(savedAt, "en")}`,
+    complete: "Answer complete",
+    searchTime: "Search: ",
+    language: { group: "Language", name: "English" },
+  },
+} as const;
+
+// Los títulos de las fuentes de `sampleSources`, como se ven en la lista.
+const sourceTitles = ["Optional parameters", "First Steps", "Features", "Docker"];
+
+// Abre el panel y elige la entrada, con el puntero o con Enter.
+async function openEntry(page: Page, lang: "es" | "en", question: string, how: "click" | "enter") {
+  await historyButton(page, lang).click();
+  const button = historyPanel(page, lang)
+    .getByTestId("history-entry")
+    .getByRole("button", { name: question, exact: true });
+  if (how === "click") {
+    await button.click();
+  } else {
+    await button.focus();
+    await page.keyboard.press("Enter");
+  }
+}
+
+// La entrada quedó en pantalla, entera y como una respuesta guardada.
+async function expectEntryShown(page: Page, lang: "es" | "en", entry: HistoryEntry) {
+  const x = shownTexts[lang];
+  await expect(historyPanel(page, lang)).toBeHidden();
+  await expect(page.getByRole("heading", { level: 2, name: entry.question })).toBeVisible();
+  const answer = page.getByTestId("answer");
+  await expect(answer).toContainText(entry.text.replace(" [1].", ""));
+  await expect(answer).toHaveAttribute("aria-busy", "false");
+  await expect(answer.getByRole("button", { name: x.citation })).toHaveCount(1);
+  await expect(page.getByTestId("sources").getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByTestId("saved-note")).toHaveText(x.note(entry.savedAt));
+}
+
+test.describe("elegir una entrada, con movimiento", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  for (const t of languages) {
+    const x = shownTexts[t.lang];
+
+    test(`CA-5: en /${t.lang} elegir una entrada la muestra de una vez, sin POST, con /health sin responder`, async ({
+      page,
+    }) => {
+      await holdHealth(page);
+      const { requests } = await mockAsk(page, (route) =>
+        fulfillSse(route, answerBody(sampleSources, ["No debería llegar."])),
+      );
+      const seeded = [1, 2, 3].map(sampleEntry);
+      await seedHistory(page, seeded);
+      await page.goto(`/${t.lang}`);
+      await expect(page.getByRole("textbox", { name: t.box })).toBeVisible();
+
+      const complete = await watchForText(page, x.complete);
+      const searchTime = await watchForText(page, x.searchTime);
+
+      for (const how of ["click", "enter"] as const) {
+        await openEntry(page, t.lang, seeded[1].question, how);
+        await expectEntryShown(page, t.lang, seeded[1]);
+        await expect(historyButton(page, t.lang)).toBeFocused();
+      }
+
+      await page.waitForTimeout(800);
+      expect(await complete.seen()).toBe(false);
+      expect(await searchTime.seen()).toBe(false);
+      await expect(page.getByTestId("search-time")).toHaveCount(0);
+      expect(requests).toEqual([]);
+      expect(await storedHistory(page)).toEqual(seeded);
+    });
+  }
+});
+
+test("CA-5: desde otra respuesta se ve la entrada y la pregunta siguiente se responde normal", async ({
+  page,
+}) => {
+  const seeded = [1, 2].map(sampleEntry);
+  await seedHistory(page, seeded);
+  let calls = 0;
+  const { requests } = await mockAsk(page, (route) => {
+    calls += 1;
+    return fulfillSse(route, answerBody(sampleSources, [`Respuesta ${calls === 1 ? "A" : "B"} [1].`]));
+  });
+  await page.goto("/es");
+
+  await ask(page, languages[0], "Pregunta A");
+  await expect(page.getByTestId("answer")).toContainText("Respuesta A");
+  await expect(page.getByTestId("answer")).toHaveAttribute("aria-busy", "false");
+  await expect.poll(() => storedHistory(page)).toHaveLength(3);
+
+  await openEntry(page, "es", seeded[1].question, "click");
+  await expectEntryShown(page, "es", seeded[1]);
+  await expect(page.getByRole("heading", { level: 2, name: "Pregunta A" })).toHaveCount(0);
+  await expect(page.getByTestId("answer")).not.toContainText("Respuesta A");
+  expect(requests).toEqual([{ question: "Pregunta A" }]);
+
+  await ask(page, languages[0], "Pregunta B");
+  await expect(page.getByRole("heading", { level: 2, name: "Pregunta B" })).toBeVisible();
+  await expect(page.getByTestId("answer")).toContainText("Respuesta B");
+  await expect(page.getByTestId("answer")).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByTestId("saved-note")).toHaveCount(0);
+  await expect(page.getByTestId("search-time")).toBeVisible();
+  expect(requests).toEqual([{ question: "Pregunta A" }, { question: "Pregunta B" }]);
+});
+
+for (const [from, to] of [
+  ["es", "en"],
+  ["en", "es"],
+] as const) {
+  test(`CA-12: con una entrada en pantalla, de ${from} a ${to} cambian la nota y la interfaz, y la entrada queda igual`, async ({
+    page,
+  }) => {
+    const entry = sampleEntry(1);
+    await seedHistory(page, [entry]);
+    const { requests } = await mockAsk(page, (route) =>
+      fulfillSse(route, answerBody(sampleSources, ["No debería llegar."])),
+    );
+    await page.goto(`/${from}`);
+    await openEntry(page, from, entry.question, "click");
+    await expectEntryShown(page, from, entry);
+
+    const answerBefore = await page.getByTestId("answer").innerText();
+    await page
+      .getByRole("group", { name: shownTexts[from].language.group })
+      .getByRole("button", { name: shownTexts[to].language.name })
+      .click();
+    await expect(page.locator("html")).toHaveAttribute("lang", to);
+
+    await expect(page.getByTestId("saved-note")).toHaveText(shownTexts[to].note(entry.savedAt));
+    await expect(page.getByRole("heading", { level: 2, name: entry.question })).toBeVisible();
+    await expect(page.getByTestId("answer")).toContainText(entry.text.replace(" [1].", ""));
+    expect(await page.getByTestId("answer").innerText()).toBe(answerBefore);
+    for (const title of sourceTitles) {
+      await expect(page.getByTestId("sources")).toContainText(title);
+    }
+    await expect(page.getByTestId("sources").getByRole("listitem")).toHaveCount(4);
+    await expect(
+      page.getByRole("banner").getByRole("button", { name: shownTexts[to].language.name }),
+    ).toBeFocused();
+    expect(requests).toEqual([]);
+  });
+}
+
+test("CA-6: lo escrito en la caja sigue ahí tras elegir una entrada", async ({ page }) => {
+  const entry = sampleEntry(1);
+  await seedHistory(page, [entry]);
+  await page.goto("/es");
+  const box = page.getByRole("textbox", { name: "Tu pregunta" });
+  await box.fill("Un borrador sin enviar");
+
+  await openEntry(page, "es", entry.question, "click");
+
+  await expectEntryShown(page, "es", entry);
+  await expect(box).toHaveValue("Un borrador sin enviar");
+});
+
+test("CA-6: tras una falla, la pregunta repuesta y editada sigue en la caja", async ({ page }) => {
+  const entry = sampleEntry(1);
+  await seedHistory(page, [entry]);
+  await mockAsk(page, (route) => fulfillError(route, 503, "unavailable"));
+  await page.goto("/es");
+  const box = page.getByRole("textbox", { name: "Tu pregunta" });
+  await ask(page, languages[0], "¿Qué es Depends?");
+  await expect(page.getByTestId("ask-error")).toBeVisible();
+  await expect(box).toHaveValue("¿Qué es Depends?");
+  await box.fill("¿Qué es Depends? editada");
+
+  await openEntry(page, "es", entry.question, "enter");
+
+  await expectEntryShown(page, "es", entry);
+  await expect(page.getByTestId("ask-error")).toHaveCount(0);
+  await expect(box).toHaveValue("¿Qué es Depends? editada");
+});
+
+test.describe("con el límite diario", () => {
+  test.use({ timezoneId: "UTC" });
+
+  test("CA-8: elegir una entrada reemplaza la tarjeta y libera la caja; si la API vuelve a responder 429, la tarjeta vuelve", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date("2026-12-15T09:00:00Z") });
+    const entry = sampleEntry(1);
+    await seedHistory(page, [entry]);
+    const { requests } = await mockAsk(page, (route) =>
+      fulfillError(route, 429, "rate_limited", {
+        "Access-Control-Expose-Headers": "Retry-After",
+        "Retry-After": "18750",
+      }),
+    );
+    await page.goto("/es");
+    const box = page.getByRole("textbox", { name: "Tu pregunta" });
+    await ask(page, languages[0], "¿Qué es Depends?");
+    await expect(page.getByTestId("ask-error")).toHaveAttribute("data-kind", "rate_limited");
+    await expect(box).toBeDisabled();
+
+    await openEntry(page, "es", entry.question, "click");
+
+    await expectEntryShown(page, "es", entry);
+    await expect(page.getByTestId("ask-error")).toHaveCount(0);
+    await expect(box).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Preguntar" })).toBeEnabled();
+    expect(requests).toHaveLength(1);
+
+    await box.fill("Otra pregunta");
+    await page.getByRole("button", { name: "Preguntar" }).click();
+    await expect(page.getByTestId("ask-error")).toHaveAttribute("data-kind", "rate_limited");
+    await expect(page.getByTestId("rate-limit-countdown")).toBeVisible();
+    await expect(box).toBeDisabled();
+    expect(requests).toHaveLength(2);
+  });
 });

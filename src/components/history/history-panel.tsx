@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { History, X } from "lucide-react";
 
 import { useLanguage } from "@/components/i18n/language-provider";
@@ -21,13 +22,18 @@ import { useHistory } from "./history-provider";
 export function HistoryPanel() {
   const { lang, dict } = useLanguage();
   const history = useHistory();
+  const listId = useId();
   if (!history) return null;
 
-  const { open, entries, setOpen } = history;
+  const { open, entries, setOpen, selectEntry, onOpenChangeComplete } = history;
   const texts = dict.history;
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet
+      open={open}
+      onOpenChange={setOpen}
+      onOpenChangeComplete={onOpenChangeComplete}
+    >
       <SheetTrigger
         render={
           <Button
@@ -72,23 +78,39 @@ export function HistoryPanel() {
             </p>
           ) : (
             <ul className="divide-y divide-border">
-              {entries.map((entry) => (
-                <li
-                  key={questionKey(entry.question)}
-                  data-testid="history-entry"
-                  className="px-4 py-3"
-                >
-                  <p className="line-clamp-2 text-base leading-[1.4] text-foreground">
-                    {entry.question}
-                  </p>
-                  <p
-                    data-testid="history-date"
-                    className="mt-1 text-sm leading-[1.4] text-muted-foreground"
+              {entries.map((entry, index) => {
+                const questionId = `${listId}-q-${index}`;
+                const dateId = `${listId}-d-${index}`;
+                return (
+                  <li
+                    key={questionKey(entry.question)}
+                    data-testid="history-entry"
+                    className="flex items-start"
                   >
-                    {formatSavedDate(entry.savedAt, lang)}
-                  </p>
-                </li>
-              ))}
+                    <button
+                      type="button"
+                      aria-labelledby={questionId}
+                      aria-describedby={dateId}
+                      onClick={() => selectEntry(entry)}
+                      className="min-w-0 flex-1 cursor-pointer px-4 py-3 text-left transition-colors duration-[var(--duration-fast)] hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                    >
+                      <span
+                        id={questionId}
+                        className="line-clamp-2 text-base leading-[1.4] text-foreground"
+                      >
+                        {entry.question}
+                      </span>
+                      <span
+                        id={dateId}
+                        data-testid="history-date"
+                        className="mt-1 block text-sm leading-[1.4] text-muted-foreground"
+                      >
+                        {formatSavedDate(entry.savedAt, lang)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
