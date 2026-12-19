@@ -44,6 +44,7 @@ export const es = {
     savedAnswer: "Respuesta guardada el {date}",
     copyCode: "Copiar código",
     copied: "Copiado",
+    footnotes: "Notas al pie",
     sourcesTitle: "Fuentes",
     citationLabel: "Fuente {id}: {title}",
     uncited: "no citada",

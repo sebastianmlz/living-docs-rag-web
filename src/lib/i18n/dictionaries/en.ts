@@ -46,6 +46,7 @@ export const en = {
     savedAnswer: "Saved answer from {date}",
     copyCode: "Copy code",
     copied: "Copied",
+    footnotes: "Footnotes",
     sourcesTitle: "Sources",
     citationLabel: "Source {id}: {title}",
     uncited: "not cited",

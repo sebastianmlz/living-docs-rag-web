@@ -10,7 +10,7 @@ import type { Locale } from "@/lib/i18n/locales";
 import { rehypeCitations } from "@/lib/markdown/rehype-citations";
 import { rehypeWordFade } from "@/lib/markdown/rehype-word-fade";
 
-type AnswerTexts = Pick<Dictionary["ask"], "copyCode" | "copied">;
+type AnswerTexts = Pick<Dictionary["ask"], "copyCode" | "copied" | "footnotes">;
 
 type MarkdownAnswerProps = {
   text: string;
@@ -54,11 +54,20 @@ const MarkdownAnswer = dynamic(
         () => ({ copyCode: texts.copyCode, copied: texts.copied, lang: uiLang }),
         [texts.copyCode, texts.copied, uiLang],
       );
+      // El título de las notas al pie lo agrega la librería, en inglés y solo para lectores de pantalla.
+      const remarkRehypeOptions = useMemo<Options["remarkRehypeOptions"]>(
+        () => ({
+          footnoteLabel: texts.footnotes,
+          footnoteLabelProperties: { className: ["sr-only"], lang: uiLang },
+        }),
+        [texts.footnotes, uiLang],
+      );
 
       return (
         <MarkdownCopyTextsProvider texts={copyTexts}>
           <Markdown
             remarkPlugins={remarkPlugins}
+            remarkRehypeOptions={remarkRehypeOptions}
             rehypePlugins={rehypePlugins}
             components={markdownComponents}
           >

@@ -92,8 +92,11 @@ export const markdownComponents: Components = {
   h1: ({ children, className }) => (
     <h3 className={cn(H3_CLASS, className)}>{children}</h3>
   ),
-  h2: ({ children, className }) => (
-    <h4 className={cn(SUBHEADING_CLASS, className)}>{children}</h4>
+  // `lang` solo llega en el título de las notas al pie, que es texto de la interfaz.
+  h2: ({ children, className, lang }) => (
+    <h4 lang={lang} className={cn(SUBHEADING_CLASS, className)}>
+      {children}
+    </h4>
   ),
   h3: ({ children, className }) => (
     <h5 className={cn(SUBHEADING_CLASS, className)}>{children}</h5>
