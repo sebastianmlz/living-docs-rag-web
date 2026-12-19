@@ -116,6 +116,7 @@ export function AskPanel({
   const focusedIdRef = useRef(0);
   const toastedIdRef = useRef(0);
   const lastToastIdRef = useRef<string | number | null>(null);
+  const langRef = useRef(lang);
   const [composerSpace, setComposerSpace] = useState(INITIAL_COMPOSER_SPACE);
   const [markdownReady, setMarkdownReady] = useState(false);
   const toastOffset = composerSpace + TOAST_GAP;
@@ -248,6 +249,13 @@ export function AskPanel({
     }
   }, [state.phase, state.id, restoreQuestion, locked]);
 
+  // Si el idioma cambia con el aviso a la vista, se cierra para que no quede en el idioma anterior.
+  useEffect(() => {
+    if (langRef.current === lang) return;
+    langRef.current = lang;
+    dismissLastToast();
+  }, [lang, dismissLastToast]);
+
   // Avisa cuando la respuesta se completa (una vez por `id`); una guardada no muestra aviso.
   useEffect(() => {
     if (
@@ -257,11 +265,12 @@ export function AskPanel({
     ) {
       toastedIdRef.current = state.id;
       const id = state.id;
+      const toastLang = lang;
       const message = fill(texts.complete, {
         seconds: completedSeconds(state),
       });
       void loadToast().then(({ toast }) => {
-        if (currentIdRef.current !== id) return;
+        if (currentIdRef.current !== id || langRef.current !== toastLang) return;
         lastToastIdRef.current = toast.success(message, {
           duration: TOAST_DURATION_MS,
           toasterId,
@@ -269,7 +278,7 @@ export function AskPanel({
         });
       });
     }
-  }, [state, texts.complete, texts.dismiss, toasterId]);
+  }, [state, lang, texts.complete, texts.dismiss, toasterId]);
 
   // Marca <html> mientras hay una pregunta en pantalla: debajo de 1280px, el encabezado del sitio
   // oculta su nombre para dejarle lugar al compacto. Si la página queda oculta (Cache Components),

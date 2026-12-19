@@ -24,7 +24,7 @@ const MarkdownAnswer = dynamic(
     const [
       { default: Markdown },
       { default: remarkGfm },
-      { createMarkdownComponents },
+      { markdownComponents, MarkdownCopyTextsProvider },
     ] = await Promise.all([
       import("react-markdown"),
       import("remark-gfm"),
@@ -47,23 +47,21 @@ const MarkdownAnswer = dynamic(
         const ids = sourceIds ? sourceIds.split(",").map(Number) : [];
         return [[rehypeCitations, { ids: new Set(ids) }], rehypeWordFade];
       }, [sourceIds]);
-      const components = useMemo(
-        () =>
-          createMarkdownComponents({
-            copyCode: texts.copyCode,
-            copied: texts.copied,
-          }),
+      const copyTexts = useMemo(
+        () => ({ copyCode: texts.copyCode, copied: texts.copied }),
         [texts.copyCode, texts.copied],
       );
 
       return (
-        <Markdown
-          remarkPlugins={remarkPlugins}
-          rehypePlugins={rehypePlugins}
-          components={components}
-        >
-          {text}
-        </Markdown>
+        <MarkdownCopyTextsProvider texts={copyTexts}>
+          <Markdown
+            remarkPlugins={remarkPlugins}
+            rehypePlugins={rehypePlugins}
+            components={markdownComponents}
+          >
+            {text}
+          </Markdown>
+        </MarkdownCopyTextsProvider>
       );
     };
   },

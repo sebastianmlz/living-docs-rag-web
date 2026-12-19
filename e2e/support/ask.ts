@@ -206,12 +206,14 @@ export async function streamAskByHand(page: Page) {
       __askPush?: (chunk: string) => void;
       __askClose?: () => void;
       __askFail?: () => void;
+      __askCount?: number;
     };
     const w = window as unknown as Hand;
     const realFetch = window.fetch.bind(window);
     window.fetch = (input, init) => {
       const url = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
       if (url !== `${apiUrl}/ask`) return realFetch(input, init);
+      w.__askCount = (w.__askCount ?? 0) + 1;
       const body = new ReadableStream<string>({
         start(controller) {
           w.__askController = controller;
@@ -235,6 +237,9 @@ export async function streamAskByHand(page: Page) {
   }, API_URL);
 
   return {
+    // Cuántos `POST /ask` recibió.
+    count: () =>
+      page.evaluate(() => (window as unknown as { __askCount?: number }).__askCount ?? 0),
     fail: () =>
       page.evaluate(() => (window as unknown as { __askFail: () => void }).__askFail()),
     push: (chunk: string) =>

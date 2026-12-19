@@ -1,5 +1,12 @@
-import type { ComponentPropsWithoutRef } from "react";
-import type { Components } from "react-markdown";
+"use client";
+
+import {
+  type ComponentPropsWithoutRef,
+  createContext,
+  type ReactNode,
+  useContext,
+} from "react";
+import type { Components, ExtraProps } from "react-markdown";
 
 import { CodeBlock } from "@/components/ui/code-block";
 import { safeUrl } from "@/lib/ask/citations";
@@ -11,7 +18,24 @@ import { Citation } from "./citation";
 
 export type MarkdownCopyTexts = Pick<Dictionary["ask"], "copyCode" | "copied">;
 
+const MarkdownCopyTextsContext = createContext<MarkdownCopyTexts | null>(null);
+
+export function MarkdownCopyTextsProvider({
+  texts,
+  children,
+}: {
+  texts: MarkdownCopyTexts;
+  children: ReactNode;
+}) {
+  return (
+    <MarkdownCopyTextsContext value={texts}>
+      {children}
+    </MarkdownCopyTextsContext>
+  );
+}
+
 type HeadingProps = Pick<ComponentPropsWithoutRef<"h4">, "children" | "className">;
+type PreProps = ComponentPropsWithoutRef<"pre"> & ExtraProps;
 
 const CODE_ACCENT = "#009688";
 const H3_CLASS =
@@ -30,7 +54,43 @@ function DeepHeading({ children, className }: HeadingProps) {
   return <h6 className={cn(SUBHEADING_CLASS, className)}>{children}</h6>;
 }
 
-const BASE_COMPONENTS: Components = {
+function renderCodePre(
+  { node, children, className }: PreProps,
+  texts: MarkdownCopyTexts | null,
+) {
+  const codeNode = node?.children.find(
+    (child) => child.type === "element" && child.tagName === "code",
+  );
+  if (!codeNode || codeNode.type !== "element") {
+    return <pre className={className}>{children}</pre>;
+  }
+  const rawClassName = codeNode.properties?.className;
+  const codeClassName =
+    typeof rawClassName === "string" || Array.isArray(rawClassName)
+      ? rawClassName
+      : undefined;
+
+  return (
+    <CodeBlock
+      data-testid="code-block"
+      code={codeText(codeNode)}
+      language={languageOf(codeClassName)}
+      accent={CODE_ACCENT}
+      mode="auto"
+      copyLabel={texts?.copyCode}
+      copiedLabel={texts?.copied}
+      className={cn("my-4", className)}
+    />
+  );
+}
+
+// Lee los textos por contexto para mantener estable el componente y no remontar CodeBlock al cambiar de idioma.
+function CodePre(props: PreProps) {
+  const texts = useContext(MarkdownCopyTextsContext);
+  return renderCodePre(props, texts);
+}
+
+export const markdownComponents: Components = {
   // Los títulos del markdown se corren dos niveles para quedar debajo del <h2> de la pregunta.
   h1: ({ children, className }) => (
     <h3 className={cn(H3_CLASS, className)}>{children}</h3>
@@ -134,36 +194,12 @@ const BASE_COMPONENTS: Components = {
       {children}
     </td>
   ),
+  pre: CodePre,
 };
 
 export function createMarkdownComponents(texts: MarkdownCopyTexts): Components {
   return {
-    ...BASE_COMPONENTS,
-    pre: ({ node, children, className }) => {
-      const codeNode = node?.children.find(
-        (child) => child.type === "element" && child.tagName === "code",
-      );
-      if (!codeNode || codeNode.type !== "element") {
-        return <pre className={className}>{children}</pre>;
-      }
-      const rawClassName = codeNode.properties?.className;
-      const codeClassName =
-        typeof rawClassName === "string" || Array.isArray(rawClassName)
-          ? rawClassName
-          : undefined;
-
-      return (
-        <CodeBlock
-          data-testid="code-block"
-          code={codeText(codeNode)}
-          language={languageOf(codeClassName)}
-          accent={CODE_ACCENT}
-          mode="auto"
-          copyLabel={texts.copyCode}
-          copiedLabel={texts.copied}
-          className={cn("my-4", className)}
-        />
-      );
-    },
+    ...markdownComponents,
+    pre: (props) => renderCodePre(props, texts),
   };
 }

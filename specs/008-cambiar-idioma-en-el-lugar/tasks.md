@@ -21,7 +21,7 @@ Rama: feat/008-switch-language-in-place
   - archivos: `src/proxy.ts`, `src/components/i18n/language-provider.tsx`, `playwright.config.ts`; tests: `e2e/locale-routing.spec.ts`, `e2e/language-switcher.spec.ts`
   - complejidad: media
 
-- [ ] T3: Una respuesta en pantalla o en curso sobrevive al cambio.
+- [x] T3: Una respuesta en pantalla o en curso sobrevive al cambio.
   - El aviso "Respuesta completa" que estaba a la vista se cierra, porque quedaría en el idioma anterior.
   - Los bloques de código dejan de volver a montarse cuando cambian los textos de "Copiar código".
   - `streamAskByHand` cuenta los `POST /ask`, para probar que el cambio no pregunta de nuevo.

@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- |
 | T1 | agy (Neon high) | 0 | no | |
 | T2 | agy (Neon high) | 0 | no | Un test de CA-3 (Atrás) era intermitente; el tester le agregó `waitForURL` |
-| T3 | | | | |
+| T3 | agy (Neon high) | 0 | no | |
 | T4 | ninguno (solo tests) | | | |
 | T5 | | | | |
 | T6 | | | | |
@@ -22,6 +22,8 @@
 | T1 | `language-provider.tsx`: `setLang((current) => (current === next ? current : next))` equivale a `setLang(next)`; simplificar cuando T2 o T5 toquen el archivo | |
 | T2 | El test de CA-3 con `goto("/fr")` y `goBack()` no prueba la sincronización con la cookie: Chrome vuelve a pedir `/` y el servidor ya responde en el idioma de la cookie (riesgo de design.md); revisado a mano | |
 | T2 | `language-provider.tsx`: el snapshot relee la cookie en cada render, así que otra pestaña podría cambiar el idioma en un re-render sin recargar; hoy nada lo dispara | |
+| T3 | `createMarkdownComponents` ya no se usa en producción, solo en su test; el contexto de textos de copia lo cubre solo el e2e de CA-5 | |
+| T3 | Si el chunk de `sonner` tarda y el idioma cambia antes de que cargue, el aviso de esa respuesta se pierde en vez de salir en el idioma nuevo; en la práctica no pasa, porque se precarga al montar | |
 
 ## Auditor (GPT-6.3 Astra)
 
