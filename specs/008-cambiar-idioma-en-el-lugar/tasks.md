@@ -50,6 +50,27 @@ Rama: feat/008-switch-language-in-place
   - archivos: `src/components/i18n/language-provider.tsx`, `src/components/home/home-content.tsx`, `src/components/ask/ask-panel.tsx`, `src/components/ask/compact-header.tsx`, `src/components/ask/source-list.tsx`, `src/components/ask/error-card.tsx`, `src/components/ask/rate-limit-countdown.tsx`, `src/components/ask/not-found-card.tsx`, `src/components/ask/search-time.tsx`, `src/components/ask/saved-note.tsx`; tests: `src/components/i18n/language-provider.test.tsx`, `e2e/language-in-place.spec.ts`
   - complejidad: media
 
+- [ ] T7: Arreglos de la auditoría de la rama: comportamiento.
+  - **Foco (hallazgo 1).** Al elegir un idioma, el botón elegido queda con el foco aunque el navegador no enfoque los botones al hacer clic (Safari), y la página no se desplaza por eso (`preventScroll`). Se prueba en un test unitario con `fireEvent.click`, que en jsdom tampoco enfoca. No se agrega WebKit a Playwright.
+  - **Volver con Atrás (hallazgo 2).** Cuando el navegador restaura la página entera (`pageshow` con `persisted: true`) y la cookie tiene un idioma válido distinto del que se ve, la página pasa a ese idioma en el acto: sin `data-lang-leaving` y sin `.word`. Si había un borrado en curso, se cancela. Con `persisted: false`, o sin una cookie válida, no cambia nada. Se prueba en el test unitario del provider, disparando el evento.
+  - **Aviso final (hallazgo 3).** Si la respuesta termina cuando el módulo del aviso (`@/components/ui/toast`) todavía no cargó, y el idioma cambia antes de que cargue, "Respuesta completa" sale una sola vez, en el idioma nuevo, con los segundos de la respuesta. Si carga durante el borrado, espera a que termine. Si antes de que cargue se envía otra pregunta, el aviso de la anterior no sale. Lo demás del aviso sigue como en T3 y T6.
+  - **Idioma del contenido (hallazgo 4).** Mientras hay una respuesta guardada en pantalla, el `<h2>` de la pregunta y `getByTestId("answer")` llevan el `lang` del idioma en que se eligió el ejemplo, y no cambian al cambiar de idioma. Dentro de la respuesta, los controles de la interfaz (los botones de las citas y el de "Copiar código") llevan el `lang` de la interfaz. Con una pregunta que va a la API, ni el `<h2>` ni la respuesta llevan `lang`: su idioma no se conoce. Cómo llega el dato hasta ahí lo decide el implementador; las props de `AskPanel` no cambian.
+  - **Movimiento reducido (hallazgo 6).** Con `prefers-reduced-motion`, los botones de idioma no tienen transición: su `transition-property` calculada es `none` (`motion-reduce:transition-none` no cambia la duración, así que no se mide por ella).
+  - cubre: CA-2, CA-3, CA-6, CA-9, CA-12
+  - archivos: `src/components/i18n/language-switcher.tsx`, `src/components/i18n/language-provider.tsx`, `src/components/ask/ask-panel.tsx`, `src/components/ask/use-ask.ts`, `src/lib/ask/state.ts`, `src/components/ask/answer.tsx`, `src/components/ask/citation.tsx`, `src/components/ask/citations-context.tsx`, `src/components/ask/markdown-components.tsx`, `src/components/ui/code-block.tsx`; tests: `src/components/i18n/language-switcher.test.tsx` (nuevo), `src/components/i18n/language-provider.test.tsx`, `src/components/ask/ask-panel.test.tsx`, `src/lib/ask/state.test.ts`, `e2e/language-switcher.spec.ts`, `e2e/language-in-place.spec.ts`
+  - complejidad: media
+
+- [ ] T8: Arreglos de la auditoría de la rama: tests y limpieza. Nada de esto cambia lo que ve el usuario.
+  - **Ejemplos distinguibles (hallazgo 7 y observación de T4).** En los e2e de CA-9 y CA-10, cada respuesta guardada tiene un texto propio según el idioma y la pregunta, y el test comprueba que se ve la que corresponde y ninguna de las otras. `e2e/support/examples.ts` exporta `QUESTIONS`, y `language-in-place.spec.ts` la usa en vez de repetir las preguntas.
+  - **`SwapText` (observación de T5).** Un test: un texto ya partido en palabras por un cambio de idioma, que después cambia por otra razón, se muestra directo, sin `.word`.
+  - **`stubMatchMedia` (observación de T5)** queda en un solo archivo, `src/lib/testing/match-media.ts`, que usan los tests del provider y de `SwapText`.
+  - **`src/lib/motion.ts` (observación de T5)** es el único archivo de `src/`, fuera de los tests y de `globals.css`, con la consulta `(prefers-reduced-motion: reduce)`. `use-reveal.ts`, `citations-context.tsx` y `circular-reveal.ts` usan `prefersReducedMotion`; `use-reveal.ts` sigue reaccionando si la preferencia cambia con la página abierta, con la consulta que exporta `motion.ts`.
+  - **`createMarkdownComponents` (observación de T3)** se borra. `markdown-components.test.tsx` prueba los mismos casos con los componentes y el provider de textos que usa la respuesta en pantalla. Esto reemplaza lo que dice `design.md` sobre mantener su firma.
+  - **`Probe` (observación de T6)** de `language-provider.test.tsx` pierde el cast y el comentario de `switching`.
+  - cubre: CA-9, CA-10, CA-12
+  - archivos: `src/lib/motion.ts`, `src/components/ask/use-reveal.ts`, `src/components/ask/citations-context.tsx`, `src/lib/theme/circular-reveal.ts`, `src/components/ask/markdown-components.tsx`; tests: `src/lib/testing/match-media.ts` (nuevo), `src/components/i18n/language-provider.test.tsx`, `src/components/i18n/swap-text.test.tsx`, `src/components/ask/markdown-components.test.tsx`, `e2e/support/examples.ts`, `e2e/language-in-place.spec.ts`
+  - complejidad: baja
+
 ## Antes de mergear, a mano (el usuario)
 
 La preview de Vercel pide login, así que los agentes no pueden abrirla. En la preview del PR:
