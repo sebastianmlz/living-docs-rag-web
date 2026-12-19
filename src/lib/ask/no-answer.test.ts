@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { NO_ANSWER, couldBeNoAnswer, isNoAnswer } from "./no-answer";
+import { NO_ANSWER, couldBeNoAnswer, isNoAnswer, isNotFound } from "./no-answer";
 
 const WITHOUT_DOT = NO_ANSWER.slice(0, -1);
 
@@ -24,6 +24,31 @@ describe("NO_ANSWER", () => {
     expect(NO_ANSWER).toBe(
       "No encontré esto en la documentación de FastAPI que tengo indexada. Prueba reformulando la pregunta o con términos más específicos.",
     );
+  });
+});
+
+describe("isNotFound", () => {
+  test.each(["Una respuesta normal [1].", "", "   ", NO_ANSWER])(
+    "CA-1: sin llamar al modelo %j es no encontrado",
+    (text) => {
+      expect(isNotFound(false, text)).toBe(true);
+    },
+  );
+
+  test.each(Object.entries(accepted))(
+    "CA-1: llamando al modelo, la frase %s es no encontrado",
+    (_n, text) => {
+      expect(isNotFound(true, text)).toBe(true);
+    },
+  );
+
+  test.each([
+    "Una respuesta normal [1].",
+    `${NO_ANSWER} Sin embargo, Depends [1] sirve.`,
+    "No encontré",
+    "",
+  ])("CA-1: llamando al modelo, %j no es no encontrado", (text) => {
+    expect(isNotFound(true, text)).toBe(false);
   });
 });
 

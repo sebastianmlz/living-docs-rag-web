@@ -47,7 +47,7 @@ Rama: feat/009-answer-history
   - archivos: `src/components/history/history-provider.tsx`, `src/components/history/history-panel.tsx`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`; tests: `e2e/history.spec.ts`
   - complejidad: media
 
-- [ ] T7: Arreglos de la auditoría de la rama: comportamiento.
+- [x] T7: Arreglos de la auditoría de la rama: comportamiento.
   - **Aviso final (hallazgo 1).** Si la respuesta termina con el panel abierto, "Respuesta completa" no sale: ni encima del panel ni después, al cerrarlo. Si el aviso ya estaba a la vista, abrir el panel lo cierra en menos de 1 s, sin esperar a que se vaya solo. Con el panel cerrado, la respuesta siguiente lo muestra como siempre. Se prueba a 360×640.
   - **Anuncio de una entrada (hallazgo 3).** Al elegir una entrada, la región `role="status"` de la conversación dice la nota y la pregunta: `Respuesta guardada el 18 de diciembre de 2026: <pregunta>` (`Saved answer from …: <pregunta>`). Dos entradas con la misma fecha, elegidas una después de la otra, dejan textos distintos. Al cambiar de idioma cambia la nota y la pregunta queda igual. `saved-note`, lo que se ve, no cambia, y un ejemplo guardado sigue anunciando solo la nota.
   - **Respuesta en blanco (hallazgo 4).** Una respuesta de la API con solo espacios o saltos de línea no se guarda, y la entrada que ya había de esa pregunta queda igual. `parseHistory` descarta una entrada con un `text` así. Un texto que sí sirve se guarda tal cual llegó, sin recortarlo.

@@ -1,6 +1,6 @@
 import type { AskSource } from "./events";
 import type { AskError } from "./failure";
-import { couldBeNoAnswer, isNoAnswer } from "./no-answer";
+import { couldBeNoAnswer, isNotFound } from "./no-answer";
 import type { SavedAnswer } from "./saved-examples";
 
 export type AskPhase =
@@ -115,7 +115,7 @@ export function askReducer(state: AskState, action: AskAction): AskState {
       return {
         ...state,
         doneReceived: true,
-        notFound: !action.llmCalled || isNoAnswer(state.text),
+        notFound: isNotFound(action.llmCalled, state.text),
         retrievalMs: action.retrievalMs,
       };
     case "revealed":

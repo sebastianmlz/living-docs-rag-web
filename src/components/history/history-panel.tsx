@@ -62,7 +62,7 @@ export function HistoryPanel() {
     element?.focus();
   }, [entries, confirmingClear]);
 
-  if (!history) return null;
+  if (!history || !entries) return null;
 
   const {
     open,
@@ -73,7 +73,6 @@ export function HistoryPanel() {
     clearEntries,
     onOpenChangeComplete,
   } = history;
-  const list = history.entries;
   const texts = dict.history;
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -162,7 +161,7 @@ export function HistoryPanel() {
           </SheetClose>
         </SheetHeader>
 
-        {busy && list.length > 0 && (
+        {busy && entries.length > 0 && (
           <p
             data-testid="history-busy"
             className="border-b border-border px-4 py-2.5 text-sm leading-[1.4] text-muted-foreground"
@@ -172,7 +171,7 @@ export function HistoryPanel() {
         )}
 
         <div className="flex-1 overflow-y-auto">
-          {list.length === 0 ? (
+          {entries.length === 0 ? (
             <p
               data-testid="history-empty"
               className="px-4 py-4 text-sm leading-[1.4] text-muted-foreground"
@@ -181,7 +180,7 @@ export function HistoryPanel() {
             </p>
           ) : (
             <ul className="divide-y divide-border">
-              {list.map((entry, index) => {
+              {entries.map((entry, index) => {
                 const key = questionKey(entry.question);
                 const questionId = `${listId}-q-${index}`;
                 const dateId = `${listId}-d-${index}`;
@@ -240,7 +239,7 @@ export function HistoryPanel() {
         </div>
 
         <SheetFooter className="border-t border-border px-4 py-3">
-          {confirmingClear && list.length > 0 ? (
+          {confirmingClear && entries.length > 0 ? (
             <div
               role="group"
               aria-labelledby={confirmId}
@@ -281,7 +280,7 @@ export function HistoryPanel() {
               >
                 {texts.note}
               </p>
-              {list.length > 0 && (
+              {entries.length > 0 && (
                 <Button
                   ref={clearButtonRef}
                   type="button"

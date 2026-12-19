@@ -1,23 +1,20 @@
 import { z } from "zod";
 
-import { type AskSource, sourcesSchema } from "./events";
+import { sourcesSchema } from "./events";
 
 export const HISTORY_KEY = "history";
 export const HISTORY_LIMIT = 20;
 
+const nonBlankString = z.string().refine((value) => value.trim().length > 0);
+
 const historyEntrySchema = z.object({
-  question: z.string().refine((value) => value.trim().length > 0),
+  question: nonBlankString,
   savedAt: z.iso.date(),
-  text: z.string().min(1),
+  text: nonBlankString,
   sources: sourcesSchema,
 });
 
-export type HistoryEntry = {
-  question: string;
-  savedAt: string;
-  text: string;
-  sources: AskSource[];
-};
+export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 
 export function questionKey(question: string): string {
   return question.trim().replace(/\s+/g, " ").toLowerCase();

@@ -12,7 +12,7 @@
 | T4 | Neon medium, Neon high y Carbon high (agy) | 2 | sí | 1.º: la fecha de la entrada no llegaba a los lectores de pantalla (aria-label); 2.º: la clase `block` anulaba `line-clamp-2` |
 | T5 | Neon medium (agy) | 0 | no | |
 | T6 | Neon medium, luego Neon high (agy) | 1 | no | rechazo por accesibilidad: la confirmación de "Borrar todo" sin role=group ni aria-labelledby |
-| T7 | | | | |
+| T7 | Neon medium (agy) | 0 | no | |
 | T8 | ninguno | | | |
 
 ## Observaciones del evaluador
@@ -34,6 +34,9 @@
 | T2 | `sampleEntry(19)` y `sampleEntry(20)` comparten fecha `2026-12-01`; el diseño pide una fecha propia por entrada. | Sí, en T8 |
 | T6 | El panel guarda `entries` dos veces (`entries` y `list`); una sola variable alcanza. | Sí, en T7 |
 | T6 | `removeEntry` devuelve la lista y `clearEntries` un booleano; el aviso "Se guarda solo en este navegador" desaparece mientras se confirma. | No: `DESIGN.md` pide que la confirmación ocupe ese lugar |
+| T7 | `e2e/history.spec.ts` tiene finales de línea mezclados (CRLF y LF); git los deja en LF. | No: no afecta |
+| T7 | Los tests nuevos de T7 esperan con `waitForTimeout(500/1000)`, como los anteriores. | Sí, en T8 (junto a la de T5) |
+| T7 | En `history-panel.tsx`, `if (!history \|\| !entries)` es redundante pero TypeScript lo necesita. | No: se deja |
 
 ## Auditor (GPT-6.3 Astra)
 

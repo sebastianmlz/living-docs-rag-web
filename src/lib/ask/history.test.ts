@@ -60,6 +60,9 @@ describe("parseHistory", () => {
   it.each([
     ["sin text", { ...entry(2), text: undefined }],
     ["con text vacío", entry(2, { text: "" })],
+    ["con text de solo espacios", entry(2, { text: "   " })],
+    ["con text de solo saltos de línea", entry(2, { text: "\n\n" })],
+    ["con text de espacios, tabs y saltos", entry(2, { text: " \t\r\n " })],
     ["con question vacía", entry(2, { question: "" })],
     ["con question de solo espacios", entry(2, { question: "   \n " })],
     ["con savedAt mal escrito", entry(2, { savedAt: "19/12/2026" })],
@@ -70,6 +73,11 @@ describe("parseHistory", () => {
   ])("CA-10: descarta la entrada %s y conserva las otras en orden", (_, bad) => {
     const result = parseHistory(raw([entry(1), bad, entry(3)]));
     expect(result).toEqual([entry(1), entry(3)]);
+  });
+
+  it("CA-10: un text que sí sirve se devuelve tal cual, sin recortarlo", () => {
+    const padded = entry(2, { text: "  Respuesta con espacios [1].\n\n" });
+    expect(parseHistory(raw([entry(1), padded]))).toEqual([entry(1), padded]);
   });
 
   it("CA-10: con dos entradas de la misma pregunta queda la primera", () => {

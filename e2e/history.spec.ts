@@ -997,3 +997,158 @@ test("CA-10: si el navegador no deja borrar la lista queda igual, sin error y co
   await expect(historyPanel(page, "es").getByTestId("history-entry")).toHaveCount(3);
   expect(errors).toEqual([]);
 });
+
+// T7: arreglos de la auditoría de la rama.
+
+const completeToast = /^Respuesta completa en \d+ s$/;
+
+test.describe("CA-7: el aviso final y el panel, a 360×640", () => {
+  test.use({ viewport: { width: 360, height: 640 } });
+
+  test("CA-7: si la respuesta termina con el panel abierto, \"Respuesta completa\" no sale, ni después de cerrarlo, y la siguiente sí lo muestra", async ({
+    page,
+  }) => {
+    const seeded = [1, 2].map(sampleEntry);
+    await seedHistory(page, seeded);
+    const hand = await streamAskByHand(page);
+    await page.goto("/es");
+    await ask(page, languages[0], "Una pregunta en curso");
+    await hand.push(sse([["sources", sampleSources], ["delta", { text: "Empieza " }]]));
+
+    await historyButton(page, "es").click();
+    const panel = historyPanel(page, "es");
+    await expect(panel).toBeVisible();
+    await expectEntriesDisabled(panel, 2);
+    const complete = await watchForText(page, "Respuesta completa");
+
+    await hand.push(sse([["delta", { text: "y termina [1]." }], doneEvent]));
+    await expectEntriesEnabled(panel, 3);
+    await page.waitForTimeout(1_000);
+    expect(await complete.seen()).toBe(false);
+
+    await panel.getByRole("button", { name: panelTexts.es.close }).click();
+    await expect(panel).toBeHidden();
+    await expect(page.getByTestId("answer")).toHaveAttribute("aria-busy", "false");
+    await page.waitForTimeout(1_000);
+    expect(await complete.seen()).toBe(false);
+    await expect(page.getByText(completeToast)).toHaveCount(0);
+
+    // Con el panel cerrado, la respuesta siguiente lo muestra como siempre.
+    await ask(page, languages[0], "Otra pregunta");
+    await hand.push(sse([["sources", sampleSources], ["delta", { text: "Otra [1]." }], doneEvent]));
+    await expect(page.getByText(completeToast)).toBeVisible();
+  });
+
+  test("CA-7: si el aviso ya estaba a la vista, abrir el panel lo cierra en menos de 1 s", async ({
+    page,
+  }) => {
+    await seedHistory(page, [sampleEntry(1)]);
+    await mockAsk(page, (route) => fulfillSse(route, answerBody(sampleSources, ["Texto [1]."])));
+    await page.goto("/es");
+    await ask(page, languages[0], "¿Qué es Depends?");
+    await expect(page.getByText(completeToast)).toBeVisible();
+
+    await historyButton(page, "es").click();
+    await expect(historyPanel(page, "es")).toBeVisible();
+    await expect(page.getByText(completeToast)).toBeHidden({ timeout: 1_000 });
+
+    // Al cerrar el panel no vuelve.
+    await historyPanel(page, "es").getByRole("button", { name: panelTexts.es.close }).click();
+    await expect(historyPanel(page, "es")).toBeHidden();
+    await page.waitForTimeout(500);
+    await expect(page.getByText(completeToast)).toHaveCount(0);
+  });
+});
+
+// La región `role="status"` de la conversación, cuando anuncia una respuesta guardada.
+const savedAnnouncement = (page: Page) =>
+  page.getByRole("status").filter({ hasText: /^(Respuesta guardada el|Saved answer from) / });
+
+test("CA-5: elegir una entrada anuncia la nota y la pregunta, y dos del mismo día quedan distintas", async ({
+  page,
+}) => {
+  const a = { ...sampleEntry(1), savedAt: "2026-12-18" };
+  const b = { ...sampleEntry(2), savedAt: "2026-12-18" };
+  await seedHistory(page, [a, b]);
+  await page.goto("/es");
+
+  await openEntry(page, "es", a.question, "click");
+  await expectEntryShown(page, "es", a);
+  const first = `Respuesta guardada el 18 de diciembre de 2026: ${a.question}`;
+  await expect(savedAnnouncement(page)).toHaveText(first);
+
+  await openEntry(page, "es", b.question, "click");
+  await expectEntryShown(page, "es", b);
+  const second = `Respuesta guardada el 18 de diciembre de 2026: ${b.question}`;
+  expect(second).not.toBe(first);
+  await expect(savedAnnouncement(page)).toHaveText(second);
+  // Lo que se ve no cambia: solo la nota.
+  await expect(page.getByTestId("saved-note")).toHaveText(shownTexts.es.note(b.savedAt));
+});
+
+test("CA-12: al cambiar de idioma cambia la nota anunciada y la pregunta queda igual", async ({
+  page,
+}) => {
+  const entry = { ...sampleEntry(1), savedAt: "2026-12-18" };
+  await seedHistory(page, [entry]);
+  await page.goto("/es");
+  await openEntry(page, "es", entry.question, "click");
+  await expectEntryShown(page, "es", entry);
+  await expect(savedAnnouncement(page)).toHaveText(
+    `${shownTexts.es.note(entry.savedAt)}: ${entry.question}`,
+  );
+
+  await page
+    .getByRole("group", { name: shownTexts.es.language.group })
+    .getByRole("button", { name: shownTexts.en.language.name })
+    .click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+  await expect(savedAnnouncement(page)).toHaveText(
+    `${shownTexts.en.note(entry.savedAt)}: ${entry.question}`,
+  );
+  await expect(page.getByTestId("saved-note")).toHaveText(shownTexts.en.note(entry.savedAt));
+});
+
+test("CA-5: un ejemplo guardado anuncia solo la nota, sin pregunta", async ({ page }) => {
+  const examples = await mockExamples(page, "es", [SAVED_ANSWER, null, null]);
+  await page.goto("/es");
+  await expect.poll(examples.count).toBeGreaterThan(0);
+
+  await page.getByRole("button", { name: QUESTIONS.es[0] }).click();
+
+  await expect(page.getByTestId("saved-note")).toHaveText(shownTexts.es.note(SAVED_ANSWER.savedAt));
+  await expect(savedAnnouncement(page)).toHaveText(shownTexts.es.note(SAVED_ANSWER.savedAt));
+});
+
+test.describe("CA-1: una respuesta en blanco", () => {
+  test("CA-1: una respuesta de solo espacios no se guarda y la entrada que había queda igual", async ({
+    page,
+  }) => {
+    const seeded = [1, 2].map(sampleEntry);
+    await seedHistory(page, seeded);
+    const { requests } = await mockAsk(page, (route) =>
+      fulfillSse(route, answerBody(sampleSources, ["   ", "\n\n"])),
+    );
+    await page.goto("/es");
+
+    // Es la misma pregunta que la segunda entrada, con otras mayúsculas.
+    await ask(page, languages[0], seeded[1].question.toUpperCase());
+    await expect.poll(() => requests.length).toBe(1);
+    await expect(page.getByRole("textbox", { name: "Tu pregunta" })).toBeEnabled();
+    await page.waitForTimeout(500);
+
+    expect(await storedHistory(page)).toEqual(seeded);
+  });
+
+  test("CA-1: un texto que sirve se guarda tal cual llegó, sin recortarlo", async ({ page }) => {
+    const text = "  Con espacios al principio [1].\n\n";
+    await mockAsk(page, (route) => fulfillSse(route, answerBody(sampleSources, [text])));
+    await page.goto("/es");
+
+    await ask(page, languages[0], "¿Qué es Depends?");
+
+    await expect.poll(() => storedHistory(page)).toHaveLength(1);
+    expect((await storedHistory(page))[0].text).toBe(text);
+  });
+});

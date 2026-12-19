@@ -15,7 +15,7 @@ import type { AskSource } from "@/lib/ask/events";
 import { classifyFailure } from "@/lib/ask/failure";
 import type { HistoryEntry } from "@/lib/ask/history";
 import { saveToHistory } from "@/lib/ask/history-storage";
-import { isNoAnswer } from "@/lib/ask/no-answer";
+import { isNotFound } from "@/lib/ask/no-answer";
 import { localDate } from "@/lib/ask/saved-date";
 import {
   loadSavedExamples,
@@ -87,7 +87,10 @@ export function useAsk(
               llmCalled: event.data.llm_called,
               retrievalMs: event.data.retrieval_ms,
             });
-            if (event.data.llm_called && text !== "" && !isNoAnswer(text)) {
+            if (
+              text.trim() !== "" &&
+              !isNotFound(event.data.llm_called, text)
+            ) {
               const saved = saveToHistory({
                 question,
                 savedAt: localDate(new Date()),

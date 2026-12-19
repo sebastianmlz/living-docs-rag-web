@@ -180,7 +180,9 @@ export function AskPanel({
     const { title, body, hint } = notFoundCopy(sources.length, texts.notFound);
     statusAnnouncement = `${title}. ${body} ${hint}`;
   } else if (savedNote) {
-    statusAnnouncement = savedNote;
+    statusAnnouncement = fromHistory
+      ? `${savedNote}: ${state.question}`
+      : savedNote;
   }
 
   const dismissLastToast = useCallback(() => {
@@ -272,14 +274,10 @@ export function AskPanel({
   useEffect(() => {
     if (!setHistoryBusy) return;
     setHistoryBusy(busy);
-  }, [setHistoryBusy, busy]);
-
-  useEffect(() => {
-    if (!setHistoryBusy) return;
     return () => {
       setHistoryBusy(false);
     };
-  }, [setHistoryBusy]);
+  }, [setHistoryBusy, busy]);
 
   // Devuelve el foco al terminar o fallar (una vez por `id`). Antes de pintar: si no, quien llega a
   // apretar Tab apenas aparece la tarjeta de error pierde el foco cuando el efecto corre después.
@@ -305,16 +303,27 @@ export function AskPanel({
     dismissLastToast();
   }, [lang, dismissLastToast]);
 
-  // Avisa cuando la respuesta se completa (una vez por `id`); una guardada no muestra aviso.
+  // Si se abre el historial con el aviso a la vista, se cierra para no tapar el panel.
+  useEffect(() => {
+    if (historyOpen) {
+      dismissLastToast();
+    }
+  }, [historyOpen, dismissLastToast]);
+
+  // Avisa cuando la respuesta se completa (una vez por `id`); una guardada o con el panel abierto no muestra aviso.
   // Espera a que cargue el módulo del aviso y a que termine cualquier borrado de idioma.
   useEffect(() => {
     if (
-      toastModule &&
       state.phase === "complete" &&
       state.savedAt === null &&
       !switchingLanguage &&
       toastedIdRef.current !== state.id
     ) {
+      if (historyOpen) {
+        toastedIdRef.current = state.id;
+        return;
+      }
+      if (!toastModule) return;
       toastedIdRef.current = state.id;
       const message = fill(texts.complete, {
         seconds: completedSeconds(state),
@@ -330,6 +339,7 @@ export function AskPanel({
     toastModule,
     state,
     switchingLanguage,
+    historyOpen,
     texts.complete,
     texts.dismiss,
     toasterId,
