@@ -1,26 +1,13 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { stubMatchMedia } from "@/lib/testing/match-media";
+
 import { LanguageProvider } from "./language-provider";
 import { LanguageSwitcher } from "./language-switcher";
 
 function clearCookie() {
   document.cookie = "lang=; path=/; max-age=0";
-}
-
-function stubMatchMedia(reduce: boolean) {
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    writable: true,
-    value: (query: string) => ({
-      matches: reduce && query.includes("prefers-reduced-motion"),
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-    }),
-  });
 }
 
 beforeEach(() => {

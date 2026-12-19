@@ -3,27 +3,13 @@ import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { getDictionary } from "@/lib/i18n/get-dictionary";
+import { stubMatchMedia } from "@/lib/testing/match-media";
 
 import { LanguageProvider, useLanguage } from "./language-provider";
 import { SwapText } from "./swap-text";
 
 const es = getDictionary("es");
 const en = getDictionary("en");
-
-function stubMatchMedia(reduce: boolean) {
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    writable: true,
-    value: (query: string) => ({
-      matches: reduce && query.includes("prefers-reduced-motion"),
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-    }),
-  });
-}
 
 function Subtitle() {
   const { dict } = useLanguage();
@@ -175,4 +161,37 @@ test("CA-12: con movimiento reducido el cambio no pone palabras", () => {
 
   expect(textIn("main")?.textContent).toBe(en.welcome.subtitle);
   expect(textIn("main")?.querySelectorAll(".word")).toHaveLength(0);
+});
+
+test("CA-12: un texto ya partido en palabras que cambia por otra razón se muestra directo", () => {
+  function Changing() {
+    const { dict } = useLanguage();
+    const [other, setOther] = useState(false);
+    return (
+      <div data-testid="changing">
+        <SwapText text={other ? "texto nuevo sin relación alguna" : dict.welcome.subtitle} />
+        <button type="button" onClick={() => setOther(true)}>
+          cambiar-texto
+        </button>
+      </div>
+    );
+  }
+  render(
+    <LanguageProvider initialLocale="es">
+      <Controls />
+      <Changing />
+    </LanguageProvider>,
+  );
+
+  click("a-en");
+  settle();
+  expect(textIn("changing")?.textContent).toBe(en.welcome.subtitle);
+  expect(textIn("changing")?.querySelectorAll(".word").length).toBeGreaterThan(0);
+
+  click("cambiar-texto");
+  settle();
+
+  const text = textIn("changing");
+  expect(text?.textContent).toBe("texto nuevo sin relación alguna");
+  expect(text?.querySelectorAll(".word")).toHaveLength(0);
 });

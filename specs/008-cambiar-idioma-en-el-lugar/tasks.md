@@ -60,7 +60,7 @@ Rama: feat/008-switch-language-in-place
   - archivos: `src/components/i18n/language-switcher.tsx`, `src/components/i18n/language-provider.tsx`, `src/components/ask/ask-panel.tsx`, `src/components/ask/use-ask.ts`, `src/lib/ask/state.ts`, `src/components/ask/answer.tsx`, `src/components/ask/citation.tsx`, `src/components/ask/citations-context.tsx`, `src/components/ask/markdown-components.tsx`, `src/components/ui/code-block.tsx`; tests: `src/components/i18n/language-switcher.test.tsx` (nuevo), `src/components/i18n/language-provider.test.tsx`, `src/components/ask/ask-panel.test.tsx`, `src/lib/ask/state.test.ts`, `e2e/language-switcher.spec.ts`, `e2e/language-in-place.spec.ts`
   - complejidad: media
 
-- [ ] T8: Arreglos de la auditoría de la rama: tests y limpieza. Nada de esto cambia lo que ve el usuario.
+- [x] T8: Arreglos de la auditoría de la rama: tests y limpieza. Nada de esto cambia lo que ve el usuario.
   - **Ejemplos distinguibles (hallazgo 7 y observación de T4).** En los e2e de CA-9 y CA-10, cada respuesta guardada tiene un texto propio según el idioma y la pregunta, y el test comprueba que se ve la que corresponde y ninguna de las otras. `e2e/support/examples.ts` exporta `QUESTIONS`, y `language-in-place.spec.ts` la usa en vez de repetir las preguntas.
   - **`SwapText` (observación de T5).** Un test: un texto ya partido en palabras por un cambio de idioma, que después cambia por otra razón, se muestra directo, sin `.word`.
   - **`stubMatchMedia` (observación de T5)** queda en un solo archivo, `src/lib/testing/match-media.ts`, que usan los tests del provider, de `SwapText` y del selector.

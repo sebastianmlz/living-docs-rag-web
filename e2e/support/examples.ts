@@ -9,7 +9,7 @@ export type Answers = readonly [SavedAnswer | null, SavedAnswer | null, SavedAns
 
 export const NO_ANSWERS: Answers = [null, null, null];
 
-const QUESTIONS = {
+export const QUESTIONS = {
   es: [
     "¿Cómo declaro un parámetro de query opcional?",
     "¿Cómo comparto lógica entre endpoints con Depends?",

@@ -3,17 +3,19 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { describe, expect, test } from "vitest";
 
-import { createMarkdownComponents } from "./markdown-components";
+import { markdownComponents, MarkdownCopyTextsProvider } from "./markdown-components";
 
-const components = createMarkdownComponents({ copyCode: "Copiar código", copied: "Copiado" });
+const texts = { copyCode: "Copiar código", copied: "Copiado" };
 
 // Los mismos plugins de sintaxis y componentes que usa la respuesta en pantalla.
 function render(markdown: string) {
   const container = document.createElement("div");
   container.innerHTML = renderToStaticMarkup(
-    <Markdown remarkPlugins={[remarkGfm]} components={components}>
-      {markdown}
-    </Markdown>,
+    <MarkdownCopyTextsProvider texts={texts}>
+      <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+        {markdown}
+      </Markdown>
+    </MarkdownCopyTextsProvider>,
   );
   return container;
 }

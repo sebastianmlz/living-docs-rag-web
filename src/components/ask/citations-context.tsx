@@ -14,6 +14,7 @@ import type { AskSource } from "@/lib/ask/events";
 import { type MarkTarget, sameTarget } from "@/lib/ask/marking";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
 import type { Locale } from "@/lib/i18n/locales";
+import { prefersReducedMotion } from "@/lib/motion";
 
 const FLASH_DURATION_MS = 2000;
 
@@ -94,10 +95,9 @@ export function CitationsProvider({
       },
       jumpTo(id) {
         onJump();
-        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         sourceElements.current.get(id)?.scrollIntoView({
           block: "nearest",
-          behavior: reduced ? "auto" : "smooth",
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
         });
         window.clearTimeout(flashTimer.current);
         setFlashed(id);

@@ -13,7 +13,7 @@
 | T5 | agy (Neon high) | 0 | no | |
 | T6 | agy (Neon high) | 0 | no | Dos tests de T6 (CA-12 y CA-6) los corrigió el tester por disputa del implementador: contar solo `[data-lang-text] .word`, `rate-limit-visible` y `clock.resume()` |
 | T7 | agy (Neon high) | 0 | no | Dos tests de language-switcher los corrigió el tester por disputa del implementador: `stubMatchMedia(true)` en `beforeEach` y `act()` alrededor de `advanceTimersByTime` |
-| T8 | | | | |
+| T8 | agy (Neon high) | 0 | no | |
 
 ## Observaciones del evaluador
 
@@ -34,6 +34,8 @@
 | T7 | `language-switcher.test.tsx` suma una tercera copia de `stubMatchMedia`; conviene sumarlo a la lista de T8 | Sí, T8 |
 | T7 | `MarkdownCopyTexts` ahora lleva también `lang`, y su nombre ya no describe lo que contiene | |
 | T7 | En `use-ask.ts`, `exampleLang` es solo otro nombre para `lang` | |
+| T8 | `design.md` (línea 94) todavía dice que se mantiene la firma de `createMarkdownComponents`, ya borrada | |
+| T8 | `ask-panel.test.tsx` tiene su propio stub de `matchMedia`, y `e2e/examples.spec.ts` y `e2e/language-switcher.spec.ts` repiten las preguntas en vez de usar `QUESTIONS` | |
 
 ## Auditor (GPT-6.3 Astra)
 

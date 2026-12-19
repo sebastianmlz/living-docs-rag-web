@@ -2,6 +2,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { getDictionary } from "@/lib/i18n/get-dictionary";
+import { stubMatchMedia } from "@/lib/testing/match-media";
 
 import { LanguageProvider, useLanguage } from "./language-provider";
 import { SwapText } from "./swap-text";
@@ -10,10 +11,7 @@ const es = getDictionary("es");
 const en = getDictionary("en");
 
 function Probe() {
-  // `switching` todavía no está en el tipo de `useLanguage` (lo suma T6).
-  const { lang, dict, selectLanguage, switching } = useLanguage() as ReturnType<
-    typeof useLanguage
-  > & { switching?: boolean };
+  const { lang, dict, selectLanguage, switching } = useLanguage();
   return (
     <div>
       <p data-testid="lang">{lang}</p>
@@ -55,21 +53,6 @@ afterEach(() => {
   // @ts-expect-error: jsdom no trae matchMedia, se deja como estaba
   delete window.matchMedia;
 });
-
-function stubMatchMedia(reduce: boolean) {
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    writable: true,
-    value: (query: string) => ({
-      matches: reduce && query.includes("prefers-reduced-motion"),
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-    }),
-  });
-}
 
 const leaving = () => document.documentElement.hasAttribute("data-lang-leaving");
 const heading = () => screen.getByRole("heading", { level: 1 }).textContent;

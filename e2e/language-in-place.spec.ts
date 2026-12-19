@@ -13,7 +13,7 @@ import {
   streamAskByHand,
   watchForText,
 } from "./support/ask";
-import { mockExamples, NO_ANSWERS, type Answers } from "./support/examples";
+import { mockExamples, NO_ANSWERS, QUESTIONS, type Answers } from "./support/examples";
 import { mockHealth } from "./support/health";
 import { wordDelays } from "../src/lib/i18n/word-delays";
 
@@ -252,11 +252,7 @@ const states = {
     ],
     resets: (remaining: string) => `Se renueva a las 14:12 (en ${remaining}).`,
     note: "Respuesta guardada el 17 de diciembre de 2026",
-    questions: [
-      "¿Cómo declaro un parámetro de query opcional?",
-      "¿Cómo comparto lógica entre endpoints con Depends?",
-      "¿Cómo lanzo varios workers de Uvicorn?",
-    ],
+    questions: QUESTIONS.es,
   },
   en: {
     placeholder: "Ask something about FastAPI…",
@@ -273,11 +269,7 @@ const states = {
     ],
     resets: (remaining: string) => `It resets at 14:12 (in ${remaining}).`,
     note: "Saved answer from December 17, 2026",
-    questions: [
-      "How do I declare an optional query parameter?",
-      "How do I share logic between endpoints with Depends?",
-      "How do I run multiple Uvicorn workers?",
-    ],
+    questions: QUESTIONS.en,
   },
 } as const;
 
@@ -287,7 +279,30 @@ const SAVED = {
   text: citedDeltas.join(""),
   done: { retrieval_ms: 712, llm_called: true, model: "m" },
 };
-const ALL_SAVED: Answers = [SAVED, SAVED, SAVED];
+
+// Cada respuesta guardada lleva una marca propia según idioma y pregunta.
+const mark = (lang: Lang, i: number) => `Marca guardada ${lang} ${i}.`;
+const savedAnswer = (lang: Lang, i: number) => ({
+  ...SAVED,
+  text: `${SAVED.text}\n\n${mark(lang, i)}`,
+});
+const savedIn = (lang: Lang): Answers => [
+  savedAnswer(lang, 0),
+  savedAnswer(lang, 1),
+  savedAnswer(lang, 2),
+];
+
+// Se ve la marca de esa respuesta y ninguna de las otras cinco.
+async function expectOnlyMark(page: Page, lang: Lang, index: number) {
+  const answer = page.getByTestId("answer");
+  await expect(answer).toContainText(mark(lang, index));
+  const text = await answer.innerText();
+  for (const l of ["es", "en"] as const) {
+    for (const i of [0, 1, 2]) {
+      if (l !== lang || i !== index) expect(text).not.toContain(mark(l, i));
+    }
+  }
+}
 
 for (const { from, to } of directions) {
   const a = texts[from];
@@ -395,8 +410,8 @@ for (const { from, to } of directions) {
       const { requests } = await mockAsk(page, (route) =>
         fulfillSse(route, answerBody(sampleSources, ["no debería pedirse"])),
       );
-      const examples = await mockExamples(page, from, ALL_SAVED);
-      await mockExamples(page, to, ALL_SAVED);
+      const examples = await mockExamples(page, from, savedIn(from));
+      await mockExamples(page, to, savedIn(to));
       await page.goto(`/${from}`);
       await expect.poll(examples.count).toBeGreaterThan(0);
 
@@ -404,6 +419,7 @@ for (const { from, to } of directions) {
       await expect(page.getByTestId("saved-note")).toHaveText(sa.note);
       const answer = page.getByTestId("answer");
       await expect(answer).toContainText("items = [1]");
+      await expectOnlyMark(page, from, 0);
       const answerBefore = await answer.innerText();
 
       await switchTo(page, from, to);
@@ -411,6 +427,7 @@ for (const { from, to } of directions) {
       await expect(page.getByTestId("saved-note")).toHaveText(sb.note);
       await expect(page.getByRole("heading", { level: 2, name: sa.questions[0] })).toBeVisible();
       expect(await answer.innerText()).toBe(answerBefore);
+      await expectOnlyMark(page, from, 0);
       await expect(page.getByRole("textbox", { name: b.box })).toBeEnabled();
       expect(requests).toHaveLength(0);
     });
@@ -422,7 +439,7 @@ for (const { from, to } of directions) {
         fulfillSse(route, answerBody(sampleSources, ["no debería pedirse"])),
       );
       await mockExamples(page, from, NO_ANSWERS);
-      await mockExamples(page, to, ALL_SAVED);
+      await mockExamples(page, to, savedIn(to));
       await page.goto(`/${from}`);
 
       await switchTo(page, from, to);
@@ -437,6 +454,7 @@ for (const { from, to } of directions) {
       await expect(page.getByTestId("saved-note")).toHaveText(sb.note);
       await expect(page.getByRole("heading", { level: 2, name: sb.questions[1] })).toBeVisible();
       await expect(page.getByTestId("answer")).toContainText("items = [1]");
+      await expectOnlyMark(page, to, 1);
       expect(requests).toHaveLength(0);
     });
   });
@@ -643,8 +661,8 @@ test.describe("reescritura en la conversación, con movimiento", () => {
       test(`CA-12: la nota del ejemplo se reescribe por palabras al cambiar a ${to}`, async ({
         page,
       }) => {
-        await mockExamples(page, from, ALL_SAVED);
-        await mockExamples(page, to, ALL_SAVED);
+        await mockExamples(page, from, savedIn(from));
+        await mockExamples(page, to, savedIn(to));
         await page.goto(`/${from}`);
         await page.getByRole("button", { name: sa.questions[0], exact: true }).click();
         const note = page.getByTestId("saved-note");
@@ -795,8 +813,8 @@ for (const { from, to } of directions) {
       page,
     }) => {
       await mockAsk(page, (route) => fulfillSse(route, answerBody(sampleSources, ["no"])));
-      const examples = await mockExamples(page, from, ALL_SAVED);
-      await mockExamples(page, to, ALL_SAVED);
+      const examples = await mockExamples(page, from, savedIn(from));
+      await mockExamples(page, to, savedIn(to));
       await page.goto(`/${from}`);
       await expect.poll(examples.count).toBeGreaterThan(0);
       await page.getByRole("button", { name: sa.questions[0], exact: true }).click();
@@ -805,6 +823,7 @@ for (const { from, to } of directions) {
       const answer = page.getByTestId("answer");
       await expect(answer).toContainText("items = [1]");
       await expect(answer.getByRole("button", { name: a.citation })).toHaveCount(2);
+      await expectOnlyMark(page, from, 0);
 
       await expect(question).toHaveAttribute("lang", from);
       await expect(answer).toHaveAttribute("lang", from);
@@ -816,6 +835,7 @@ for (const { from, to } of directions) {
       await switchTo(page, from, to);
 
       await expect(answer.getByRole("button", { name: b.citation })).toHaveCount(2);
+      await expectOnlyMark(page, from, 0);
       await expect(question).toHaveAttribute("lang", from);
       await expect(answer).toHaveAttribute("lang", from);
       expect(await effectiveLang(answer.getByRole("button", { name: b.citation }).first())).toBe(
@@ -828,8 +848,8 @@ for (const { from, to } of directions) {
       page,
     }) => {
       await mockAsk(page, (route) => fulfillSse(route, answerBody(sampleSources, ["no"])));
-      await mockExamples(page, from, ALL_SAVED);
-      await mockExamples(page, to, ALL_SAVED);
+      await mockExamples(page, from, savedIn(from));
+      await mockExamples(page, to, savedIn(to));
       await page.goto(`/${from}`);
       await switchTo(page, from, to);
 
@@ -840,6 +860,7 @@ for (const { from, to } of directions) {
 
       const answer = page.getByTestId("answer");
       await expect(answer).toContainText("items = [1]");
+      await expectOnlyMark(page, to, 1);
       await expect(page.getByRole("heading", { level: 2, name: sb.questions[1] })).toHaveAttribute(
         "lang",
         to,

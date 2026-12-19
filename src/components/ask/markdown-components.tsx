@@ -57,10 +57,9 @@ function DeepHeading({ children, className }: HeadingProps) {
   return <h6 className={cn(SUBHEADING_CLASS, className)}>{children}</h6>;
 }
 
-function renderCodePre(
-  { node, children, className }: PreProps,
-  texts: MarkdownCopyTexts | null,
-) {
+// Lee los textos por contexto para mantener estable el componente y no remontar CodeBlock al cambiar de idioma.
+function CodePre({ node, children, className }: PreProps) {
+  const texts = useContext(MarkdownCopyTextsContext);
   const codeNode = node?.children.find(
     (child) => child.type === "element" && child.tagName === "code",
   );
@@ -86,12 +85,6 @@ function renderCodePre(
       className={cn("my-4", className)}
     />
   );
-}
-
-// Lee los textos por contexto para mantener estable el componente y no remontar CodeBlock al cambiar de idioma.
-function CodePre(props: PreProps) {
-  const texts = useContext(MarkdownCopyTextsContext);
-  return renderCodePre(props, texts);
 }
 
 export const markdownComponents: Components = {
@@ -200,10 +193,3 @@ export const markdownComponents: Components = {
   ),
   pre: CodePre,
 };
-
-export function createMarkdownComponents(texts: MarkdownCopyTexts): Components {
-  return {
-    ...markdownComponents,
-    pre: (props) => renderCodePre(props, texts),
-  };
-}
