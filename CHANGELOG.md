@@ -6,6 +6,30 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-19
+
+A first visit now gets an answer at once, and switching language no longer loses it.
+
+### Added
+
+- **Saved answers for the example questions.** The three examples show a real answer saved from the API, in English and Spanish, without waiting for the backend or spending the daily quota. Each one says the date it was saved.
+- **Switching language in place.** The question, the answer (even one still being written), the draft in the box and the rate limit countdown stay where they were. Only the interface texts change, rewritten word by word, or at once with reduced motion.
+
+### Changed
+
+- **One URL for both languages.** The app lives at `/`, in the language chosen before or the browser's preferred one. `/en` and `/es` still work: they redirect to `/` and keep that language.
+- **Sources appear when the answer is finished**, one by one, so nothing unrelated shows up while it is being written. Until then the citations are not clickable, and a "not found" never lists sources.
+
+### Removed
+
+- The deployed API version in the footer.
+
+### Fixed
+
+- Links in an answer are clickable only when they point to a web page. Relative links copied from the docs used to end in a 404.
+- The text no longer shifts when the scrollbar appears.
+- The heading that screen readers get before an answer's footnotes is in the language of the interface.
+
 ## [1.0.0] - 2026-12-16
 
 First complete version of the frontend, live at https://living-docs-rag-web.vercel.app.
@@ -20,5 +44,6 @@ First complete version of the frontend, live at https://living-docs-rag-web.verc
 - **Engineering.** API types generated from a checked-in OpenAPI copy, unit tests with Vitest, end-to-end tests with Playwright against a production build and a mocked API, and CI that blocks merges to `main` unless both pass. Every merge deploys to Vercel; every PR gets a preview.
 - **Workflow.** Six features built with spec-driven development and agents from three providers; each spec, its tasks and its metrics are in `specs/`.
 
-[Unreleased]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/sebastianmlz/living-docs-rag-web/releases/tag/v1.0.0
