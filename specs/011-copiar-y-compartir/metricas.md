@@ -7,7 +7,7 @@
 | Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
 | --- | --- | --- | --- | --- |
 | T1 | agy Neon medium | 0 (1 rechazo del evaluador por un test débil, no cuenta) | no | El tester borró answer-markdown.ts al probar mutaciones y hubo que reescribirlo; un e2e falló una vez y pasó al repetir (349 de 349) |
-| T2 | | | | |
+| T2 | agy Neon medium | 0 | no | Dos e2e fallaron una vez por carga (stop.spec.ts:404 y wake.spec.ts:334) y pasaron al repetirlos; al primer intento se lanzó un worker con el pedido viejo de la T1 y se detuvo antes de que tocara nada |
 | T3 | | | | |
 
 ## El tester (issue #90)
@@ -17,7 +17,7 @@
 | Tarea | Minutos del tester | Minutos de la tarea | Tests mal escritos que aparecieron con el código |
 | --- | --- | --- | --- |
 | T1 | 3 (y 2 más al reforzar un test) | 40 (10:40 a 11:05) | 1 (el de escape, pasaba sin escapar nada) |
-| T2 | | | |
+| T2 | 4 (11:03 a 11:07) | 15 aprox. (11:03 a 11:20) | 0 |
 | T3 | | | |
 
 ## Observaciones del evaluador
@@ -26,6 +26,7 @@
 
 | Tarea | Observación | ¿Se tomó? |
 | --- | --- | --- |
+| T2 | `CopyActions` no lleva `key={state.id}`: al pasar de una respuesta completa a otra en menos de 2 s (entre dos entradas del historial) el botón puede seguir diciendo "Copiado"; lo puede cerrar la T3 | |
 
 ## Auditor (GPT-6.3 Astra)
 

@@ -12,7 +12,7 @@ Rama: feat/011-copy-and-share
   - archivos: `src/lib/ask/answer-markdown.ts` (nuevo), `src/lib/ask/share-link.ts` (nuevo); tests: `src/lib/ask/answer-markdown.test.ts` (nuevo), `src/lib/ask/share-link.test.ts` (nuevo)
   - complejidad: baja
 
-- [ ] T2: "Copiar respuesta" y "Copiar enlace".
+- [x] T2: "Copiar respuesta" y "Copiar enlace".
   - Los dos botones aparecen debajo de una respuesta completa, y solo ahí: una cortada, pegada en otro lado, parecería entera. Una completa sin fuentes también los lleva, y una que todavía se está escribiendo no, aunque ya haya llegado `done`.
   - El botón mismo dice si se copió o si el navegador no dejó, y un lector de pantalla lo oye en cada copia, también en dos seguidas.
   - cubre: CA-1, CA-2, CA-3, CA-4, CA-5, CA-10
