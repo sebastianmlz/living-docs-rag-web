@@ -6,6 +6,7 @@ import {
   type MouseEvent,
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -37,6 +38,10 @@ type ComposerProps = {
   clearId?: number;
   /** Pregunta que vuelve a la caja cuando su respuesta falla o se detiene; `id` evita reponerla dos veces. */
   restore?: { id: number; text: string } | null;
+  /** Pregunta que llega desde un enlace compartido; `id` permite aplicar el mismo texto otra vez. */
+  shared?: { id: number; text: string } | null;
+  /** Si es `true`, enfoca la caja con el cursor al final al aplicar `shared`. */
+  focusShared?: boolean;
   className?: string;
 };
 
@@ -48,11 +53,14 @@ export function Composer({
   textareaRef,
   clearId,
   restore,
+  shared,
+  focusShared = false,
   className,
 }: ComposerProps) {
   const [value, setValue] = useState("");
   const [clearedId, setClearedId] = useState(clearId);
   const [restoredId, setRestoredId] = useState<number | null>(null);
+  const [sharedId, setSharedId] = useState<number | null>(null);
   if (clearId !== undefined && clearId !== clearedId) {
     // Reintentar también inicia un envío, sin pasar por el formulario.
     setClearedId(clearId);
@@ -63,8 +71,13 @@ export function Composer({
     setRestoredId(restore.id);
     setValue(restore.text);
   }
+  if (shared && shared.id !== sharedId) {
+    setSharedId(shared.id);
+    setValue(shared.text);
+  }
   const ownRef = useRef<HTMLTextAreaElement | null>(null);
   const ref = textareaRef ?? ownRef;
+  const focusedSharedIdRef = useRef<number | null>(null);
   const submittable = canSubmit(value);
 
   // Lo escrito antes de que React hidrate queda en la caja pero no en el estado:
@@ -73,6 +86,17 @@ export function Composer({
     const typed = ref.current?.value;
     if (typed) setValue(typed);
   }, [ref]);
+
+  useLayoutEffect(() => {
+    if (!shared || focusedSharedIdRef.current === shared.id) return;
+    focusedSharedIdRef.current = shared.id;
+    if (!focusShared) return;
+    const el = ref.current;
+    if (!el || el.disabled) return;
+    el.focus();
+    const end = el.value.length;
+    el.setSelectionRange(end, end);
+  }, [shared, focusShared, ref]);
 
   function submitCurrent() {
     if (busy || !canSubmit(value)) return;
