@@ -1,6 +1,6 @@
 import type { AskSource } from "./events";
 import type { AskError } from "./failure";
-import { couldBeNoAnswer, isNoAnswer } from "./no-answer";
+import { couldBeNoAnswer, isNotFound } from "./no-answer";
 import type { SavedAnswer } from "./saved-examples";
 
 export type AskPhase =
@@ -27,13 +27,15 @@ export type AskState = {
   savedAt: string | null;
 };
 
+export type SavedDisplay = Pick<SavedAnswer, "text" | "sources" | "savedAt">;
+
 export type AskAction =
   | { type: "submit"; question: string; now: number }
   | { type: "sources"; sources: AskSource[] }
   | { type: "delta"; text: string }
   | { type: "done"; llmCalled: boolean; retrievalMs: number }
   | { type: "revealed"; now: number }
-  | { type: "saved"; answer: SavedAnswer; now: number }
+  | { type: "saved"; answer: SavedDisplay; now: number }
   | { type: "fail"; now: number; error: AskError };
 
 export const initialAskState: AskState = {
@@ -113,7 +115,7 @@ export function askReducer(state: AskState, action: AskAction): AskState {
       return {
         ...state,
         doneReceived: true,
-        notFound: !action.llmCalled || isNoAnswer(state.text),
+        notFound: isNotFound(action.llmCalled, state.text),
         retrievalMs: action.retrievalMs,
       };
     case "revealed":

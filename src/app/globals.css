@@ -15,6 +15,7 @@
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-highlight: var(--highlight);
+  --color-backdrop: var(--backdrop);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -57,6 +58,7 @@
   --input: #d3ddda;
   --ring: #00796b;
   --highlight: #f3d27a;
+  --backdrop: rgb(19 32 30 / 0.25);
   --radius: 0.375rem;
   --duration-fast: 120ms;
   --duration-base: 240ms;
@@ -85,6 +87,7 @@
   --input: #243835;
   --ring: #4dd0b6;
   --highlight: #5c4a14;
+  --backdrop: rgb(0 0 0 / 0.5);
 }
 
 @layer base {

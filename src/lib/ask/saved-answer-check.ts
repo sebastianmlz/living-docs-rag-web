@@ -1,6 +1,6 @@
 import { citedIds } from "@/lib/markdown/cited-ids";
 
-import { isNoAnswer } from "./no-answer";
+import { isNotFound } from "./no-answer";
 import type { SavedAnswer } from "./saved-examples";
 
 export type SavedAnswerProblem = "not_found" | "no_citations";
@@ -10,7 +10,7 @@ export type SavedAnswerProblem = "not_found" | "no_citations";
 export function savedAnswerProblem(
   answer: Pick<SavedAnswer, "text" | "sources" | "done">,
 ): SavedAnswerProblem | null {
-  if (!answer.done.llm_called || isNoAnswer(answer.text)) {
+  if (isNotFound(answer.done.llm_called, answer.text)) {
     return "not_found";
   }
 

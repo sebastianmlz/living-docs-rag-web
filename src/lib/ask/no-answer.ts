@@ -26,6 +26,10 @@ export function isNoAnswer(text: string): boolean {
   return core(text) === PHRASE;
 }
 
+export function isNotFound(llmCalled: boolean, text: string): boolean {
+  return !llmCalled || isNoAnswer(text);
+}
+
 export function couldBeNoAnswer(text: string): boolean {
   return PHRASE.startsWith(core(text));
 }

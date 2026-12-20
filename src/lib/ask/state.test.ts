@@ -486,6 +486,17 @@ describe("respuesta guardada", () => {
     }
   });
 
+  test("CA-5: saved sin done da el mismo estado que con done", () => {
+    // Lo que guarda el historial no trae `done`: `saved` solo pide texto, fuentes y fecha.
+    const { text, sources: savedSources, savedAt } = answer;
+    const fromHistory = askReducer(searching, {
+      type: "saved",
+      answer: { text, sources: savedSources, savedAt },
+      now: 5000,
+    });
+    expect(fromHistory).toEqual(shown);
+  });
+
   test("CA-7: submit limpia savedAt", () => {
     const next = askReducer(shown, { type: "submit", question: "otra", now: 9000 });
     expect(next.savedAt).toBeNull();

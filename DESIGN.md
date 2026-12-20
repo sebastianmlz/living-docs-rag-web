@@ -88,7 +88,7 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Encabezado compacto:** al enviar la primera pregunta, la bienvenida se encoge y sube hasta la fila del encabezado del sitio: el logo (28px) y el título en 1.25rem/600, centrados entre el nombre del sitio y los botones de idioma y tema. Debajo de 1280px no entran los dos: el nombre del sitio se oculta mientras hay una pregunta en pantalla, y el compacto ocupa su lugar a la izquierda, con el logo de 24px y el título en 1rem (0.9375rem en móvil), en hasta dos líneas.
+- **Encabezado compacto:** al enviar la primera pregunta, la bienvenida se encoge y sube hasta la fila del encabezado del sitio: el logo (28px) y el título en 1.25rem/600, centrados entre el nombre del sitio y los botones de idioma y tema. Debajo de 1280px no entran los dos: el nombre del sitio se oculta mientras hay una pregunta en pantalla, y el compacto ocupa su lugar a la izquierda, con el logo de 24px y el título en 1rem (0.9375rem en móvil), en hasta dos líneas; debajo de 640px, hasta tres (desde la 009), porque el encabezado suma el botón del historial.
 - **La conversación** (pregunta, estado, respuesta y caja) va en la columna centrada. El paso de "portada" a "lectura" se nota en que todo se centra.
 - **La pregunta** es un título de sección (h2), alineada con la columna.
 - **La caja** queda fija al pie de la pantalla, sobre el papel, sin sombra ni vidrio. Se vacía al enviar, porque la pregunta ya se ve arriba; si la respuesta falla, la pregunta vuelve a la caja para reintentar con un Enter. El `textarea` lleva borde de regla, radio de 6px y anillo teal con el foco, y crece hasta 6 líneas. El botón tiene texto ("Preguntar"), es teal y se hunde 1px al presionarlo. Sin íconos de flecha.
@@ -101,8 +101,8 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 - **Código en línea:** una pastilla sobre la superficie, en la mono a 0.9375em, con radio de 4px.
 - **Bloques de código:** `CodeBlock` de RareUI con el acento `#009688`, el teal de FastAPI. Los colores de sintaxis salen de ese acento, en los dos temas.
 - **Error:** un bloque sobre la superficie, con borde izquierdo de 3px en `--destructive`, ícono de alerta, título, explicación y qué hacer. Va en el lugar de la respuesta, debajo del texto parcial si lo hay. Desde la 005 es el `Alert` de shadcn (ver "Estados de la respuesta").
-- **Aviso final:** abajo al centro, por encima de la caja, sobre `--popover`, con borde de regla y check teal. Se va solo a los 3 s.
-- **Métrica (desde la 006):** debajo de la respuesta o del bloque "no encontrado", 1rem más abajo, una sola línea en grafito a 0.875rem/1.4 con cifras tabulares: "Búsqueda: 0,7 s". Es una nota al pie, no un panel de estadísticas. En un ejemplo guardado (desde la 007), la misma línea dice en cambio "Respuesta guardada el 17 de diciembre de 2026", sin ícono ni etiqueta.
+- **Aviso final:** abajo al centro, por encima de la caja, sobre `--popover`, con borde de regla y check teal. Se va solo a los 3 s. Con el panel del historial abierto no sale (desde la 009).
+- **Métrica (desde la 006):** debajo de la respuesta o del bloque "no encontrado", 1rem más abajo, una sola línea en grafito a 0.875rem/1.4 con cifras tabulares: "Búsqueda: 0,7 s". Es una nota al pie, no un panel de estadísticas. En un ejemplo guardado (desde la 007) o una respuesta del historial (desde la 009), la misma línea dice en cambio "Respuesta guardada el 17 de diciembre de 2026", sin ícono ni etiqueta.
 
 ### Portada: carga y ejemplos (desde la 006)
 
@@ -180,6 +180,33 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 - **La cuenta del límite:** una frase en tinta con la hora local de renovación y lo que falta. Las horas y los minutos ruedan como un odómetro (`animated-counter` de RareUI), con cifras tabulares. No es un reloj grande ni una barra de progreso.
 - **Un "no encontrado" no muestra fuentes** (desde la 007): el bloque dice cuántas secciones revisó, y nada más.
 
+### Historial (desde la 009)
+
+```
+                              ES EN  ↺  ☾
+        ┊ Historial                     ✕ │
+        ┊                                 │
+        ┊ ¿Cómo declaro un parámetro   🗑 │
+        ┊ de query opcional?              │
+        ┊ 19 de diciembre de 2026         │
+        ┊ ─────────────────────────────── │
+        ┊ ¿Qué hace Depends?           🗑 │
+        ┊ 18 de diciembre de 2026         │
+        ┊                                 │
+        ┊ Se guarda solo en este          │
+        ┊ navegador.         Borrar todo  │
+```
+
+- **El botón:** un ícono de reloj entre el idioma y el tema, con el mismo tamaño y los mismos colores que el de tema. Está siempre, aunque no haya nada guardado. Debajo de 640px, los controles del encabezado van a 4px entre sí.
+- **El panel** es el índice de un cuaderno, no una bandeja de tarjetas:
+  - entra desde la derecha, a toda la altura, con 24rem de ancho; en el celular deja a la vista 3rem de la página;
+  - va sobre el papel, con una regla en su borde izquierdo, sin sombra, sin esquinas redondeadas y sin desenfocar lo de atrás;
+  - detrás, un velo liso: la tinta del tema claro al 25 % de día, y negro al 50 % de noche.
+- **Cada entrada:** la pregunta en tinta a 1rem, en dos líneas como máximo, y debajo la fecha en grafito a 0.875rem. Las separa una regla. Toda la fila abre la respuesta, menos el botón de borrar, y con el puntero encima toma el fondo de superficie. La pregunta no va en teal: con veinte seguidas, el acento dejaría de marcar algo.
+- **Borrar una:** un ícono en grafito a la derecha, de 36px, siempre a la vista, porque en el celular no hay hover.
+- **El pie** queda fijo, con una regla arriba: el aviso en grafito a 0.875rem y "Borrar todo" como botón `ghost`. La confirmación ocupa ese mismo lugar, y "Sí, borrar" es lo único en `--destructive`.
+- **Vacío:** una frase en grafito debajo del título, sin ilustración ni ícono.
+
 ## Principios
 
 1. **El texto primero.** Las respuestas son documentos cortos: columna angosta, interlineado generoso, código bien distinguible.
@@ -205,6 +232,7 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 - **Al terminar:** el aviso de "respuesta completa" entra con un check animado.
 - **Fuentes (desde la 004; en cascada desde la 007):** al terminar la respuesta, cada fuente entra con un fundido de `--duration-base`, 120ms después de la anterior, y el título entra con la primera. Con movimiento reducido, todas juntas y sin fundido. El marcador aparece y se va en `--duration-fast`. El clic en una cita baja suave hasta su fuente.
 - **Cuenta del límite (desde la 005):** los números ruedan en `--duration-base` cuando cambia el minuto. No responde a una acción, y se acepta porque cuenta un tiempo real. Con movimiento reducido, el número cambia sin rodar.
+- **Historial (desde la 009):** el panel se desliza desde el borde derecho en `--duration-base` y se va en `--duration-fast`, y el velo aparece y se va con él. La respuesta elegida entra cuando el panel ya se fue, con el mismo movimiento que una pregunta nueva. Una entrada borrada desaparece en el acto. Con movimiento reducido, el panel aparece y se va sin deslizarse.
 - **Carga (desde la 006):** el aviso entra con un fundido de `--duration-base` y se va con uno de `--duration-fast`. El tramo de la barra cruza la pista cada 1,4 s, con `ease-in-out`, sin fin. Como la cuenta, no responde a una acción: muestra una espera real. Con movimiento reducido, el tramo queda quieto al principio de la pista y no hay fundidos.
 
 ## Marcas ajenas y piezas externas

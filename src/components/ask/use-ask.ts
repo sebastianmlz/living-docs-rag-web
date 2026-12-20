@@ -11,7 +11,12 @@ import {
 } from "react";
 
 import { streamAsk } from "@/lib/ask/client";
+import type { AskSource } from "@/lib/ask/events";
 import { classifyFailure } from "@/lib/ask/failure";
+import type { HistoryEntry } from "@/lib/ask/history";
+import { saveToHistory } from "@/lib/ask/history-storage";
+import { isNotFound } from "@/lib/ask/no-answer";
+import { localDate } from "@/lib/ask/saved-date";
 import {
   loadSavedExamples,
   type SavedAnswer,
@@ -32,12 +37,20 @@ function startSubmitTransition(action: () => void) {
   });
 }
 
-export function useAsk(lang: Locale) {
+export function useAsk(
+  lang: Locale,
+  onHistorySaved?: (entries: HistoryEntry[]) => void,
+) {
   const [state, dispatch] = useReducer(askReducer, initialAskState);
   const [contentLang, setContentLang] = useState<Locale | null>(null);
+  const [fromHistory, setFromHistory] = useState(false);
   const [waitingExamples, setWaitingExamples] = useState(false);
   const inFlightRef = useRef(false);
   const examplesRef = useRef<ExamplesCache | null>(null);
+  const onHistorySavedRef = useRef(onHistorySaved);
+  useEffect(() => {
+    onHistorySavedRef.current = onHistorySaved;
+  }, [onHistorySaved]);
 
   // Precarga las respuestas guardadas del idioma después de hidratar, sin esperar al clic.
   useEffect(() => {
@@ -57,11 +70,15 @@ export function useAsk(lang: Locale) {
   const runStream = useCallback((question: string) => {
     void (async () => {
       let gotDone = false;
+      let sources: AskSource[] | null = null;
+      let text = "";
       try {
         for await (const event of streamAsk(question)) {
           if (event.type === "sources") {
+            if (sources === null) sources = event.data;
             dispatch({ type: "sources", sources: event.data });
           } else if (event.type === "delta") {
+            text += event.data.text;
             dispatch({ type: "delta", text: event.data.text });
           } else if (event.type === "done") {
             gotDone = true;
@@ -70,6 +87,20 @@ export function useAsk(lang: Locale) {
               llmCalled: event.data.llm_called,
               retrievalMs: event.data.retrieval_ms,
             });
+            if (
+              text.trim() !== "" &&
+              !isNotFound(event.data.llm_called, text)
+            ) {
+              const saved = saveToHistory({
+                question,
+                savedAt: localDate(new Date()),
+                text,
+                sources: sources ?? [],
+              });
+              if (saved !== null) {
+                onHistorySavedRef.current?.(saved);
+              }
+            }
           }
         }
       } catch (err) {
@@ -91,6 +122,7 @@ export function useAsk(lang: Locale) {
 
       startSubmitTransition(() => {
         setContentLang(null);
+        setFromHistory(false);
         dispatch({ type: "submit", question, now: Date.now() });
       });
 
@@ -114,6 +146,7 @@ export function useAsk(lang: Locale) {
         const now = Date.now();
         startSubmitTransition(() => {
           setContentLang(exampleLang);
+          setFromHistory(false);
           dispatch({ type: "submit", question, now });
           dispatch({ type: "saved", answer, now });
         });
@@ -129,6 +162,7 @@ export function useAsk(lang: Locale) {
 
       startSubmitTransition(() => {
         setContentLang(null);
+        setFromHistory(false);
         dispatch({ type: "submit", question, now: Date.now() });
       });
 
@@ -147,12 +181,25 @@ export function useAsk(lang: Locale) {
     [lang, runStream, submit],
   );
 
+  const openHistory = useCallback((entry: HistoryEntry) => {
+    if (inFlightRef.current) return;
+    const now = Date.now();
+    startSubmitTransition(() => {
+      setContentLang(null);
+      setFromHistory(true);
+      dispatch({ type: "submit", question: entry.question, now });
+      dispatch({ type: "saved", answer: entry, now });
+    });
+  }, []);
+
   return {
     state,
     contentLang,
+    fromHistory,
     waitingExamples,
     submit,
     submitExample,
+    openHistory,
     markRevealed,
   };
 }

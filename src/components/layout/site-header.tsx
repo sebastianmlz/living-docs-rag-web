@@ -1,5 +1,6 @@
 "use client";
 
+import { HistoryPanel } from "@/components/history/history-panel";
 import { useLanguage } from "@/components/i18n/language-provider";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -18,8 +19,9 @@ export function SiteHeader() {
         <p className="text-base font-semibold tracking-[-0.01em] text-foreground max-xl:in-data-ask-active:invisible">
           {SITE_NAME}
         </p>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1 sm:gap-3">
           <LanguageSwitcher />
+          <HistoryPanel />
           <ThemeToggle
             toDark={dict.theme.toDark}
             toLight={dict.theme.toLight}

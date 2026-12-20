@@ -13,6 +13,19 @@ export const es = {
     toDark: "Cambiar a modo oscuro",
     toLight: "Cambiar a modo claro",
   },
+  history: {
+    title: "Historial",
+    close: "Cerrar historial",
+    empty:
+      "Tus respuestas van a aparecer aquí, para leerlas de nuevo sin volver a preguntar.",
+    note: "Se guarda solo en este navegador.",
+    busy: "Podrás abrir una cuando termine la respuesta en curso.",
+    remove: "Borrar: {question}",
+    clear: "Borrar todo",
+    clearConfirm: "¿Borrar todo el historial?",
+    clearYes: "Sí, borrar",
+    cancel: "Cancelar",
+  },
   welcome: {
     logoLabel: "Logo de FastAPI",
     title: "¿Qué quieres saber de FastAPI?",

@@ -15,6 +15,19 @@ export const en = {
     toDark: "Switch to dark mode",
     toLight: "Switch to light mode",
   },
+  history: {
+    title: "History",
+    close: "Close history",
+    empty:
+      "Your answers will appear here, so you can read them again without asking twice.",
+    note: "Saved only in this browser.",
+    busy: "You can open one when the current answer finishes.",
+    remove: "Delete: {question}",
+    clear: "Delete all",
+    clearConfirm: "Delete the whole history?",
+    clearYes: "Yes, delete",
+    cancel: "Cancel",
+  },
   welcome: {
     logoLabel: "FastAPI logo",
     title: "What do you want to know about FastAPI?",
