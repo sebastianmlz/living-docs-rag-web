@@ -762,6 +762,25 @@ for (const t of languages) {
   });
 }
 
+async function expectPanelFullyOpen(panel: ReturnType<typeof historyPanel>) {
+  // Antes de que empiece la transición, getAnimations() también puede estar vacío.
+  await expect
+    .poll(() =>
+      panel.evaluate((el) => ({
+        starting: el.hasAttribute("data-starting-style"),
+        finiteAnimations: el
+          .getAnimations({ subtree: true })
+          .filter(
+            (a) => a.playState !== "finished" && a.effect?.getComputedTiming().iterations !== Infinity,
+          ).length,
+        // El documento reserva espacio para la barra de desplazamiento.
+        rightOffset:
+          el.getBoundingClientRect().right - document.documentElement.getBoundingClientRect().right,
+      })),
+    )
+    .toEqual({ starting: false, finiteAnimations: 0, rightOffset: 0 });
+}
+
 test.describe("CA-7 con movimiento", () => {
   test.use({ reducedMotion: "no-preference" });
 
@@ -780,15 +799,7 @@ test.describe("CA-7 con movimiento", () => {
     const panel = historyPanel(page, "es");
     await expect(panel).toBeVisible();
     await expect(panel.getByTestId("history-busy")).toBeVisible();
-    // Espera a que termine la animación de apertura (las infinitas, como un spinner, no cuentan).
-    await panel.evaluate((el) =>
-      Promise.all(
-        el
-          .getAnimations({ subtree: true })
-          .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-          .map((a) => a.finished),
-      ),
-    );
+    await expectPanelFullyOpen(panel);
 
     await page.clock.pauseAt(new Date(NOW.getTime() + 120_000));
     await hand.push(
