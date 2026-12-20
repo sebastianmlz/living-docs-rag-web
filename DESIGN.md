@@ -221,6 +221,19 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 - **"Respuesta detenida"** es una nota al pie, no un error: una línea en grafito a 0.875rem/1.4, en el lugar de la métrica, sin ícono ni tarjeta. Sin texto de respuesta, queda sola debajo de la pregunta.
 - El botón y la marca cambian en el acto, sin animación.
 
+### Copiar y compartir (desde la 011)
+
+```
+          Para declararlo, usa un valor por defecto ¹ y …
+          Búsqueda: 0,7 s
+          Copiar respuesta   Copiar enlace
+```
+
+- **Los dos botones** son parte de la nota al pie de la respuesta: una fila debajo de la métrica o de "Respuesta guardada el…", 0.5rem más abajo. Su texto queda alineado con el de la respuesta.
+- Son botones `ghost` de 36px de alto, con texto en grafito a 0.875rem y fondo de superficie con el puntero encima. Sin ícono, sin borde y sin teal: el teal queda para "Preguntar".
+- **El resultado** ("Copiado" o "No se pudo copiar") reemplaza el texto del botón por 2 s, en tinta, sin cambiar su ancho. La falla no va en rojo: no se perdió nada.
+- El texto cambia en el acto, sin animación.
+
 ## Principios
 
 1. **El texto primero.** Las respuestas son documentos cortos: columna angosta, interlineado generoso, código bien distinguible.
