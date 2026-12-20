@@ -10,6 +10,7 @@ Ask the FastAPI documentation a question and get a streamed answer that cites th
 
 - **Streamed answers.** The answer appears as it is written, with Markdown and highlighted code blocks. Raw HTML from the model is never rendered.
 - **Stop whenever you want.** Stopping an answer, with the button or Escape, keeps what you were reading and puts the question back in the box to correct it.
+- **Copy or share an answer.** Copy it as Markdown with its cited sources, or copy a link that opens the app with the question already in the box, without sending it.
 - **Citations you can check.** Every claim points to a numbered source, and each source links to its section of the official docs.
 - **Clear states.** "The docs don't cover this", the daily limit, a server error or a lost connection each get their own message and a way forward, instead of a generic error.
 - **A first visit that doesn't look broken.** The backend runs on a free plan that sleeps; while it wakes up the page says so, and you can type your question meanwhile. Three example questions are one click away, with real answers saved from the API, so they show up instantly even while the backend is asleep.
