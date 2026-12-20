@@ -9,7 +9,7 @@
 | T1 | agy (Neon medium) | 0 | no | Primer intento aprobado |
 | T2 | agy (Neon medium) | 0 | no | Primer intento aprobado; el primer arranque de agy falló (perdió sus modelos) y se reintentó |
 | T3 | agy (Neon medium) | 0 | no | Primer intento aprobado |
-| T4 | | | | |
+| T4 | agy (Neon medium, luego Neon high) | 1 | no | Primer rechazo: `historyOpenRef` sin efecto real (Base UI corta la propagación del Escape); aprobado con Neon high |
 
 ## Observaciones del evaluador
 
@@ -24,6 +24,9 @@
 | T2 | El test de CA-12 mide "Detener" solo con la respuesta en curso; antes de enviar compara solo el ancho de la caja. | |
 | T3 | El test "CA-7 … Enter vuelve a enviar la pregunta" cuenta 2 POST, pero no comprueba que el segundo lleve la misma pregunta; el título tampoco se verifica. | |
 | T3 | En `ask-panel.tsx`, `instant: !busy` no tiene un comentario que diga por qué. | |
+| T4 | Los dos tests de CA-10 que escriben en la caja copian el bucle de `send`; convendría sacarlo a una función. | |
+| T4 | `handleButtonKeyDown` no lo prueba ningún test y en la práctica no actúa (el botón se desmonta con el primer Enter); es defensivo y lo pide `design.md`. | |
+| T4 | Para que Escape no detenga con el panel abierto, el código depende de que Base UI corte la propagación de esa tecla; el test del panel avisa si cambia. | |
 
 ## Auditor (GPT-6.3 Astra)
 

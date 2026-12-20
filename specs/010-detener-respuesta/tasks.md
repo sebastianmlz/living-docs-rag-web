@@ -28,7 +28,7 @@ Rama: feat/010-stop-answer
   - archivos: `src/components/ask/ask-panel.tsx`, `src/components/ask/composer.tsx`; tests: `e2e/stop.spec.ts`
   - complejidad: media
 
-- [ ] T4: Escape, y que un gesto repetido no haga dos cosas.
+- [x] T4: Escape, y que un gesto repetido no haga dos cosas.
   - Escape detiene desde cualquier parte de la página, salvo con el historial abierto, donde solo cierra el panel.
   - "Preguntar" y "Detener" comparten lugar: un doble clic o Enter apretado no puede enviar y detener, ni detener y volver a enviar, porque cada envío gasta una pregunta del día.
   - cubre: CA-6, CA-10

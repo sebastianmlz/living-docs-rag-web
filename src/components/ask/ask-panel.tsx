@@ -226,6 +226,11 @@ export function AskPanel({
     stop(markdownReady ? shown : "");
   }, [stop, markdownReady, shown]);
 
+  const handleStopRef = useRef(handleStop);
+  useLayoutEffect(() => {
+    handleStopRef.current = handleStop;
+  }, [handleStop]);
+
   // Precarga el estado y los avisos tras hidratar para que aparezcan sin demora.
   useEffect(() => {
     let cancelled = false;
@@ -295,6 +300,19 @@ export function AskPanel({
       setHistoryBusy(false);
     };
   }, [setHistoryBusy, busy]);
+
+  // Escape detiene desde cualquier parte; con el historial abierto, Base UI cancela y corta su propagación.
+  useLayoutEffect(() => {
+    if (!busy) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.repeat || event.defaultPrevented) {
+        return;
+      }
+      handleStopRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [busy]);
 
   // Devuelve el foco al terminar, fallar o detener (una vez por `id`). Antes de pintar: si no, quien llega a
   // apretar Tab apenas aparece la tarjeta de error pierde el foco cuando el efecto corre después.

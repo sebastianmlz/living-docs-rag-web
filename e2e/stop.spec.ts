@@ -698,3 +698,226 @@ for (const [from, to, group, button] of [
     await expect(askButton(page, to)).toBeVisible();
   });
 }
+
+// T4: Escape, y que un gesto repetido no haga dos cosas.
+
+const themeButton = (page: Page) =>
+  page.getByRole("banner").getByRole("button", { name: /^(Cambiar a modo|Switch to .* mode)/ });
+
+for (const t of languages) {
+  test(`CA-6: en /${t.lang} Escape buscando detiene igual que el botón`, async ({ page }) => {
+    const stream = await streamAskByHand(page);
+    await page.goto(`/${t.lang}`);
+
+    await send(page, t);
+    await expect(page.getByTestId("ask-status")).toContainText(t.searching);
+    await page.keyboard.press("Escape");
+
+    await expectStoppedEmpty(page, t);
+    expect(await stream.aborted(0)).toBe(true);
+    await expectQuestionSelected(page, t, QUESTION);
+  });
+
+  test(`CA-6: en /${t.lang} Escape con texto y el foco en el botón de tema detiene`, async ({ page }) => {
+    const stream = await streamAskByHand(page);
+    await page.goto(`/${t.lang}`);
+
+    await send(page, t);
+    await stream.push(sse([["sources", sampleSources], ["delta", { text: "Texto parcial " }]]));
+    await expect(page.getByTestId("answer")).toContainText("Texto parcial");
+    await themeButton(page).focus();
+    await expect(themeButton(page)).toBeFocused();
+    await page.keyboard.press("Escape");
+
+    await expect(page.getByTestId("stopped-note")).toHaveText(t.stopped);
+    await expect(page.getByTestId("answer")).toContainText("Texto parcial");
+    await expect(page.getByTestId("answer")).toHaveAttribute("aria-busy", "false");
+    await expect(page.getByTestId("search-time")).toHaveCount(0);
+    await expect(askButton(page, t)).toBeVisible();
+    expect(await stream.aborted(0)).toBe(true);
+    await expectQuestionSelected(page, t, QUESTION);
+  });
+}
+
+test("CA-6: con el panel del historial abierto, Escape solo lo cierra y la respuesta sigue", async ({
+  page,
+}) => {
+  const stream = await streamAskByHand(page);
+  await page.goto("/es");
+
+  await send(page, es);
+  await stream.push(sse([["sources", sampleSources], ["delta", { text: "Primer texto " }]]));
+  await expect(page.getByTestId("answer")).toContainText("Primer texto");
+
+  await page.getByRole("banner").getByRole("button", { name: "Historial" }).click();
+  const panel = page.getByRole("dialog", { name: "Historial" });
+  await expect(panel).toBeVisible();
+
+  // Escape apretado: el primero cierra el panel, las repeticiones no cuentan.
+  await page.keyboard.down("Escape");
+  await page.keyboard.down("Escape");
+  await page.keyboard.down("Escape");
+  await page.keyboard.up("Escape");
+  await expect(panel).toBeHidden();
+  await page.waitForTimeout(300);
+
+  await expect(page.getByTestId("stopped-note")).toHaveCount(0);
+  await expect(stopButton(page, es)).toBeVisible();
+  expect(await stream.aborted(0)).toBe(false);
+
+  await stream.push(sse([["delta", { text: "segundo texto" }]]));
+  await expect(page.getByTestId("answer")).toContainText("segundo texto");
+  await expect(page.getByTestId("stopped-note")).toHaveCount(0);
+
+  // Con el panel ya cerrado, el siguiente Escape sí detiene.
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("stopped-note")).toHaveText(es.stopped);
+  await expect(page.getByTestId("answer")).toContainText("segundo texto");
+  expect(await stream.aborted(0)).toBe(true);
+});
+
+test("CA-6: Escape sin respuesta en curso no cambia nada", async ({ page }) => {
+  const stream = await streamAskByHand(page);
+  await page.goto("/es");
+
+  // En la portada.
+  const box = page.getByRole("textbox", { name: es.box });
+  await box.fill("Algo a medio escribir");
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveValue("Algo a medio escribir");
+  await expect(page.getByTestId("stopped-note")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(0);
+  expect(await stream.count()).toBe(0);
+
+  // Con una respuesta completa.
+  await send(page, es);
+  await stream.push(answerBody(sampleSources, ["Usa Depends [1]."]));
+  const answer = page.getByTestId("answer");
+  await expect(answer).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByTestId("search-time")).toBeVisible();
+  const before = await answer.innerText();
+
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+
+  await expect(page.getByTestId("stopped-note")).toHaveCount(0);
+  await expect(page.getByTestId("search-time")).toBeVisible();
+  await expect(page.getByTestId("sources").getByRole("listitem")).toHaveCount(4);
+  expect(await answer.innerText()).toBe(before);
+  await expect(askButton(page, es)).toBeVisible();
+});
+
+test.describe("CA-10: un gesto repetido no hace dos cosas", () => {
+  // Con 1280px o más la caja se corre al enviar desde la portada: el segundo clic caería fuera del botón.
+  test.use({ viewport: { width: 1024, height: 768 } });
+
+  // Centro de un botón, en coordenadas de la página.
+  async function centerOf(button: ReturnType<typeof stopButton>) {
+    const rect = (await button.boundingBox())!;
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  }
+
+  // Si el elemento que hay en ese punto está dentro del botón (o es el botón).
+  function isAt(button: ReturnType<typeof stopButton>, point: { x: number; y: number }) {
+    return button.evaluate(
+      (el, p) => el.contains(document.elementFromPoint(p.x, p.y)),
+      point,
+    );
+  }
+
+  test("doble clic en Preguntar envía una sola vez y no detiene", async ({ page }) => {
+    const stream = await streamAskByHand(page);
+    await page.goto("/es");
+    const box = page.getByRole("textbox", { name: es.box });
+    await box.evaluate(async (el) => {
+      while (!Object.keys(el).some((key) => key.startsWith("__reactProps"))) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 20));
+      }
+    });
+    await box.fill(QUESTION);
+
+    const ask = askButton(page, es);
+    const point = await centerOf(ask);
+    await ask.click();
+    await expect(stopButton(page, es)).toBeVisible();
+    expect(await isAt(stopButton(page, es), point)).toBe(true);
+
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+    await page.waitForTimeout(300);
+
+    expect(await stream.count()).toBe(1);
+    await expect(page.getByTestId("stopped-note")).toHaveCount(0);
+    await expect(stopButton(page, es)).toBeVisible();
+    await expect(page.getByTestId("ask-status")).toContainText(es.searching);
+    expect(await stream.aborted(0)).toBe(false);
+  });
+
+  test("Enter apretado en la caja envía una sola vez y no detiene", async ({ page }) => {
+    const stream = await streamAskByHand(page);
+    await page.goto("/es");
+    const box = page.getByRole("textbox", { name: es.box });
+    await box.evaluate(async (el) => {
+      while (!Object.keys(el).some((key) => key.startsWith("__reactProps"))) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 20));
+      }
+    });
+    await box.fill(QUESTION);
+
+    await page.keyboard.down("Enter");
+    await page.keyboard.down("Enter");
+    await page.keyboard.down("Enter");
+    await page.keyboard.up("Enter");
+    await page.waitForTimeout(300);
+
+    expect(await stream.count()).toBe(1);
+    await expect(page.getByTestId("stopped-note")).toHaveCount(0);
+    await expect(stopButton(page, es)).toBeVisible();
+    expect(await stream.aborted(0)).toBe(false);
+  });
+
+  test("doble clic en Detener detiene y no vuelve a enviar", async ({ page }) => {
+    const stream = await streamAskByHand(page);
+    await page.goto("/es");
+    await send(page, es);
+    await expect(page.getByTestId("ask-status")).toContainText(es.searching);
+
+    const stop = stopButton(page, es);
+    const point = await centerOf(stop);
+    await stop.click();
+    await expect(askButton(page, es)).toBeVisible();
+    expect(await isAt(askButton(page, es), point)).toBe(true);
+
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+    await page.waitForTimeout(300);
+
+    expect(await stream.count()).toBe(1);
+    await expect(page.getByTestId("stopped-note")).toHaveText(es.stopped);
+    await expect(askButton(page, es)).toBeVisible();
+    await expect(stopButton(page, es)).toHaveCount(0);
+    expect(await stream.aborted(0)).toBe(true);
+  });
+
+  test("Enter apretado sobre Detener detiene y no vuelve a enviar", async ({ page }) => {
+    const stream = await streamAskByHand(page);
+    await page.goto("/es");
+    await send(page, es);
+    await expect(page.getByTestId("ask-status")).toContainText(es.searching);
+    await page.keyboard.press("Tab");
+    await expect(stopButton(page, es)).toBeFocused();
+
+    await page.keyboard.down("Enter");
+    await page.keyboard.down("Enter");
+    await page.keyboard.down("Enter");
+    await page.keyboard.up("Enter");
+    await page.waitForTimeout(300);
+
+    expect(await stream.count()).toBe(1);
+    await expect(page.getByTestId("stopped-note")).toHaveText(es.stopped);
+    await expect(askButton(page, es)).toBeVisible();
+    expect(await stream.aborted(0)).toBe(true);
+  });
+});

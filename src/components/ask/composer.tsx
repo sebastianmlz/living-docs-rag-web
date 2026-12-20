@@ -3,6 +3,7 @@
 import {
   type FormEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type RefObject,
   useEffect,
   useRef,
@@ -92,7 +93,25 @@ export function Composer({
       return;
     }
     event.preventDefault();
+    if (event.repeat) return;
     submitCurrent();
+  }
+
+  function handleStopClick(event: MouseEvent<HTMLButtonElement>) {
+    if (event.detail > 1) return;
+    onStop?.();
+  }
+
+  function handleSubmitClick(event: MouseEvent<HTMLButtonElement>) {
+    if (event.detail > 1) {
+      event.preventDefault();
+    }
+  }
+
+  function handleButtonKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key === "Enter" && event.repeat) {
+      event.preventDefault();
+    }
   }
 
   return (
@@ -127,7 +146,8 @@ export function Composer({
             key="stop"
             type="button"
             variant="outline"
-            onClick={onStop}
+            onClick={handleStopClick}
+            onKeyDown={handleButtonKeyDown}
             className="col-start-1 row-start-1 h-11 w-full rounded-lg px-4 text-sm font-medium text-foreground"
           >
             <SwapText text={texts.stop} />
@@ -137,6 +157,8 @@ export function Composer({
             key="submit"
             type="submit"
             disabled={busy || !submittable}
+            onClick={handleSubmitClick}
+            onKeyDown={handleButtonKeyDown}
             className="col-start-1 row-start-1 h-11 w-full rounded-lg px-4 text-sm font-medium"
           >
             <SwapText text={texts.submit} />
