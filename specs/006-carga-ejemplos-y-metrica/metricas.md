@@ -40,5 +40,5 @@
 
 - Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca): antes de T1 (2026-12-16 12:00): Claude 16 % sesión y 51 % semana; Codex 5 % sesión y 23 % semana; Antigravity 0 % Gemini 5 h y 8 % Gemini semana. Al cerrar (2026-12-16 15:30): Claude 55 % sesión y 57 % semana; Antigravity 59 % Gemini 5 h y 23 % Gemini semana; Codex 0 % y 0 % (la lectura muestra la ventana reiniciada, así que no sirve para comparar: ver sus tokens abajo).
 - Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra): Codex, en las tres auditorías (spec ronda 1, spec ronda 2 y rama): 1.554.686 tokens de entrada, de los que 1.357.133 salieron del caché (87 %), y 6.346 de salida. Claude y Antigravity no lo muestran por corrida.
-- Bugs encontrados después de aprobar:
-- Tiempo total, comparado con hacerlo solo con Opus:
+- Bugs encontrados después de aprobar: 3, en la auditoría de la rama, con T1 a T4 ya aprobadas: la caja podía tapar un ejemplo con el foco cuando aparecía el aviso, la métrica podía salir antes que el texto y el aviso de carga se iba de golpe al enviar una pregunta. Se arreglaron en T5.
+- Tiempo total, comparado con hacerlo solo con Opus: 3 h 39 min, del primer mensaje al planificador (11:10) al merge del PR #50 (14:49). Spec con dos rondas de auditoría, 60 min; T1 a T4, 100; auditoría de la rama y elección de hallazgos, 10; T5, 34; cierre, 15. No se midió cuánto tardaría hacerlo solo con Opus.

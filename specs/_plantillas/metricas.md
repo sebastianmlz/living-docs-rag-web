@@ -1,6 +1,6 @@
 # Métricas: <Feature>
 
-<!-- Se completa al cerrar la feature. El orquestador anota implementador, rechazos, escalamientos y auditorías; el resto, el usuario. -->
+<!-- Se completa al cerrar la feature. La completa el orquestador, con los datos de las sesiones, los commits y los PRs. -->
 
 ## Por tarea
 
