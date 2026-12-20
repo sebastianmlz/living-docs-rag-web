@@ -37,8 +37,8 @@
 | T7 | `e2e/history.spec.ts` tiene finales de línea mezclados (CRLF y LF); git los deja en LF. | No: no afecta |
 | T7 | Los tests nuevos de T7 esperan con `waitForTimeout(500/1000)`, como los anteriores. | No: comprueban que algo no aparece, y eso no tiene una condición que esperar |
 | T7 | En `history-panel.tsx`, `if (!history \|\| !entries)` es redundante pero TypeScript lo necesita. | No: se deja |
-| T8 | La espera de CA-7 no espera nada si `getAnimations` se llama antes de que empiece la transición del panel (`data-starting-style`); pasó 5 de 5. | Por decidir |
-| T8 | En CA-5, el `toHaveCount(0)` del título de la primera entrada repite lo que ya prueba `expectEntryShown`. | Por decidir |
+| T8 | La espera de CA-7 no espera nada si `getAnimations` se llama antes de que empiece la transición del panel (`data-starting-style`); pasó 5 de 5. | No en esta feature: issue #80 |
+| T8 | En CA-5, el `toHaveCount(0)` del título de la primera entrada repite lo que ya prueba `expectEntryShown`. | No: no molesta |
 
 ## Auditor (GPT-6.3 Astra)
 
