@@ -6,6 +6,7 @@ import {
   deferred,
   DONE,
   fulfillSse,
+  holdMarkdown,
   happyBody,
   longDeltas,
   longSources,
@@ -341,22 +342,6 @@ test.describe("con movimiento", () => {
     expect(first?.busy).toBe("false");
   });
 });
-
-// Retrasa el código del componente de Markdown, que se carga aparte. Se reconoce por su contenido
-// (react-markdown), porque los nombres de los archivos cambian en cada build.
-async function holdMarkdown(page: Page) {
-  const gate = deferred();
-  let held = 0;
-  await page.route("**/_next/static/**/*.js", async (route) => {
-    const response = await route.fetch();
-    if ((await response.text()).includes("remarkjs/react-markdown")) {
-      held += 1;
-      await gate.promise;
-    }
-    await route.fulfill({ response });
-  });
-  return { held: () => held, release: gate.resolve };
-}
 
 test("CA-2: con el Markdown todavía cargando las fuentes esperan al texto de la respuesta", async ({
   page,

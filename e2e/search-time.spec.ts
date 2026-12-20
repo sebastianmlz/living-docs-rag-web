@@ -2,10 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 import {
   answerBody,
-  deferred,
   DONE,
   fulfillError,
   fulfillSse,
+  holdMarkdown,
   mockAsk,
   NO_ANSWER,
   sampleSources,
@@ -135,22 +135,6 @@ test("CA-7: con un error a mitad de la respuesta no hay métrica", async ({ page
   await expect(page.getByTestId("answer")).toContainText("Texto parcial");
   await expect(page.getByTestId("search-time")).toHaveCount(0);
 });
-
-// Retrasa el código del componente de Markdown, que se carga aparte. Se reconoce por su contenido
-// (react-markdown), porque los nombres de los archivos cambian en cada build.
-async function holdMarkdown(page: Page) {
-  const gate = deferred();
-  let held = 0;
-  await page.route("**/_next/static/**/*.js", async (route) => {
-    const response = await route.fetch();
-    if ((await response.text()).includes("remarkjs/react-markdown")) {
-      held += 1;
-      await gate.promise;
-    }
-    await route.fulfill({ response });
-  });
-  return { held: () => held, release: gate.resolve };
-}
 
 test("CA-7: con el Markdown todavía cargando la métrica espera al texto de la respuesta", async ({
   page,

@@ -205,53 +205,110 @@ export async function watchForText(page: Page, text: string) {
   };
 }
 
+// Retrasa el código del componente de Markdown, que se carga aparte. Se reconoce por su contenido
+// (react-markdown), porque los nombres de los archivos cambian en cada build.
+export async function holdMarkdown(page: Page) {
+  const gate = deferred();
+  let held = 0;
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    const response = await route.fetch();
+    if ((await response.text()).includes("remarkjs/react-markdown")) {
+      held += 1;
+      await gate.promise;
+    }
+    await route.fulfill({ response });
+  });
+  return { held: () => held, release: gate.resolve };
+}
+
 // Un stream que el test alimenta a mano. `route.fulfill` entrega el cuerpo entero de una vez, así que
 // para probar lo que pasa mientras llegan los deltas se reemplaza `fetch` de `POST ${API_URL}/ask`.
+// Sin índice, `push`, `close` y `fail` actúan sobre la última petición; `pushTo` y `failAt`, sobre la
+// número `index` (desde 0). El `fetch` falso no corta el stream al cancelar la señal: así un evento
+// puede llegar tarde.
 export async function streamAskByHand(page: Page) {
   await page.addInitScript((apiUrl) => {
     type Hand = {
-      __askController?: ReadableStreamDefaultController<string>;
-      __askPush?: (chunk: string) => void;
+      __askControllers?: ReadableStreamDefaultController<string>[];
+      __askSignals?: (AbortSignal | null)[];
+      __askPushTo?: (index: number, chunk: string) => void;
       __askClose?: () => void;
-      __askFail?: () => void;
+      __askFailAt?: (index: number) => void;
       __askCount?: number;
     };
     const w = window as unknown as Hand;
+    const controllers: ReadableStreamDefaultController<string>[] = [];
+    const signals: (AbortSignal | null)[] = [];
+    w.__askControllers = controllers;
+    w.__askSignals = signals;
     const realFetch = window.fetch.bind(window);
     window.fetch = (input, init) => {
       const url = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
       if (url !== `${apiUrl}/ask`) return realFetch(input, init);
       w.__askCount = (w.__askCount ?? 0) + 1;
+      signals.push(init?.signal ?? null);
       const body = new ReadableStream<string>({
         start(controller) {
-          w.__askController = controller;
+          controllers.push(controller);
         },
       }).pipeThrough(new TextEncoderStream());
       return Promise.resolve(
         new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } }),
       );
     };
-    w.__askPush = (chunk) => w.__askController?.enqueue(chunk);
+    w.__askPushTo = (index, chunk) => {
+      try {
+        controllers[index]?.enqueue(chunk);
+      } catch {
+        // el stream ya se cerró
+      }
+    };
     w.__askClose = () => {
       // Tras `done` el cliente cancela el lector y el stream ya no se puede cerrar.
       try {
-        w.__askController?.close();
+        controllers[controllers.length - 1]?.close();
       } catch {
         // ya estaba cerrado
       }
     };
     // Corta el stream a mitad de camino: la lectura siguiente rechaza.
-    w.__askFail = () => w.__askController?.error(new TypeError("network error"));
+    w.__askFailAt = (index) => {
+      try {
+        controllers[index]?.error(new TypeError("network error"));
+      } catch {
+        // ya estaba cerrado
+      }
+    };
   }, API_URL);
+
+  type Window = {
+    __askControllers: unknown[];
+    __askSignals: (AbortSignal | null)[];
+    __askPushTo: (index: number, chunk: string) => void;
+    __askFailAt: (index: number) => void;
+  };
 
   return {
     // Cuántos `POST /ask` recibió.
     count: () =>
       page.evaluate(() => (window as unknown as { __askCount?: number }).__askCount ?? 0),
     fail: () =>
-      page.evaluate(() => (window as unknown as { __askFail: () => void }).__askFail()),
+      page.evaluate(() => {
+        const w = window as unknown as Window;
+        w.__askFailAt(w.__askControllers.length - 1);
+      }),
+    failAt: (index: number) =>
+      page.evaluate((i) => (window as unknown as Window).__askFailAt(i), index),
     push: (chunk: string) =>
-      page.evaluate((c) => (window as unknown as { __askPush: (c: string) => void }).__askPush(c), chunk),
+      page.evaluate((c) => {
+        const w = window as unknown as Window;
+        w.__askPushTo(w.__askControllers.length - 1, c);
+      }, chunk),
+    pushTo: (index: number, chunk: string) =>
+      page.evaluate(([i, c]) => (window as unknown as Window).__askPushTo(i as number, c as string), [index, chunk] as const),
+    // Si la señal que recibió `fetch` en la petición `index` está cancelada.
+    aborted: (index: number) =>
+      page.evaluate((i) => (window as unknown as Window).__askSignals[i]?.aborted ?? false, index),
     close: () =>
       page.evaluate(() => (window as unknown as { __askClose: () => void }).__askClose()),
   };

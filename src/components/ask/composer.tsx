@@ -22,13 +22,15 @@ import { cn } from "@/lib/utils";
 
 type ComposerTexts = Pick<
   Dictionary["ask"],
-  "label" | "placeholder" | "submit"
+  "label" | "placeholder" | "submit" | "stop"
 >;
 
 type ComposerProps = {
   texts: ComposerTexts;
   busy: boolean;
   onSubmit: (question: string) => void;
+  /** Con valor, "Detener" ocupa el lugar de "Preguntar". */
+  onStop?: () => void;
   textareaRef?: RefObject<HTMLTextAreaElement | null>;
   /** Al cambiar vacía la caja; `undefined` significa no vaciar la caja. */
   clearId?: number;
@@ -41,6 +43,7 @@ export function Composer({
   texts,
   busy,
   onSubmit,
+  onStop,
   textareaRef,
   clearId,
   restore,
@@ -111,13 +114,35 @@ export function Composer({
         disabled={busy}
         className="h-auto min-h-11 max-h-[calc(6lh+1rem)] flex-1 resize-none overflow-y-auto rounded-lg border-input bg-background px-3 py-2 text-base leading-[1.6] text-foreground transition-colors duration-[var(--duration-fast)] focus-visible:border-ring focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:bg-muted md:text-base dark:bg-background dark:disabled:bg-muted"
       />
-      <Button
-        type="submit"
-        disabled={busy || !submittable}
-        className="h-11 shrink-0 rounded-lg px-4 text-sm font-medium"
-      >
-        <SwapText text={texts.submit} />
-      </Button>
+      <div className="grid shrink-0">
+        {/* Reserva el ancho del botón inactivo para que la caja no cambie de tamaño al alternarlos. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none invisible col-start-1 row-start-1 inline-flex h-11 items-center justify-center border border-transparent px-4 text-sm font-medium whitespace-nowrap select-none"
+        >
+          {onStop ? texts.submit : texts.stop}
+        </span>
+        {onStop ? (
+          <Button
+            key="stop"
+            type="button"
+            variant="outline"
+            onClick={onStop}
+            className="col-start-1 row-start-1 h-11 w-full rounded-lg px-4 text-sm font-medium text-foreground"
+          >
+            <SwapText text={texts.stop} />
+          </Button>
+        ) : (
+          <Button
+            key="submit"
+            type="submit"
+            disabled={busy || !submittable}
+            className="col-start-1 row-start-1 h-11 w-full rounded-lg px-4 text-sm font-medium"
+          >
+            <SwapText text={texts.submit} />
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

@@ -34,6 +34,7 @@ import { NotFoundCard, notFoundCopy } from "./not-found-card";
 import { SavedNote, savedNoteText } from "./saved-note";
 import { SearchTime } from "./search-time";
 import { SourceList } from "./source-list";
+import { StoppedNote } from "./stopped-note";
 import { useAsk } from "./use-ask";
 import { useCitedIds } from "./use-cited-ids";
 import { useCountdown } from "./use-countdown";
@@ -120,6 +121,7 @@ export function AskPanel({
     submitExample,
     openHistory,
     markRevealed,
+    stop,
   } = useAsk(lang, history?.syncEntries);
   const health = useHealth();
   const setHistoryBusy = history?.setBusy;
@@ -143,6 +145,7 @@ export function AskPanel({
   const waking = health.kind === "waking";
   const showWakeNotice = isIdle && waking;
   const notFound = state.phase === "not_found";
+  const stopped = state.phase === "stopped";
   const restoreQuestion = state.phase === "failed" || notFound;
   const busy = isBusy(state);
   const remaining = useCountdown(
@@ -162,7 +165,7 @@ export function AskPanel({
   );
   const visible = visibleText(state);
   const { shown, caughtUp } = useReveal(visible, {
-    instant: state.phase === "failed" || state.savedAt !== null,
+    instant: state.phase === "failed" || stopped || state.savedAt !== null,
   });
   const answerVisible = markdownReady || shown === "";
   const showSources = listedSources.length > 0 && answerVisible && citedReady;
@@ -179,6 +182,8 @@ export function AskPanel({
   } else if (notFound) {
     const { title, body, hint } = notFoundCopy(sources.length, texts.notFound);
     statusAnnouncement = `${title}. ${body} ${hint}`;
+  } else if (stopped) {
+    statusAnnouncement = texts.stopped;
   } else if (savedNote) {
     statusAnnouncement = fromHistory
       ? `${savedNote}: ${state.question}`
@@ -196,10 +201,18 @@ export function AskPanel({
     setMarkdownReady(true);
   }, []);
 
-  // Mueve el foco a la caja antes de desmontar el botón disparador (ejemplo o "Reintentar").
+  // Mueve el foco al contenedor de la caja antes de deshabilitarla o desmontar el disparador.
   const focusComposer = useCallback(() => {
     composerWrapRef.current?.focus({ preventScroll: true });
   }, []);
+
+  const submitQuestion = useCallback(
+    (question: string) => {
+      focusComposer();
+      submit(question);
+    },
+    [focusComposer, submit],
+  );
 
   const pickExample = useCallback(
     (question: string) => {
@@ -208,6 +221,10 @@ export function AskPanel({
     },
     [focusComposer, submitExample],
   );
+
+  const handleStop = useCallback(() => {
+    stop(markdownReady ? shown : "");
+  }, [stop, markdownReady, shown]);
 
   // Precarga el estado y los avisos tras hidratar para que aparezcan sin demora.
   useEffect(() => {
@@ -466,10 +483,7 @@ export function AskPanel({
                           error={state.error}
                           remaining={remaining}
                           texts={texts}
-                          onRetry={() => {
-                            focusComposer();
-                            submit(state.question);
-                          }}
+                          onRetry={() => submitQuestion(state.question)}
                           className={shown ? "mt-5" : undefined}
                         />
                       )}
@@ -483,6 +497,12 @@ export function AskPanel({
                           />
                         )}
                       {savedNote && <SavedNote text={savedNote} />}
+                      {stopped && (
+                        <StoppedNote
+                          text={texts.stopped}
+                          className={shown ? "mt-4" : undefined}
+                        />
+                      )}
                     </div>
                     {showSources && (
                       <SourceList
@@ -520,7 +540,8 @@ export function AskPanel({
             <Composer
               texts={texts}
               busy={busy || locked}
-              onSubmit={submit}
+              onSubmit={submitQuestion}
+              onStop={busy ? handleStop : undefined}
               textareaRef={textareaRef}
               clearId={fromHistory ? undefined : state.id}
               restore={

@@ -39,6 +39,8 @@ export const es = {
     label: "Tu pregunta",
     placeholder: "Pregunta algo sobre FastAPI…",
     submit: "Preguntar",
+    stop: "Detener",
+    stopped: "Respuesta detenida",
     waking: "Preparando el buscador…",
     wakingHint: "La primera pregunta del día puede tardar hasta un minuto.",
     examples: {

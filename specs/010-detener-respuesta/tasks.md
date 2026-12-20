@@ -12,7 +12,7 @@ Rama: feat/010-stop-answer
   - archivos: `src/lib/ask/state.ts`, `src/lib/ask/client.ts`; tests: `src/lib/ask/state.test.ts`, `src/lib/ask/client.test.ts`
   - complejidad: baja
 
-- [ ] T2: El botón "Detener" y la marca.
+- [x] T2: El botón "Detener" y la marca.
   - "Detener" reemplaza a "Preguntar" mientras hay una respuesta en curso, cancela la petición y deja lo que se veía con "Respuesta detenida" debajo.
   - Una pregunta detenida no puede tocar la siguiente, tampoco la de un ejemplo que esperaba su archivo, traiga o no su respuesta.
   - Detener deja siempre libre el envío siguiente, también si ya había llegado `done`.

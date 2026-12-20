@@ -7,7 +7,7 @@
 | Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
 | --- | --- | --- | --- | --- |
 | T1 | agy (Neon medium) | 0 | no | Primer intento aprobado |
-| T2 | | | | |
+| T2 | agy (Neon medium) | 0 | no | Primer intento aprobado; el primer arranque de agy falló (perdió sus modelos) y se reintentó |
 | T3 | | | | |
 | T4 | | | | |
 
@@ -19,6 +19,9 @@
 | --- | --- | --- |
 | T1 | El test "CA-5: stop con done recibido desde %s" dice que parte de `searching` y `generating`, pero el `delta` previo deja siempre `writing`: no prueba un `done` sin texto. | |
 | T1 | El test "un evento que llega después de cancelar" repite al de "entre dos eventos". | |
+| T2 | Al detener, el foco cae en `body` porque el botón se desmonta (lo arregla T3, CA-7). | |
+| T2 | `StoppedNote` repite casi entera a `SavedNote`; solo cambia el `data-testid`. | |
+| T2 | El test de CA-12 mide "Detener" solo con la respuesta en curso; antes de enviar compara solo el ancho de la caja. | |
 
 ## Auditor (GPT-6.3 Astra)
 
