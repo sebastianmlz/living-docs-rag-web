@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-20
+
+An answer in progress can be stopped, so there is no need to wait for one you no longer want.
+
+### Added
+
+- **Stopping an answer.** While an answer is on its way, "Ask" becomes "Stop"; Escape does the same. The text already on screen stays, with its citations and sources and an "Answer stopped" note. The question goes back to the box, selected, ready to correct or replace. A stopped answer is not saved in the history.
+
+### Fixed
+
+- An answer is no longer announced as complete before its text is on screen.
+
 ## [1.2.0] - 2026-12-19
 
 Answers are no longer lost on reload: the last ones stay in the browser, ready to read again.
@@ -53,7 +65,8 @@ First complete version of the frontend, live at https://living-docs-rag-web.verc
 - **Engineering.** API types generated from a checked-in OpenAPI copy, unit tests with Vitest, end-to-end tests with Playwright against a production build and a mocked API, and CI that blocks merges to `main` unless both pass. Every merge deploys to Vercel; every PR gets a preview.
 - **Workflow.** Six features built with spec-driven development and agents from three providers; each spec, its tasks and its metrics are in `specs/`.
 
-[Unreleased]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/sebastianmlz/living-docs-rag-web/releases/tag/v1.0.0
