@@ -6,7 +6,7 @@
 
 | Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
 | --- | --- | --- | --- | --- |
-| T1 | | | | |
+| T1 | agy Neon medium | 0 (1 rechazo del evaluador por un test débil, no cuenta) | no | El tester borró answer-markdown.ts al probar mutaciones y hubo que reescribirlo; un e2e falló una vez y pasó al repetir (349 de 349) |
 | T2 | | | | |
 | T3 | | | | |
 
@@ -16,7 +16,7 @@
 
 | Tarea | Minutos del tester | Minutos de la tarea | Tests mal escritos que aparecieron con el código |
 | --- | --- | --- | --- |
-| T1 | | | |
+| T1 | 3 (y 2 más al reforzar un test) | 40 (10:40 a 11:05) | 1 (el de escape, pasaba sin escapar nada) |
 | T2 | | | |
 | T3 | | | |
 

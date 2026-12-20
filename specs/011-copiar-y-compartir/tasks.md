@@ -5,7 +5,7 @@
 Issue: #94
 Rama: feat/011-copy-and-share
 
-- [ ] T1: Las reglas de lo que se copia y del link.
+- [x] T1: Las reglas de lo que se copia y del link.
   - Un módulo arma la respuesta en Markdown y otro arma y lee el link. Todavía no los usa nadie.
   - Van aparte porque ahí están los casos raros (fuentes sin citar, links dañados, una pregunta con `__init__`, un texto que empieza con sangría), y así se prueban sin navegador.
   - cubre: CA-2, CA-3, CA-4, CA-7 (la lógica)
