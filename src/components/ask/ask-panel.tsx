@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { Answer } from "./answer";
 import { CitationsProvider } from "./citations-context";
 import { Composer } from "./composer";
+import { CopyActions } from "./copy-actions";
 import { ErrorCard } from "./error-card";
 import { ExampleQuestions } from "./example-questions";
 import { NotFoundCard, notFoundCopy } from "./not-found-card";
@@ -39,6 +40,7 @@ import { useAsk } from "./use-ask";
 import { useCitedIds } from "./use-cited-ids";
 import { useCountdown } from "./use-countdown";
 import { useReveal } from "./use-reveal";
+import { useSharedQuestion } from "./use-shared-question";
 import { wakeMessage, WakeNotice } from "./wake-notice";
 
 // Carga diferida: evita incluir `motion` ni `sonner` en la hidratación inicial de la portada.
@@ -148,6 +150,7 @@ export function AskPanel({
   const stopped = state.phase === "stopped";
   const restoreQuestion = state.phase === "failed" || notFound || stopped;
   const busy = isBusy(state);
+  const shared = useSharedQuestion(busy);
   const remaining = useCountdown(
     state.phase === "failed" ? state.error?.retryAt ?? null : null,
   );
@@ -169,6 +172,8 @@ export function AskPanel({
     instant: !busy,
   });
   const answerVisible = markdownReady || shown === "";
+  const showCopyActions =
+    state.phase === "complete" && answerVisible && citedReady;
   const showSources = listedSources.length > 0 && answerVisible && citedReady;
   const savedNote =
     state.savedAt !== null && state.phase === "complete" && answerVisible
@@ -519,6 +524,15 @@ export function AskPanel({
                           />
                         )}
                       {savedNote && <SavedNote text={savedNote} />}
+                      {showCopyActions && (
+                        <CopyActions
+                          question={state.question}
+                          text={state.text}
+                          sources={listedSources}
+                          cited={cited}
+                          texts={texts}
+                        />
+                      )}
                       {stopped && (
                         <StoppedNote
                           text={texts.stopped}
@@ -571,6 +585,8 @@ export function AskPanel({
                   ? { id: state.id, text: state.question }
                   : null
               }
+              shared={shared}
+              focusShared={!historyOpen && !locked}
             />
           </div>
         </ViewTransition>
