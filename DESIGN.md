@@ -207,6 +207,20 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 - **El pie** queda fijo, con una regla arriba: el aviso en grafito a 0.875rem y "Borrar todo" como botón `ghost`. La confirmación ocupa ese mismo lugar, y "Sí, borrar" es lo único en `--destructive`.
 - **Vacío:** una frase en grafito debajo del título, sin ilustración ni ícono.
 
+### Detener (desde la 010)
+
+```
+          Para declararlo, usa un valor por defecto ¹ y
+          Respuesta detenida
+          ┌──────────────────────────────────────┐ ┌───────────┐
+          │ ¿Cómo declaro un parámetro de query… │ │ Preguntar │  la pregunta vuelve, seleccionada
+          └──────────────────────────────────────┘ └───────────┘
+```
+
+- **"Detener"** ocupa el lugar de "Preguntar" mientras llega una respuesta. Es un botón `outline` con texto en tinta, sin ícono, del alto y el ancho de "Preguntar": la caja no cambia de tamaño. No es teal: el teal queda para "Preguntar".
+- **"Respuesta detenida"** es una nota al pie, no un error: una línea en grafito a 0.875rem/1.4, en el lugar de la métrica, sin ícono ni tarjeta. Sin texto de respuesta, queda sola debajo de la pregunta.
+- El botón y la marca cambian en el acto, sin animación.
+
 ## Principios
 
 1. **El texto primero.** Las respuestas son documentos cortos: columna angosta, interlineado generoso, código bien distinguible.
