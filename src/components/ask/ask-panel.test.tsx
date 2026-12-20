@@ -65,8 +65,19 @@ const toastModule = () => ({
 });
 vi.mock("@/components/ui/toast", () => toastModule());
 
-// El estado, el aviso y el markdown no se dibujan.
-vi.mock("next/dynamic", () => ({ default: () => () => null }));
+// El estado, el aviso y el markdown no se dibujan. El markdown avisa que ya está listo, como el real.
+vi.mock("next/dynamic", async () => {
+  const { useLayoutEffect } = await import("react");
+  return {
+    default: () =>
+      function Stub({ onReady }: { onReady?: () => void }) {
+        useLayoutEffect(() => {
+          onReady?.();
+        }, [onReady]);
+        return null;
+      },
+  };
+});
 
 beforeEach(() => {
   control.success.mockClear();

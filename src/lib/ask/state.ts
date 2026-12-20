@@ -10,7 +10,8 @@ export type AskPhase =
   | "writing"
   | "complete"
   | "not_found"
-  | "failed";
+  | "failed"
+  | "stopped";
 
 export type AskState = {
   phase: AskPhase;
@@ -36,7 +37,8 @@ export type AskAction =
   | { type: "done"; llmCalled: boolean; retrievalMs: number }
   | { type: "revealed"; now: number }
   | { type: "saved"; answer: SavedDisplay; now: number }
-  | { type: "fail"; now: number; error: AskError };
+  | { type: "fail"; now: number; error: AskError }
+  | { type: "stop"; text: string; now: number };
 
 export const initialAskState: AskState = {
   phase: "idle",
@@ -67,6 +69,7 @@ export function completedSeconds(state: AskState): number {
 }
 
 export function visibleText(state: AskState): string {
+  if (state.phase === "stopped") return state.text;
   if (state.notFound) return "";
   if (state.doneReceived) return state.text;
   return couldBeNoAnswer(state.text) ? "" : state.text;
@@ -76,7 +79,8 @@ export function shownSources(state: AskState): AskSource[] {
   if (!state.sources) return [];
   if (
     state.phase === "complete" ||
-    (state.phase === "failed" && visibleText(state) !== "")
+    ((state.phase === "failed" || state.phase === "stopped") &&
+      visibleText(state) !== "")
   ) {
     return state.sources;
   }
@@ -143,6 +147,21 @@ export function askReducer(state: AskState, action: AskAction): AskState {
         phase: "failed",
         finishedAt: action.now,
         error: action.error,
+      };
+    case "stop":
+      if (!isBusy(state)) return state;
+      if (state.doneReceived) {
+        return {
+          ...state,
+          phase: state.notFound ? "not_found" : "complete",
+          finishedAt: action.now,
+        };
+      }
+      return {
+        ...state,
+        phase: "stopped",
+        text: action.text,
+        finishedAt: action.now,
       };
   }
 }

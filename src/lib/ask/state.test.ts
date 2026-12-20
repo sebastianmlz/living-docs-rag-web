@@ -503,3 +503,148 @@ describe("respuesta guardada", () => {
     expect(next.phase).toBe("searching");
   });
 });
+
+describe("stop", () => {
+  const generating = askReducer(searching, { type: "sources", sources });
+  const writing = askReducer(generating, { type: "delta", text: "Usa Depends [1] y más." });
+  const stop = (text: string, now = 4000) => ({ type: "stop", text, now }) as const;
+  const doneAction = { type: "done", llmCalled: true, retrievalMs: 712 } as const;
+
+  test("CA-2: stop sin estar en curso devuelve el mismo objeto", () => {
+    const complete = askReducer(askReducer(writing, doneAction), {
+      type: "revealed",
+      now: 5000,
+    });
+    const failed = askReducer(writing, { type: "fail", now: 3000, error: GENERIC });
+    const stopped = askReducer(writing, stop("Usa"));
+    for (const state of [initial, complete, failed, stopped]) {
+      expect(askReducer(state, stop("otra cosa"))).toBe(state);
+    }
+  });
+
+  test.each([
+    ["searching", searching],
+    ["generating", generating],
+    ["writing", writing],
+  ])("CA-3: stop desde %s sin done pasa a stopped con el texto de la pantalla", (_name, state) => {
+    const s = askReducer(state, stop("Usa Depends", 4500));
+    expect(s).toEqual({
+      ...state,
+      phase: "stopped",
+      text: "Usa Depends",
+      finishedAt: 4500,
+    });
+    expect(isBusy(s)).toBe(false);
+  });
+
+  test("CA-2: stop sin texto deja el texto vacío aunque se hubiera recibido", () => {
+    const s = askReducer(writing, stop(""));
+    expect(s.phase).toBe("stopped");
+    expect(s.text).toBe("");
+    expect(s.doneReceived).toBe(false);
+    expect(s.notFound).toBe(false);
+    expect(s.error).toBeNull();
+    expect(s.retrievalMs).toBeNull();
+  });
+
+  test.each([
+    ["searching", searching],
+    ["generating", generating],
+    ["writing", writing],
+  ])("CA-5: stop con done recibido desde %s da lo mismo que revealed, en complete", (_name, base) => {
+    const withText = askReducer(base, { type: "delta", text: "Texto entero." });
+    const done = askReducer(withText, doneAction);
+    const stopped = askReducer(done, stop("Tex", 6000));
+    expect(stopped).toEqual(askReducer(done, { type: "revealed", now: 6000 }));
+    expect(stopped.phase).toBe("complete");
+    expect(stopped.text).toBe(done.text);
+    expect(stopped.finishedAt).toBe(6000);
+  });
+
+  test.each([
+    ["searching", searching],
+    ["generating", generating],
+  ])("CA-5: stop con done recibido desde %s, sin ningún delta, da lo mismo que revealed", (_name, base) => {
+    const done = askReducer(base, doneAction);
+    expect(done.doneReceived).toBe(true);
+    expect(done.phase).toBe(base.phase);
+    const stopped = askReducer(done, stop("", 6000));
+    expect(stopped).toEqual(askReducer(done, { type: "revealed", now: 6000 }));
+    expect(stopped.phase).not.toBe("stopped");
+    expect(stopped.finishedAt).toBe(6000);
+    expect(isBusy(stopped)).toBe(false);
+  });
+
+  test("CA-5: stop con done recibido ignora action.text", () => {
+    const done = askReducer(writing, doneAction);
+    expect(askReducer(done, stop("")).text).toBe("Usa Depends [1] y más.");
+    expect(askReducer(done, stop("")).phase).toBe("complete");
+  });
+
+  test("CA-5: stop con done recibido en not_found da lo mismo que revealed", () => {
+    const w = askReducer(generating, { type: "delta", text: NO_ANSWER });
+    const done = askReducer(w, { type: "done", llmCalled: false, retrievalMs: 900 });
+    const stopped = askReducer(done, stop("", 6000));
+    expect(stopped).toEqual(askReducer(done, { type: "revealed", now: 6000 }));
+    expect(stopped.phase).toBe("not_found");
+    expect(stopped.retrievalMs).toBe(900);
+  });
+
+  test("CA-8: un stopped no cambia con ninguna acción posterior salvo submit", () => {
+    const stopped = askReducer(writing, stop("Usa"));
+    const later = [
+      { type: "sources", sources },
+      { type: "delta", text: "más" },
+      { type: "done", llmCalled: true, retrievalMs: 1 },
+      { type: "revealed", now: 9000 },
+      { type: "fail", now: 9000, error: GENERIC },
+      {
+        type: "saved",
+        answer: { text: "x", sources, savedAt: "2026-12-17" },
+        now: 9000,
+      },
+      stop("otro", 9000),
+    ] as const;
+    for (const action of later) {
+      expect(askReducer(stopped, action)).toEqual(stopped);
+    }
+  });
+
+  test("CA-9: submit después de stopped limpia todo y suma el id", () => {
+    const stopped = askReducer(writing, stop("Usa"));
+    expect(askReducer(stopped, { type: "submit", question: "otra", now: 7000 })).toEqual({
+      phase: "searching",
+      id: 2,
+      question: "otra",
+      text: "",
+      sources: null,
+      doneReceived: false,
+      startedAt: 7000,
+      finishedAt: null,
+      notFound: false,
+      error: null,
+      retrievalMs: null,
+      savedAt: null,
+    });
+  });
+
+  test("CA-3: visibleText en stopped devuelve el texto tal cual, también si empieza como la frase", () => {
+    expect(visibleText(askReducer(searching, stop("No")))).toBe("No");
+    expect(visibleText(askReducer(searching, stop("No enc")))).toBe("No enc");
+    expect(visibleText(askReducer(writing, stop("Usa Depends")))).toBe("Usa Depends");
+    expect(visibleText(askReducer(searching, stop("")))).toBe("");
+  });
+
+  test("CA-4: shownSources en stopped devuelve las fuentes si hay texto", () => {
+    expect(shownSources(askReducer(writing, stop("Usa Depends")))).toEqual(sources);
+  });
+
+  test("CA-2: shownSources en stopped sin texto devuelve una lista vacía", () => {
+    expect(shownSources(askReducer(writing, stop("")))).toEqual([]);
+  });
+
+  test("CA-4: shownSources en stopped con texto pero sin sources devuelve una lista vacía", () => {
+    const w = askReducer(searching, { type: "delta", text: "parcial" });
+    expect(shownSources(askReducer(w, stop("parcial")))).toEqual([]);
+  });
+});

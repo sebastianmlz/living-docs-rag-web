@@ -63,17 +63,24 @@ async function extractErrorCode(response: Response): Promise<string | undefined>
 
 async function readNext(
   reader: ReadableStreamDefaultReader<EventSourceMessage>,
-): Promise<ReadableStreamReadResult<EventSourceMessage>> {
+  signal?: AbortSignal,
+): Promise<ReadableStreamReadResult<EventSourceMessage> | null> {
   try {
     return await reader.read();
   } catch (cause) {
+    if (signal?.aborted) return null;
     throw new AskFailure({ kind: "incomplete", cause });
   }
 }
 
 // Envía POST /ask y entrega en streaming los eventos `sources`, `delta` y `done`.
-// Ante cualquier falla de red, HTTP, protocolo o corte prematuro lanza `AskFailure`.
-export async function* streamAsk(question: string): AsyncGenerator<AskStreamEvent> {
+// Si la señal se cancela termina sin lanzar; ante otra falla lanza `AskFailure`.
+export async function* streamAsk(
+  question: string,
+  signal?: AbortSignal,
+): AsyncGenerator<AskStreamEvent> {
+  if (signal?.aborted) return;
+
   const baseUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
   if (!baseUrl) throw new AskFailure({ kind: "network" });
 
@@ -83,13 +90,18 @@ export async function* streamAsk(question: string): AsyncGenerator<AskStreamEven
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question }),
+      signal,
     });
   } catch (cause) {
+    if (signal?.aborted) return;
     throw new AskFailure({ kind: "network", cause });
   }
 
+  if (signal?.aborted) return;
+
   if (!response.ok) {
     const code = await extractErrorCode(response);
+    if (signal?.aborted) return;
     const retryAfter =
       parseRetryAfter(response.headers.get("Retry-After")) ?? undefined;
     throw new AskFailure({
@@ -108,7 +120,9 @@ export async function* streamAsk(question: string): AsyncGenerator<AskStreamEven
 
   try {
     while (true) {
-      const chunk = await readNext(reader);
+      if (signal?.aborted) return;
+      const chunk = await readNext(reader, signal);
+      if (signal?.aborted || chunk === null) return;
       if (chunk.done) throw new AskFailure({ kind: "incomplete" });
 
       const event = parseAskEvent(chunk.value);

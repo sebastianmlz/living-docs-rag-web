@@ -34,6 +34,7 @@ import { NotFoundCard, notFoundCopy } from "./not-found-card";
 import { SavedNote, savedNoteText } from "./saved-note";
 import { SearchTime } from "./search-time";
 import { SourceList } from "./source-list";
+import { StoppedNote } from "./stopped-note";
 import { useAsk } from "./use-ask";
 import { useCitedIds } from "./use-cited-ids";
 import { useCountdown } from "./use-countdown";
@@ -120,6 +121,7 @@ export function AskPanel({
     submitExample,
     openHistory,
     markRevealed,
+    stop,
   } = useAsk(lang, history?.syncEntries);
   const health = useHealth();
   const setHistoryBusy = history?.setBusy;
@@ -143,7 +145,8 @@ export function AskPanel({
   const waking = health.kind === "waking";
   const showWakeNotice = isIdle && waking;
   const notFound = state.phase === "not_found";
-  const restoreQuestion = state.phase === "failed" || notFound;
+  const stopped = state.phase === "stopped";
+  const restoreQuestion = state.phase === "failed" || notFound || stopped;
   const busy = isBusy(state);
   const remaining = useCountdown(
     state.phase === "failed" ? state.error?.retryAt ?? null : null,
@@ -161,8 +164,9 @@ export function AskPanel({
     state.phase === "complete" && listedSources.length > 0,
   );
   const visible = visibleText(state);
+  // Fuera de una respuesta en curso (incluye `stop` con `done` recibido), el texto aparece de una vez sin seguir revelándose.
   const { shown, caughtUp } = useReveal(visible, {
-    instant: state.phase === "failed" || state.savedAt !== null,
+    instant: !busy,
   });
   const answerVisible = markdownReady || shown === "";
   const showSources = listedSources.length > 0 && answerVisible && citedReady;
@@ -179,6 +183,8 @@ export function AskPanel({
   } else if (notFound) {
     const { title, body, hint } = notFoundCopy(sources.length, texts.notFound);
     statusAnnouncement = `${title}. ${body} ${hint}`;
+  } else if (stopped) {
+    statusAnnouncement = texts.stopped;
   } else if (savedNote) {
     statusAnnouncement = fromHistory
       ? `${savedNote}: ${state.question}`
@@ -196,10 +202,18 @@ export function AskPanel({
     setMarkdownReady(true);
   }, []);
 
-  // Mueve el foco a la caja antes de desmontar el botón disparador (ejemplo o "Reintentar").
+  // Mueve el foco al contenedor de la caja antes de deshabilitarla o desmontar el disparador.
   const focusComposer = useCallback(() => {
     composerWrapRef.current?.focus({ preventScroll: true });
   }, []);
+
+  const submitQuestion = useCallback(
+    (question: string) => {
+      focusComposer();
+      submit(question);
+    },
+    [focusComposer, submit],
+  );
 
   const pickExample = useCallback(
     (question: string) => {
@@ -208,6 +222,15 @@ export function AskPanel({
     },
     [focusComposer, submitExample],
   );
+
+  const handleStop = useCallback(() => {
+    stop(markdownReady ? shown : "");
+  }, [stop, markdownReady, shown]);
+
+  const handleStopRef = useRef(handleStop);
+  useLayoutEffect(() => {
+    handleStopRef.current = handleStop;
+  }, [handleStop]);
 
   // Precarga el estado y los avisos tras hidratar para que aparezcan sin demora.
   useEffect(() => {
@@ -257,12 +280,12 @@ export function AskPanel({
     }
   }, [showWakeNotice]);
 
-  // Completa la respuesta recién cuando llegó `done` y el texto revelado alcanzó al recibido.
+  // Completa la respuesta recién cuando llegó `done`, el texto revelado alcanzó al recibido y Markdown puede mostrarlo.
   useEffect(() => {
-    if (state.doneReceived && caughtUp && busy) {
+    if (state.doneReceived && caughtUp && answerVisible && busy) {
       markRevealed();
     }
-  }, [state.doneReceived, caughtUp, busy, markRevealed]);
+  }, [state.doneReceived, caughtUp, answerVisible, busy, markRevealed]);
 
   // Registra cómo abrir una entrada del historial en esta conversación.
   useEffect(() => {
@@ -279,7 +302,20 @@ export function AskPanel({
     };
   }, [setHistoryBusy, busy]);
 
-  // Devuelve el foco al terminar o fallar (una vez por `id`). Antes de pintar: si no, quien llega a
+  // Escape detiene desde cualquier parte; con el historial abierto, Base UI cancela y corta su propagación.
+  useLayoutEffect(() => {
+    if (!busy) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.repeat || event.defaultPrevented) {
+        return;
+      }
+      handleStopRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [busy]);
+
+  // Devuelve el foco al terminar, fallar o detener (una vez por `id`). Antes de pintar: si no, quien llega a
   // apretar Tab apenas aparece la tarjeta de error pierde el foco cuando el efecto corre después.
   // Si la respuesta vino del historial o el panel está abierto, el foco no sale de donde está.
   useLayoutEffect(() => {
@@ -292,9 +328,12 @@ export function AskPanel({
       focusedIdRef.current = state.id;
       if (!historyOpen) {
         textareaRef.current?.focus();
+        if (stopped) {
+          textareaRef.current?.select();
+        }
       }
     }
-  }, [state.phase, state.id, restoreQuestion, locked, fromHistory, historyOpen]);
+  }, [state.phase, state.id, restoreQuestion, stopped, locked, fromHistory, historyOpen]);
 
   // Si el idioma cambia con el aviso a la vista, se cierra para que no quede en el idioma anterior.
   useEffect(() => {
@@ -466,10 +505,7 @@ export function AskPanel({
                           error={state.error}
                           remaining={remaining}
                           texts={texts}
-                          onRetry={() => {
-                            focusComposer();
-                            submit(state.question);
-                          }}
+                          onRetry={() => submitQuestion(state.question)}
                           className={shown ? "mt-5" : undefined}
                         />
                       )}
@@ -483,6 +519,12 @@ export function AskPanel({
                           />
                         )}
                       {savedNote && <SavedNote text={savedNote} />}
+                      {stopped && (
+                        <StoppedNote
+                          text={texts.stopped}
+                          className={shown ? "mt-4" : undefined}
+                        />
+                      )}
                     </div>
                     {showSources && (
                       <SourceList
@@ -520,7 +562,8 @@ export function AskPanel({
             <Composer
               texts={texts}
               busy={busy || locked}
-              onSubmit={submit}
+              onSubmit={submitQuestion}
+              onStop={busy ? handleStop : undefined}
               textareaRef={textareaRef}
               clearId={fromHistory ? undefined : state.id}
               restore={

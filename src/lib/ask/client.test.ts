@@ -273,6 +273,185 @@ describe("streamAsk", () => {
   });
 });
 
+describe("streamAsk con señal", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("NEXT_PUBLIC_API_URL", BASE);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  const abortError = () => new DOMException("The operation was aborted.", "AbortError");
+
+  // Un cuerpo que, como el de un fetch real, falla al cancelar la señal.
+  function bodyThatErrorsOnAbort(
+    signal: AbortSignal,
+    first?: string,
+  ): { body: ReadableStream<Uint8Array>; push: (text: string) => void } {
+    const encoder = new TextEncoder();
+    let controller!: ReadableStreamDefaultController<Uint8Array>;
+    const body = new ReadableStream<Uint8Array>({
+      start(c) {
+        controller = c;
+        if (first) c.enqueue(encoder.encode(first));
+        signal.addEventListener("abort", () => {
+          try {
+            c.error(abortError());
+          } catch {
+            // ya estaba cerrado
+          }
+        });
+      },
+    });
+    return {
+      body,
+      push: (text) => {
+        try {
+          controller.enqueue(encoder.encode(text));
+        } catch {
+          // ya estaba cerrado
+        }
+      },
+    };
+  }
+
+  it("CA-8: pasa la señal a fetch", async () => {
+    const controller = new AbortController();
+    fetchMock.mockResolvedValue(sseResponse(frame("done", DONE)));
+    for await (const event of streamAsk("pregunta", controller.signal)) {
+      void event;
+    }
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.signal).toBe(controller.signal);
+  });
+
+  it("CA-8: con una señal que no se cancela entrega todo como siempre", async () => {
+    const controller = new AbortController();
+    fetchMock.mockResolvedValue(
+      sseResponse(frame("sources", []) + frame("delta", { text: "a" }) + frame("done", DONE)),
+    );
+    const types: string[] = [];
+    for await (const event of streamAsk("pregunta", controller.signal)) {
+      types.push(event.type);
+    }
+    expect(types).toEqual(["sources", "delta", "done"]);
+  });
+
+  it("CA-8: con el fetch pendiente que rechaza con AbortError termina sin lanzar", async () => {
+    const controller = new AbortController();
+    fetchMock.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(abortError()));
+        }),
+    );
+    const pending = (async () => {
+      const events = [];
+      for await (const event of streamAsk("pregunta", controller.signal)) {
+        events.push(event);
+      }
+      return events;
+    })();
+    controller.abort();
+    expect(await pending).toEqual([]);
+  });
+
+  it("CA-8: con la señal ya cancelada antes de empezar termina sin lanzar ni entregar", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    fetchMock.mockRejectedValue(abortError());
+    const events = [];
+    for await (const event of streamAsk("pregunta", controller.signal)) {
+      events.push(event);
+    }
+    expect(events).toEqual([]);
+  });
+
+  it("CA-8: con un 503 cuyo cuerpo no terminó de llegar termina sin lanzar", async () => {
+    const controller = new AbortController();
+    const { body } = bodyThatErrorsOnAbort(controller.signal);
+    fetchMock.mockResolvedValue(
+      new Response(body, {
+        status: 503,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const pending = (async () => {
+      const events = [];
+      for await (const event of streamAsk("pregunta", controller.signal)) {
+        events.push(event);
+      }
+      return events;
+    })();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    controller.abort();
+    expect(await pending).toEqual([]);
+  });
+
+  it("CA-8: cancelar entre dos eventos, con la lectura pendiente, termina sin lanzar", async () => {
+    const controller = new AbortController();
+    const { body } = bodyThatErrorsOnAbort(
+      controller.signal,
+      frame("sources", []),
+    );
+    fetchMock.mockResolvedValue(
+      new Response(body, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      }),
+    );
+    const generator = streamAsk("pregunta", controller.signal);
+    const first = await generator.next();
+    expect(first.value).toEqual({ type: "sources", data: [] });
+
+    const second = generator.next();
+    controller.abort();
+    expect(await second).toEqual({ done: true, value: undefined });
+  });
+
+  it("CA-8: un evento que llega después de cancelar no se entrega", async () => {
+    const controller = new AbortController();
+    const { body, push } = bodyThatErrorsOnAbort(
+      controller.signal,
+      frame("sources", []),
+    );
+    fetchMock.mockResolvedValue(
+      new Response(body, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      }),
+    );
+    const generator = streamAsk("pregunta", controller.signal);
+    await generator.next();
+
+    controller.abort();
+    push(frame("delta", { text: "tarde" }));
+    expect(await generator.next()).toEqual({ done: true, value: undefined });
+  });
+
+  it("CA-8: con tres eventos en el mismo pedazo y la señal cancelada tras el primero, entrega solo el primero", async () => {
+    const controller = new AbortController();
+    const text =
+      frame("sources", []) +
+      frame("delta", { text: "dos" }) +
+      frame("delta", { text: "tres" });
+    fetchMock.mockResolvedValue(sseResponse(text, 10_000));
+
+    const seen: unknown[] = [];
+    for await (const event of streamAsk("pregunta", controller.signal)) {
+      seen.push(event);
+      controller.abort();
+    }
+    expect(seen).toEqual([{ type: "sources", data: [] }]);
+  });
+});
+
 describe("parseRetryAfter", () => {
   it("CA-4: acepta enteros de segundos", () => {
     expect(parseRetryAfter("60")).toBe(60);

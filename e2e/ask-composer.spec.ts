@@ -79,11 +79,14 @@ test("CA-3: envía un solo POST con la pregunta sin espacios, vacía la caja y l
   await expect.poll(() => requests.length).toBe(1);
   expect(requests[0]).toEqual({ question: "¿Qué es Depends?" });
   await expect(box).toBeDisabled();
-  await expect(button).toBeDisabled();
+  await expect(button).not.toBeVisible();
+  await expect(page.getByRole("button", { name: "Detener", exact: true })).toBeVisible();
   await expect(box).toHaveValue("");
 
   hold.resolve();
   await expect(box).toBeEnabled();
   await expect(box).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Detener", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Preguntar", exact: true })).toBeVisible();
   expect(requests).toHaveLength(1);
 });

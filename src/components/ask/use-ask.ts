@@ -46,6 +46,8 @@ export function useAsk(
   const [fromHistory, setFromHistory] = useState(false);
   const [waitingExamples, setWaitingExamples] = useState(false);
   const inFlightRef = useRef(false);
+  const runIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
   const examplesRef = useRef<ExamplesCache | null>(null);
   const onHistorySavedRef = useRef(onHistorySaved);
   useEffect(() => {
@@ -67,13 +69,28 @@ export function useAsk(
     dispatch({ type: "revealed", now: Date.now() });
   }, []);
 
-  const runStream = useCallback((question: string) => {
+  const stop = useCallback((shownText: string) => {
+    if (!inFlightRef.current) return;
+    runIdRef.current += 1;
+    inFlightRef.current = false;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setWaitingExamples(false);
+    dispatch({ type: "stop", text: shownText, now: Date.now() });
+  }, []);
+
+  const runStream = useCallback((question: string, runId: number) => {
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const isCurrent = () => runIdRef.current === runId;
+
     void (async () => {
       let gotDone = false;
       let sources: AskSource[] | null = null;
       let text = "";
       try {
-        for await (const event of streamAsk(question)) {
+        for await (const event of streamAsk(question, controller.signal)) {
+          if (!isCurrent()) return;
           if (event.type === "sources") {
             if (sources === null) sources = event.data;
             dispatch({ type: "sources", sources: event.data });
@@ -104,11 +121,15 @@ export function useAsk(
           }
         }
       } catch (err) {
+        if (!isCurrent()) return;
         inFlightRef.current = false;
         const now = Date.now();
         dispatch({ type: "fail", now, error: classifyFailure(err, now) });
       } finally {
-        if (!gotDone) {
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+        }
+        if (isCurrent() && !gotDone) {
           inFlightRef.current = false;
         }
       }
@@ -119,6 +140,7 @@ export function useAsk(
     (question: string) => {
       if (inFlightRef.current) return;
       inFlightRef.current = true;
+      const runId = ++runIdRef.current;
 
       startSubmitTransition(() => {
         setContentLang(null);
@@ -126,7 +148,7 @@ export function useAsk(
         dispatch({ type: "submit", question, now: Date.now() });
       });
 
-      runStream(question);
+      runStream(question, runId);
     },
     [runStream],
   );
@@ -143,6 +165,7 @@ export function useAsk(
           submit(question);
           return;
         }
+        runIdRef.current += 1;
         const now = Date.now();
         startSubmitTransition(() => {
           setContentLang(exampleLang);
@@ -154,6 +177,7 @@ export function useAsk(
       }
 
       inFlightRef.current = true;
+      const runId = ++runIdRef.current;
       setWaitingExamples(true);
       const promise =
         cache && cache.lang === exampleLang
@@ -167,6 +191,7 @@ export function useAsk(
       });
 
       void promise.then((loaded) => {
+        if (runIdRef.current !== runId) return;
         setWaitingExamples(false);
         const answer = loaded.get(question);
         if (answer) {
@@ -174,7 +199,7 @@ export function useAsk(
           setContentLang(exampleLang);
           dispatch({ type: "saved", answer, now: Date.now() });
         } else {
-          runStream(question);
+          runStream(question, runId);
         }
       });
     },
@@ -183,6 +208,7 @@ export function useAsk(
 
   const openHistory = useCallback((entry: HistoryEntry) => {
     if (inFlightRef.current) return;
+    runIdRef.current += 1;
     const now = Date.now();
     startSubmitTransition(() => {
       setContentLang(null);
@@ -201,5 +227,6 @@ export function useAsk(
     submitExample,
     openHistory,
     markRevealed,
+    stop,
   };
 }
