@@ -543,6 +543,8 @@ test.describe("con movimiento (T3)", () => {
     await expect.poll(() => stream.count()).toBe(2);
     await stream.push(withDone);
     await expect(page.getByTestId("answer")).toHaveText("");
+    // Se vigila desde antes del clic: la marca no puede verse ni un instante.
+    const marca = await watchForText(page, es.stopped);
     await stopButton(page, es).click();
 
     const answer = page.getByTestId("answer");
@@ -569,6 +571,7 @@ test.describe("con movimiento (T3)", () => {
     await expect(answer).toContainText("Respuesta nueva");
     await expect(answer).toHaveAttribute("aria-busy", "false");
     await expect(askButton(page, es)).toBeVisible();
+    expect(await marca.seen()).toBe(false);
   });
 });
 
@@ -619,6 +622,9 @@ for (const t of languages) {
     await page.keyboard.press("Enter");
 
     await expect.poll(() => stream.count()).toBe(2);
+    // Las dos peticiones llevan la misma pregunta.
+    expect(await stream.bodyAt(0)).toEqual({ question: QUESTION });
+    expect(await stream.bodyAt(1)).toEqual({ question: QUESTION });
     await expect(stopButton(page, t)).toBeVisible();
     await expect(page.getByTestId("stopped-note")).toHaveCount(0);
     await stream.push(answerBody(sampleSources, ["Respuesta nueva [1]."]));
@@ -919,5 +925,117 @@ test.describe("CA-10: un gesto repetido no hace dos cosas", () => {
     await expect(page.getByTestId("stopped-note")).toHaveText(es.stopped);
     await expect(askButton(page, es)).toBeVisible();
     expect(await stream.aborted(0)).toBe(true);
+  });
+});
+
+// T5: arreglos de la auditoría de la rama.
+
+test.describe("CA-1 y CA-5: con `done` recibido y el Markdown sin cargar", () => {
+  // La primera respuesta de la página, entera pero sin poder mostrarse todavía.
+  async function startHeld(page: Page) {
+    const markdown = await holdMarkdown(page);
+    const stream = await streamAskByHand(page);
+    await page.goto("/es");
+    const marca = await watchForText(page, es.stopped);
+    const complete = await watchForText(page, "Respuesta completa");
+
+    await send(page, es);
+    await stream.push(answerBody(sampleSources, citedDeltas));
+    await expect.poll(markdown.held).toBeGreaterThan(0);
+    // Tiempo de sobra para que el texto termine de contarse como revelado.
+    await page.waitForTimeout(1_500);
+    await expect(page.getByTestId("answer")).toHaveText("");
+    return { markdown, marca, complete };
+  }
+
+  // Lo que se ve cuando la respuesta ya terminó y el texto se muestra entero.
+  async function expectFinished(page: Page) {
+    const answer = page.getByTestId("answer");
+    await expect(answer).toContainText("Las dependencias se declaran con");
+    await expect(answer).toContainText("items = [1]");
+    await expect(answer).toHaveAttribute("aria-busy", "false");
+    await expect(page.getByTestId("sources").getByRole("listitem")).toHaveCount(4);
+    await expect(page.getByTestId("search-time")).toBeVisible();
+    await expect(page.getByTestId("stopped-note")).toHaveCount(0);
+    await expect(page.getByTestId("ask-error")).toHaveCount(0);
+    await expect(askButton(page, es)).toBeVisible();
+    await expect(stopButton(page, es)).toHaveCount(0);
+    const box = page.getByRole("textbox", { name: es.box });
+    await expect(box).toHaveValue("");
+    await expect(box).toBeFocused();
+    await expect
+      .poll(async () => (await storedHistory(page)).map((e) => e.question))
+      .toEqual([QUESTION]);
+  }
+
+  test("CA-1: sigue en curso (se ve Detener, sin Respuesta completa) y al cargar termina sola", async ({
+    page,
+  }) => {
+    const { markdown, marca, complete } = await startHeld(page);
+
+    await expect(stopButton(page, es)).toBeVisible();
+    await expect(askButton(page, es)).toHaveCount(0);
+    await expect(page.getByTestId("answer")).toHaveAttribute("aria-busy", "true");
+    await expect(page.getByTestId("sources")).toHaveCount(0);
+    await expect(page.getByTestId("search-time")).toHaveCount(0);
+    expect(await complete.seen()).toBe(false);
+
+    markdown.release();
+    await expectFinished(page);
+    await expect.poll(complete.seen).toBe(true);
+    expect(await marca.seen()).toBe(false);
+  });
+
+  test("CA-5: si se detiene en ese momento termina como completa, sin la marca, y al cargar se ve el texto entero", async ({
+    page,
+  }) => {
+    const { markdown, marca, complete } = await startHeld(page);
+
+    await stopButton(page, es).click();
+    await expect(page.getByTestId("stopped-note")).toHaveCount(0);
+    await expect(askButton(page, es)).toBeVisible();
+    await expect(stopButton(page, es)).toHaveCount(0);
+    await expect(page.getByTestId("ask-error")).toHaveCount(0);
+
+    markdown.release();
+    await expectFinished(page);
+    await expect.poll(complete.seen).toBe(true);
+    expect(await marca.seen()).toBe(false);
+  });
+});
+
+test.describe("CA-10: doble clic en Detener, a 1024×768", () => {
+  test.use({ viewport: { width: 1024, height: 768 } });
+
+  test("la caja conserva el foco y la pregunta seleccionada entera, y escribir la reemplaza", async ({
+    page,
+  }) => {
+    const stream = await streamAskByHand(page);
+    await page.goto("/es");
+    await send(page, es);
+    await expect(page.getByTestId("ask-status")).toContainText(es.searching);
+
+    const stop = stopButton(page, es);
+    const rect = (await stop.boundingBox())!;
+    const point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    await stop.click();
+    await expect(askButton(page, es)).toBeVisible();
+    expect(
+      await askButton(page, es).evaluate(
+        (el, p) => el.contains(document.elementFromPoint(p.x, p.y)),
+        point,
+      ),
+    ).toBe(true);
+
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+    await page.waitForTimeout(300);
+
+    expect(await stream.count()).toBe(1);
+    await expect(page.getByTestId("stopped-note")).toHaveText(es.stopped);
+    const box = await expectQuestionSelected(page, es, QUESTION);
+    await page.keyboard.type("Otra cosa");
+    await expect(box).toHaveValue("Otra cosa");
   });
 });

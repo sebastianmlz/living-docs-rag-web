@@ -561,6 +561,20 @@ describe("stop", () => {
     expect(stopped.finishedAt).toBe(6000);
   });
 
+  test.each([
+    ["searching", searching],
+    ["generating", generating],
+  ])("CA-5: stop con done recibido desde %s, sin ningún delta, da lo mismo que revealed", (_name, base) => {
+    const done = askReducer(base, doneAction);
+    expect(done.doneReceived).toBe(true);
+    expect(done.phase).toBe(base.phase);
+    const stopped = askReducer(done, stop("", 6000));
+    expect(stopped).toEqual(askReducer(done, { type: "revealed", now: 6000 }));
+    expect(stopped.phase).not.toBe("stopped");
+    expect(stopped.finishedAt).toBe(6000);
+    expect(isBusy(stopped)).toBe(false);
+  });
+
   test("CA-5: stop con done recibido ignora action.text", () => {
     const done = askReducer(writing, doneAction);
     expect(askReducer(done, stop("")).text).toBe("Usa Depends [1] y más.");

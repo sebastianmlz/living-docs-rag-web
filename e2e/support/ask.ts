@@ -231,6 +231,7 @@ export async function streamAskByHand(page: Page) {
     type Hand = {
       __askControllers?: ReadableStreamDefaultController<string>[];
       __askSignals?: (AbortSignal | null)[];
+      __askBodies?: (string | null)[];
       __askPushTo?: (index: number, chunk: string) => void;
       __askClose?: () => void;
       __askFailAt?: (index: number) => void;
@@ -239,14 +240,17 @@ export async function streamAskByHand(page: Page) {
     const w = window as unknown as Hand;
     const controllers: ReadableStreamDefaultController<string>[] = [];
     const signals: (AbortSignal | null)[] = [];
+    const bodies: (string | null)[] = [];
     w.__askControllers = controllers;
     w.__askSignals = signals;
+    w.__askBodies = bodies;
     const realFetch = window.fetch.bind(window);
     window.fetch = (input, init) => {
       const url = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
       if (url !== `${apiUrl}/ask`) return realFetch(input, init);
       w.__askCount = (w.__askCount ?? 0) + 1;
       signals.push(init?.signal ?? null);
+      bodies.push(typeof init?.body === "string" ? init.body : null);
       const body = new ReadableStream<string>({
         start(controller) {
           controllers.push(controller);
@@ -284,6 +288,7 @@ export async function streamAskByHand(page: Page) {
   type Window = {
     __askControllers: unknown[];
     __askSignals: (AbortSignal | null)[];
+    __askBodies: (string | null)[];
     __askPushTo: (index: number, chunk: string) => void;
     __askFailAt: (index: number) => void;
   };
@@ -309,6 +314,12 @@ export async function streamAskByHand(page: Page) {
     // Si la señal que recibió `fetch` en la petición `index` está cancelada.
     aborted: (index: number) =>
       page.evaluate((i) => (window as unknown as Window).__askSignals[i]?.aborted ?? false, index),
+    // El cuerpo (JSON ya leído) de la petición `index`, o `null` si no hay o no era un JSON.
+    bodyAt: (index: number) =>
+      page.evaluate((i) => {
+        const raw = (window as unknown as Window).__askBodies[i];
+        return raw ? (JSON.parse(raw) as unknown) : null;
+      }, index),
     close: () =>
       page.evaluate(() => (window as unknown as { __askClose: () => void }).__askClose()),
   };

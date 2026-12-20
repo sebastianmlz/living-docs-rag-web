@@ -164,6 +164,7 @@ export function AskPanel({
     state.phase === "complete" && listedSources.length > 0,
   );
   const visible = visibleText(state);
+  // Fuera de una respuesta en curso (incluye `stop` con `done` recibido), el texto aparece de una vez sin seguir revelándose.
   const { shown, caughtUp } = useReveal(visible, {
     instant: !busy,
   });
@@ -279,12 +280,12 @@ export function AskPanel({
     }
   }, [showWakeNotice]);
 
-  // Completa la respuesta recién cuando llegó `done` y el texto revelado alcanzó al recibido.
+  // Completa la respuesta recién cuando llegó `done`, el texto revelado alcanzó al recibido y Markdown puede mostrarlo.
   useEffect(() => {
-    if (state.doneReceived && caughtUp && busy) {
+    if (state.doneReceived && caughtUp && answerVisible && busy) {
       markRevealed();
     }
-  }, [state.doneReceived, caughtUp, busy, markRevealed]);
+  }, [state.doneReceived, caughtUp, answerVisible, busy, markRevealed]);
 
   // Registra cómo abrir una entrada del historial en esta conversación.
   useEffect(() => {

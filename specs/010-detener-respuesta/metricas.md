@@ -10,6 +10,7 @@
 | T2 | agy (Neon medium) | 0 | no | Primer intento aprobado; el primer arranque de agy falló (perdió sus modelos) y se reintentó |
 | T3 | agy (Neon medium) | 0 | no | Primer intento aprobado |
 | T4 | agy (Neon medium, luego Neon high) | 1 | no | Primer rechazo: `historyOpenRef` sin efecto real (Base UI corta la propagación del Escape); aprobado con Neon high |
+| T5 | agy (Neon medium) | 0 | no | Primer intento aprobado; el implementador paró por el mock de `next/dynamic` de `ask-panel.test.tsx` y el tester lo ajustó (no cuenta como rechazo) |
 
 ## Observaciones del evaluador
 
@@ -27,6 +28,8 @@
 | T4 | Los dos tests de CA-10 que escriben en la caja copian el bucle de `send`; convendría sacarlo a una función. | |
 | T4 | `handleButtonKeyDown` no lo prueba ningún test y en la práctica no actúa (el botón se desmonta con el primer Enter); es defensivo y lo pide `design.md`. | |
 | T4 | Para que Escape no detenga con el panel abierto, el código depende de que Base UI corte la propagación de esa tecla; el test del panel avisa si cambia. | |
+| T5 | `ask-panel.test.tsx` no estaba en los archivos de la tarea; hubo que ajustar su falso de `next/dynamic` para que llame a `onReady`, sin cambiar ninguna aserción. | |
+| T5 | El test nuevo de doble clic en "Detener" copia `centerOf` e `isAt` en vez de ir dentro del `describe` de CA-10. | |
 
 ## Auditor (GPT-6.3 Astra)
 
