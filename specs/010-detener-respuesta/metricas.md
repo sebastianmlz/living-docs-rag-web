@@ -6,7 +6,7 @@
 
 | Tarea | Implementador | Rechazos del evaluador | ¿Escaló a Carbon? | Notas |
 | --- | --- | --- | --- | --- |
-| T1 | | | | |
+| T1 | agy (Neon medium) | 0 | no | Primer intento aprobado |
 | T2 | | | | |
 | T3 | | | | |
 | T4 | | | | |
@@ -17,6 +17,8 @@
 
 | Tarea | Observación | ¿Se tomó? |
 | --- | --- | --- |
+| T1 | El test "CA-5: stop con done recibido desde %s" dice que parte de `searching` y `generating`, pero el `delta` previo deja siempre `writing`: no prueba un `done` sin texto. | |
+| T1 | El test "un evento que llega después de cancelar" repite al de "entre dos eventos". | |
 
 ## Auditor (GPT-6.3 Astra)
 

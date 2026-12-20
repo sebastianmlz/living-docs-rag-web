@@ -5,7 +5,7 @@
 Issue: #88
 Rama: feat/010-stop-answer
 
-- [ ] T1: Las reglas de una respuesta detenida y una petición que se puede cancelar.
+- [x] T1: Las reglas de una respuesta detenida y una petición que se puede cancelar.
   - El estado suma la fase `stopped` y la acción `stop`, y `streamAsk` acepta una señal. Todavía no los usa nadie.
   - Con `done` ya recibido, `stop` completa en vez de cortar: la respuesta ya está entera en el historial.
   - cubre: CA-2, CA-3, CA-4, CA-5, CA-8 (la lógica)
