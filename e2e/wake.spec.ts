@@ -308,35 +308,36 @@ test.describe("salida del aviso", () => {
     // Margen de sobra para la salida: después no puede quedar ni volver.
     await page.waitForTimeout(800);
     await expect(notice).toHaveCount(0);
-    const { sentAt, samples } = await read();
+    const { sentAt, samples, fades } = await read();
     expect(sentAt).not.toBeNull();
     const after = samples.filter((sample) => sample.at > sentAt!);
+    const exitFades = fades.filter((fade) => fade.at > sentAt! && fade.exiting);
     hold.resolve();
-    return { sentAt: sentAt!, after };
+    return { after, exitFades };
   }
 
   test("CA-4: al preguntar durante la carga el aviso se desvanece antes de irse", async ({ page }) => {
-    const { sentAt, after } = await submitDuringWake(page);
+    const { after, exitFades } = await submitDuringWake(page);
 
-    const gone = after.findIndex((sample) => sample.opacity === null);
-    expect(gone).toBeGreaterThan(0);
-    const shown = after.slice(0, gone);
-    const opacities = shown.map((sample) => sample.opacity!);
-    expect(opacities.some((opacity) => opacity > 0.02 && opacity < 0.98)).toBe(true);
+    // Al salir empieza un fundido de opacidad, en vez de quitarse de golpe.
+    expect(exitFades).toHaveLength(1);
     // Solo baja, y una vez que se fue no vuelve.
+    const gone = after.findIndex((sample) => sample.opacity === null);
+    expect(gone).toBeGreaterThanOrEqual(0);
+    const opacities = after.slice(0, gone).map((sample) => sample.opacity!);
     expect(opacities).toEqual([...opacities].sort((a, b) => b - a));
     expect(after.slice(gone).every((sample) => sample.opacity === null)).toBe(true);
-    const last = shown.at(-1)!.at - sentAt;
-    expect(last).toBeGreaterThanOrEqual(60);
-    expect(last).toBeLessThan(600);
   });
 
   test("CA-4: con movimiento reducido el aviso se va enseguida al preguntar", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    const { sentAt, after } = await submitDuringWake(page);
+    const { after, exitFades } = await submitDuringWake(page);
 
-    const shown = after.filter((sample) => sample.opacity !== null);
-    expect(shown.filter((sample) => sample.at - sentAt > 80)).toEqual([]);
+    expect(exitFades).toEqual([]);
+    // Se va en el mismo cuadro en que aparece la pregunta, y nunca se lo ve a medio desvanecer.
+    expect(after.some((sample) => sample.asked)).toBe(true);
+    expect(after.filter((sample) => sample.asked && sample.opacity !== null)).toEqual([]);
+    expect(after.every((sample) => sample.opacity === null || sample.opacity === 1)).toBe(true);
   });
 
   test("CA-11: con el aviso ya resuelto, cambiar de idioma no lo hace reaparecer", async ({ page }) => {

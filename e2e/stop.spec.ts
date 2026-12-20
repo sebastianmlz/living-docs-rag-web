@@ -14,6 +14,7 @@ import {
   streamAskByHand,
   watchForText,
 } from "./support/ask";
+import { hydrated } from "./support/composer";
 import { holdExamples, NO_ANSWERS, QUESTIONS, type Answers } from "./support/examples";
 import { holdHealth, mockHealth } from "./support/health";
 import { sampleEntry, seedHistory, storedHistory } from "./support/history";
@@ -57,16 +58,7 @@ const askButton = (page: Page, t: Texts) => page.getByRole("button", { name: t.a
 // Envía con Enter desde la caja. Espera a que React haya tomado la página: antes, Enter no hace nada.
 async function send(page: Page, t: Texts, question = QUESTION) {
   const box = page.getByRole("textbox", { name: t.box });
-  await box.evaluate(async (el) => {
-    // `MessageChannel` y no `setTimeout`: el reloj falso de algunos tests no lo detiene.
-    while (!Object.keys(el).some((key) => key.startsWith("__reactProps"))) {
-      await new Promise<void>((resolve) => {
-        const channel = new MessageChannel();
-        channel.port1.onmessage = () => resolve();
-        channel.port2.postMessage(null);
-      });
-    }
-  });
+  await hydrated(box);
   await box.fill(question);
   await box.press("Enter");
 }
@@ -409,6 +401,7 @@ for (const t of languages) {
     await page.goto(`/${t.lang}`);
 
     const textarea = page.getByRole("textbox", { name: t.box });
+    await hydrated(textarea);
     await textarea.fill(QUESTION);
     const idleBox = (await textarea.boundingBox())!;
 
@@ -835,11 +828,7 @@ test.describe("CA-10: un gesto repetido no hace dos cosas", () => {
     const stream = await streamAskByHand(page);
     await page.goto("/es");
     const box = page.getByRole("textbox", { name: es.box });
-    await box.evaluate(async (el) => {
-      while (!Object.keys(el).some((key) => key.startsWith("__reactProps"))) {
-        await new Promise<void>((resolve) => setTimeout(resolve, 20));
-      }
-    });
+    await hydrated(box);
     await box.fill(QUESTION);
 
     const ask = askButton(page, es);
@@ -864,11 +853,7 @@ test.describe("CA-10: un gesto repetido no hace dos cosas", () => {
     const stream = await streamAskByHand(page);
     await page.goto("/es");
     const box = page.getByRole("textbox", { name: es.box });
-    await box.evaluate(async (el) => {
-      while (!Object.keys(el).some((key) => key.startsWith("__reactProps"))) {
-        await new Promise<void>((resolve) => setTimeout(resolve, 20));
-      }
-    });
+    await hydrated(box);
     await box.fill(QUESTION);
 
     await page.keyboard.down("Enter");
