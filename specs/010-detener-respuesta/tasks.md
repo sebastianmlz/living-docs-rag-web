@@ -34,3 +34,14 @@ Rama: feat/010-stop-answer
   - cubre: CA-6, CA-10
   - archivos: `src/components/ask/ask-panel.tsx`, `src/components/ask/composer.tsx`; tests: `e2e/stop.spec.ts`
   - complejidad: baja
+
+- [ ] T5: Arreglos de la auditoría de la rama.
+  - **Final con Markdown sin cargar (hallazgo 1).** Con `done` recibido y el texto de la respuesta todavía sin verse porque Markdown no cargó, la respuesta sigue en curso: se ve "Detener" y no sale "Respuesta completa". Al cargar, aparece el texto y termina como siempre, sin que el visitante haga nada. Si la detiene en ese momento, termina como completa, sin la marca (CA-5), y al cargar se ve el texto entero. Un "no encontrado" no espera a Markdown, como hoy. Se prueba con `holdMarkdown`.
+  - **Doble clic en "Detener" (hallazgo 3).** Después del segundo clic, la caja sigue con el foco y con la pregunta seleccionada entera, y escribir la reemplaza. Hoy el `mousedown` del segundo clic le pasa el foco a "Preguntar". Un solo clic en "Preguntar" funciona como siempre. Se prueba a 1024×768, con el segundo clic hecho como en el test de CA-10 que ya existe.
+  - **Solo tests (hallazgo 5).** El test de CA-5 "nunca aparece la marca" vigila "Respuesta detenida" con `watchForText` desde antes del clic en "Detener", y al final comprueba que nunca se vio.
+  - **Solo tests (hallazgo 6 y observación de T3).** El test de CA-7 que reenvía con Enter comprueba que las dos peticiones llevan la misma pregunta. Para eso `streamAskByHand` suma una forma de leer el cuerpo de cada petición; lo de hoy no cambia.
+  - **Solo tests (observación de T1).** En `state.test.ts`, `stop` con `done` recibido se prueba también desde `searching` y `generating` sin ningún `delta`, y da lo mismo que `revealed`. Los casos que pasan por un `delta` no dicen que parten de esas fases.
+  - **Limpieza, sin test (observación de T3).** En `ask-panel.tsx`, un comentario corto dice por qué `instant` es `!busy`.
+  - cubre: CA-1, CA-5, CA-7, CA-10
+  - archivos: `src/components/ask/ask-panel.tsx`, `src/components/ask/composer.tsx`; tests: `e2e/stop.spec.ts`, `e2e/support/ask.ts`, `src/lib/ask/state.test.ts`
+  - complejidad: baja
