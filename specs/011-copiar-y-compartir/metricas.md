@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- |
 | T1 | agy Neon medium | 0 (1 rechazo del evaluador por un test débil, no cuenta) | no | El tester borró answer-markdown.ts al probar mutaciones y hubo que reescribirlo; un e2e falló una vez y pasó al repetir (349 de 349) |
 | T2 | agy Neon medium | 0 | no | Dos e2e fallaron una vez por carga (stop.spec.ts:404 y wake.spec.ts:334) y pasaron al repetirlos; al primer intento se lanzó un worker con el pedido viejo de la T1 y se detuvo antes de que tocara nada |
-| T3 | | | | |
+| T3 | agy Neon medium | 0 (2 aserciones mal escritas por el tester, arregladas sin contar como rechazo) | no | Los 383 e2e pasaron a la primera |
 
 ## El tester (issue #90)
 
@@ -18,7 +18,7 @@
 | --- | --- | --- | --- |
 | T1 | 3 (y 2 más al reforzar un test) | 40 (10:40 a 11:05) | 1 (el de escape, pasaba sin escapar nada) |
 | T2 | 4 (11:03 a 11:07) | 15 aprox. (11:03 a 11:20) | 0 |
-| T3 | | | |
+| T3 | 3 (y 2 más al corregir 2 aserciones) | 20 aprox. (11:24 a 11:44) | 2 (innerText sin `useInnerText`; citas esperadas con corchetes) |
 
 ## Observaciones del evaluador
 
@@ -27,6 +27,8 @@
 | Tarea | Observación | ¿Se tomó? |
 | --- | --- | --- |
 | T2 | `CopyActions` no lleva `key={state.id}`: al pasar de una respuesta completa a otra en menos de 2 s (entre dos entradas del historial) el botón puede seguir diciendo "Copiado"; lo puede cerrar la T3 | |
+| T3 | Ningún e2e cubre las filas "panel del historial abierto" y "límite diario" de la tabla de estados; solo las sostiene el código (`focusShared={!historyOpen && !locked}`) | |
+| T3 | La espera a Next con `queueMicrotask` depende de que Next toque `history.replaceState` en el mismo pase de efectos; solo la protege el test de `router.refresh()` | |
 
 ## Auditor (GPT-6.3 Astra)
 

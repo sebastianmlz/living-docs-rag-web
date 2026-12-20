@@ -19,7 +19,7 @@ Rama: feat/011-copy-and-share
   - archivos: `src/components/ask/copy-actions.tsx` (nuevo), `src/components/ask/ask-panel.tsx`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`; tests: `e2e/copy.spec.ts` (nuevo), `e2e/support/clipboard.ts` (nuevo)
   - complejidad: media
 
-- [ ] T3: Abrir un link.
+- [x] T3: Abrir un link.
   - La pregunta del link queda escrita en la caja, sin enviarla: quien lo abre tiene 5 por día y decide si gasta una.
   - Funciona también al pegarlo en una pestaña que ya tiene la app abierta, sin tocar la respuesta en pantalla ni cortar una en curso. Un link dañado no borra lo que ya estaba escrito en la caja.
   - La barra de direcciones queda limpia, y Next no puede volver a poner la pregunta.

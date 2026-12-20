@@ -40,6 +40,7 @@ import { useAsk } from "./use-ask";
 import { useCitedIds } from "./use-cited-ids";
 import { useCountdown } from "./use-countdown";
 import { useReveal } from "./use-reveal";
+import { useSharedQuestion } from "./use-shared-question";
 import { wakeMessage, WakeNotice } from "./wake-notice";
 
 // Carga diferida: evita incluir `motion` ni `sonner` en la hidratación inicial de la portada.
@@ -149,6 +150,7 @@ export function AskPanel({
   const stopped = state.phase === "stopped";
   const restoreQuestion = state.phase === "failed" || notFound || stopped;
   const busy = isBusy(state);
+  const shared = useSharedQuestion(busy);
   const remaining = useCountdown(
     state.phase === "failed" ? state.error?.retryAt ?? null : null,
   );
@@ -583,6 +585,8 @@ export function AskPanel({
                   ? { id: state.id, text: state.question }
                   : null
               }
+              shared={shared}
+              focusShared={!historyOpen && !locked}
             />
           </div>
         </ViewTransition>
