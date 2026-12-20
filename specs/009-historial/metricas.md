@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- |
 | T1 | Neon medium (agy) | 0 | no | e2e: un fallo intermitente en wake.spec.ts bajo carga, pasa solo |
 | T2 | Neon medium (agy) | 0 | no | |
-| T3 | Neon medium (agy) | 0 | no | El primer worker se estancó sin avanzar (10 min); se cortó y se relanzó con el mismo modelo, sin contar como rechazo |
+| T3 | Neon medium (agy) | 0 | no | El primer worker se estancó sin avanzar (12 min); se cortó y se relanzó con el mismo modelo, sin contar como rechazo. El segundo tardó 51 min, sin causa conocida |
 | T4 | Neon medium, Neon high y Carbon high (agy) | 2 | sí | 1.º: la fecha de la entrada no llegaba a los lectores de pantalla (aria-label); 2.º: la clase `block` anulaba `line-clamp-2` |
 | T5 | Neon medium (agy) | 0 | no | |
 | T6 | Neon medium, luego Neon high (agy) | 1 | no | rechazo por accesibilidad: la confirmación de "Borrar todo" sin role=group ni aria-labelledby |
@@ -35,10 +35,10 @@
 | T6 | El panel guarda `entries` dos veces (`entries` y `list`); una sola variable alcanza. | Sí, en T7 |
 | T6 | `removeEntry` devuelve la lista y `clearEntries` un booleano; el aviso "Se guarda solo en este navegador" desaparece mientras se confirma. | No: `DESIGN.md` pide que la confirmación ocupe ese lugar |
 | T7 | `e2e/history.spec.ts` tiene finales de línea mezclados (CRLF y LF); git los deja en LF. | No: no afecta |
-| T7 | Los tests nuevos de T7 esperan con `waitForTimeout(500/1000)`, como los anteriores. | Por decidir al cerrar; fuera de T8: comprueban que algo no aparece, y eso no tiene una condición que esperar |
+| T7 | Los tests nuevos de T7 esperan con `waitForTimeout(500/1000)`, como los anteriores. | No: comprueban que algo no aparece, y eso no tiene una condición que esperar |
 | T7 | En `history-panel.tsx`, `if (!history \|\| !entries)` es redundante pero TypeScript lo necesita. | No: se deja |
-| T8 | La espera de CA-7 no espera nada si `getAnimations` se llama antes de que empiece la transición del panel (`data-starting-style`); pasó 5 de 5. | |
-| T8 | En CA-5, el `toHaveCount(0)` del título de la primera entrada repite lo que ya prueba `expectEntryShown`. | |
+| T8 | La espera de CA-7 no espera nada si `getAnimations` se llama antes de que empiece la transición del panel (`data-starting-style`); pasó 5 de 5. | Por decidir |
+| T8 | En CA-5, el `toHaveCount(0)` del título de la primera entrada repite lo que ya prueba `expectEntryShown`. | Por decidir |
 
 ## Auditor (GPT-6.3 Astra)
 
@@ -49,8 +49,8 @@
 
 ## Feature
 
-- Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca): antes de T1 (2026-12-19), Claude 25 % de la ventana de 5 h y 16 % semanal; Codex 0 % y 4 %; Antigravity (Gemini) 36 % y 42 %.
-- Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra):
+- Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca): antes de T1 (2026-12-19), Claude 25 % de la ventana de 5 h y 16 % semanal; Codex 0 % y 4 %; Antigravity (Gemini) 36 % y 42 %. Al cerrar (lecturas de las 19:32 a las 19:49), Claude 79 % y 23 %; Codex 7 % y 1 %; Antigravity (Gemini) 37 % y 52 %. En la semana: Claude +7 y Gemini +10; la de Codex se renovó en el medio. La ventana de 5 h de Gemini también se renovó: entre las 18:21 y las 19:09 pasó de 9 % a 29 %, con Carbon en T4, T5 y el comienzo de T6.
+- Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra): Codex, auditoría de la spec: 440.706 de entrada (381.315 del caché) y 2.151 de salida. Auditoría de la rama: 1.113.567 de entrada (1.016.588 del caché) y 3.304 de salida.
 - Bugs encontrados después de aprobar:
-- Tiempo de los workers por tarea, en minutos (estrena Neon medium y una sola suite e2e; para comparar, 22 por tarea planeada en la 007 y en la 008):
+- Tiempo de los workers por tarea, en minutos (estrena Neon medium y una sola suite e2e; para comparar, 22 por tarea planeada en la 007 y en la 008): T1 10, T2 15, T3 85, T4 39, T5 13, T6 27, T7 15 y T8 10; en total, 3 h 34, medidas entre commits. Las seis planeadas dan 32 por tarea, por los 63 min de los implementadores de T3; sin T3, 21.
 - Tiempo total, comparado con hacerlo solo con Opus:
