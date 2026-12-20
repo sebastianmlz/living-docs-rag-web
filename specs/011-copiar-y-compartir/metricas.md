@@ -20,7 +20,9 @@
 | T1 | 3 (y 2 más al reforzar un test) | 24 (10:40 a 11:04) | 1 (el de escape, pasaba sin escapar nada) |
 | T2 | 4 (11:04 a 11:08) | 20 (11:04 a 11:24) | 0 |
 | T3 | 3 (y 2 más al corregir 2 aserciones) | 20 (11:24 a 11:44) | 2 (innerText sin `useInnerText`; citas esperadas con corchetes) |
-| T4 | 3 (sin mutaciones) | | 0 |
+| T4 | 3 (sin mutaciones) | 18 (12:02 a 12:20) | 0 |
+
+Resultado: el tester tardó 3 o 4 minutos por tarea (5 con los arreglos de tests), contra 22 en la T2 de la 010. Las tareas planeadas tomaron 21 minutos de media, contra 24. A cambio, en T1 y T3 hubo que retomarlo por 3 tests mal escritos.
 
 ## Observaciones del evaluador
 
@@ -30,8 +32,8 @@
 | --- | --- | --- |
 | T2 | `CopyActions` no lleva `key={state.id}`: al pasar de una respuesta completa a otra en menos de 2 s (entre dos entradas del historial) el botón puede seguir diciendo "Copiado"; lo puede cerrar la T3 | No: falso positivo. Cada respuesta suma uno a `state.id`, y el bloque que envuelve los botones ya lleva `key={state.id}` |
 | T3 | Ningún e2e cubre las filas "panel del historial abierto" y "límite diario" de la tabla de estados; solo las sostiene el código (`focusShared={!historyOpen && !locked}`) | Sí, en T4 (es el hallazgo 6 de la auditoría) |
-| T4 | `GFM_AUTOLINK_PREFIX` usa `(?<![a-z0-9])`, pero micromark acepta `http(s)://` tras un dígito: con `v2https://example.com/a_b` el título sigue saliendo con barras; se arregla con `(?<![a-z])` | |
-| T4 | `closeUnclosedFence` no sabe de listas: un bloque abierto en una lista que sigue en la columna 0 recibe igual un cierre y las fuentes quedan dentro del código; con 4 espacios fuera de una lista agrega una línea de cierre al código. Casos raros | |
+| T4 | `GFM_AUTOLINK_PREFIX` usa `(?<![a-z0-9])`, pero micromark acepta `http(s)://` tras un dígito: con `v2https://example.com/a_b` el título sigue saliendo con barras; se arregla con `(?<![a-z])` | No en este PR: queda como límite conocido |
+| T4 | `closeUnclosedFence` no sabe de listas: un bloque abierto en una lista que sigue en la columna 0 recibe igual un cierre y las fuentes quedan dentro del código; con 4 espacios fuera de una lista agrega una línea de cierre al código. Casos raros | No en este PR: queda como límite conocido |
 | T3 | La espera a Next con `queueMicrotask` depende de que Next toque `history.replaceState` en el mismo pase de efectos; solo la protege el test de `router.refresh()` | No: si Next cambia, ese test falla |
 
 ## Auditor (GPT-6.3 Astra)
@@ -43,7 +45,7 @@
 
 ## Feature
 
-- Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca):
-- Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra):
-- Bugs encontrados después de aprobar:
-- Tiempo total, comparado con hacerlo solo con Opus:
+- Consumo de cuota por agente, antes y después (`%APPDATA%/orca/orca-usage-readings.json`, el historial del panel de uso de Orca): antes de la auditoría de la spec (2026-12-20, 10:08 a 10:25), Claude 14 % de la ventana de 5 h y 35 % semanal; Codex 0 % y 5 %; Antigravity (Gemini) 1 % y 56 %. Al terminar T4 (últimas lecturas, 11:55 a 12:10), Claude 47 % y 40 %; Codex 12 % y 7 %; Antigravity (Gemini) 21 % y 61 %. En la semana: Claude +5, Gemini +5 y Codex +2. No hizo falta Carbon.
+- Tokens leídos del caché frente a tokens cobrados completos (si la herramienta lo muestra): Codex, auditoría de la spec: 593.648 de entrada (538.720 del caché) y 2.985 de salida. Auditoría de la rama: 1.139.688 de entrada (1.052.446 del caché) y 3.577 de salida. Claude en las tareas planeadas (worker, tester y evaluador), por tarea: 2,85 M leídos del caché, 226 k escritos en el caché y 26 k de salida, contra 3,56 M, 248 k y 31 k en la 010. En T4: 1,84 M, 162 k y 22 k.
+- Bugs encontrados después de aprobar: 4, en la auditoría de la rama, con T1 a T3 ya aprobadas. Dos se arreglaron en T4: una dirección en la pregunta se copiaba con barras invertidas, y las fuentes quedaban dentro del código si la respuesta terminaba con un bloque sin cerrar. Los otros dos, muy poco probables, quedan como límites conocidos: tres copias en 50 ms, y dos copias que el navegador resuelve en orden inverso.
+- Tiempo total, comparado con hacerlo solo con Opus: unas 2 h 10 min, del primer mensaje al planificador (10:19) a la apertura del PR. Spec con su auditoría, 21 min; T1 a T3, 64; auditoría de la rama y elección de hallazgos, 17; T4, 19; cierre, el resto. No se midió cuánto tardaría hacerlo solo con Opus.
