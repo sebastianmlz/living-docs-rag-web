@@ -27,7 +27,7 @@ Rama: feat/011-copy-and-share
   - archivos: `src/components/ask/use-shared-question.ts` (nuevo), `src/components/ask/composer.tsx`, `src/components/ask/ask-panel.tsx`; tests: `e2e/share-link.spec.ts` (nuevo)
   - complejidad: media
 
-- [ ] T4: Arreglos de la auditoría de la rama.
+- [x] T4: Arreglos de la auditoría de la rama.
   - Una pregunta con `https://example.com/a_b` o `www.example.com/a_b` se copia de modo que, mostrada con `remark-gfm`, el título se lee igual y el link lleva a la dirección original (hallazgo 1).
   - Si la respuesta termina con un bloque de código sin cerrar y hay fuentes citadas, el bloque se cierra antes de la sección, y las fuentes se ven como título y links (hallazgo 2). Las reglas de los dos están en `design.md`, marcadas con T4.
   - CA-10 comprueba también que nada tape los botones, con el aviso "Respuesta completa" a la vista (hallazgo 5).

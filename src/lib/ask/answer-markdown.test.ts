@@ -179,4 +179,96 @@ describe("answerMarkdown", () => {
     expect(out).not.toContain("javascript");
     expect(out).not.toContain("](");
   });
+
+  const parse = (md: string) =>
+    unified().use(remarkParse).use(remarkGfm).parse(md);
+  const textOf = (node: unknown): string => {
+    const n = node as { value?: string; children?: unknown[] };
+    if (typeof n.value === "string") return n.value;
+    return (n.children ?? []).map(textOf).join("");
+  };
+  type Node = { type: string; url?: string; depth?: number; children?: Node[] };
+  const links = (node: Node): Node[] =>
+    (node.type === "link" ? [node] : []).concat(
+      (node.children ?? []).flatMap(links),
+    );
+
+  test.each([
+    ["https://example.com/a_b", "https://example.com/a_b"],
+    ["HTTPS://example.com/a_b", "HTTPS://example.com/a_b"],
+    ["www.example.com/a_b", "http://www.example.com/a_b"],
+    ["WWW.example.com/a_b", "http://WWW.example.com/a_b"],
+  ])(
+    "CA-2: una pregunta con la dirección %s se lee igual y el link va a la original",
+    (address, url) => {
+      const question = `¿Sirve ${address} hoy?`;
+      const out = answerMarkdown({ ...base, question, cited: new Set() });
+      const tree = parse(out);
+      const heading = tree.children[0] as Node;
+      expect(heading.type).toBe("heading");
+      expect(textOf(heading)).toBe(question);
+      expect(links(heading).map((link) => link.url)).toEqual([url]);
+      expect(tree.children).toHaveLength(2);
+    },
+  );
+
+  test.each([
+    ["```python", "```", "```python\nprint(1)"],
+    ["~~~", "~~~", "~~~\nprint(1)"],
+    ["cuatro comillas con ``` adentro", "````", "````md\n```\nprint(1)"],
+  ])(
+    "CA-2: un bloque sin cerrar (%s) se cierra antes de las fuentes",
+    (_name, closing, code) => {
+      const out = answerMarkdown({
+        ...base,
+        text: `Mira [1]:\n\n${code}`,
+      });
+      expect(out).toContain(`${code}\n${closing}\n\n### Fuentes\n\n- [1] `);
+      const tree = parse(out);
+      const heading = tree.children.find(
+        (node) => node.type === "heading" && (node as Node).depth === 3,
+      );
+      expect(heading && textOf(heading)).toBe("Fuentes");
+      const code_ = tree.children.filter((node) => node.type === "code");
+      expect(code_).toHaveLength(1);
+      expect(textOf(code_[0])).not.toContain("Fuentes");
+      const urls = links(tree as unknown as Node).map((link) => link.url);
+      expect(urls).toContain(sources[0].url);
+      expect(urls).toContain(sources[2].url);
+    },
+  );
+
+  test("CA-2: un bloque sin cerrar dentro de una lista se cierra con la misma sangría", () => {
+    const out = answerMarkdown({
+      ...base,
+      text: "- paso [1]\n\n  ```py\n  x = 1",
+    });
+    expect(out).toContain("  ```py\n  x = 1\n  ```\n\n### Fuentes\n\n");
+    const tree = parse(out);
+    const heading = tree.children.find(
+      (node) => node.type === "heading" && (node as Node).depth === 3,
+    );
+    expect(heading && textOf(heading)).toBe("Fuentes");
+    expect(links(tree as unknown as Node).map((link) => link.url)).toContain(
+      sources[2].url,
+    );
+  });
+
+  test("CA-2: un bloque bien cerrado no cambia", () => {
+    const out = answerMarkdown({
+      ...base,
+      text: "Mira [1]:\n\n```python\nprint(1)\n```",
+    });
+    expect(out).toContain("```python\nprint(1)\n```\n\n### Fuentes\n\n- [1] ");
+    expect(out).not.toContain("```\n```");
+  });
+
+  test("CA-3: un bloque sin cerrar no se toca si no hay fuentes citadas", () => {
+    const out = answerMarkdown({
+      ...base,
+      text: "Mira:\n\n```python\nprint(1)",
+      cited: new Set(),
+    });
+    expect(out).toBe(`## ${base.question}\n\nMira:\n\n\`\`\`python\nprint(1)`);
+  });
 });

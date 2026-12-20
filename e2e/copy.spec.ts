@@ -522,4 +522,30 @@ for (const t of languages) {
       ),
     ).toBe(true);
   });
+
+  test(`CA-10: en /${t.lang} a 360px, con el aviso de respuesta completa a la vista, nada tapa los botones`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await stubClipboard(page);
+    await answered(page, t, citedDeltas);
+    const toast = page.getByText(
+      t.lang === "es" ? /^Respuesta completa en \d+ s$/ : /^Answer complete in \d+ s$/,
+    );
+
+    for (const id of ["copy-answer", "copy-link"] as const) {
+      const button = page.getByTestId(id);
+      await button.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await expect(toast).toBeVisible();
+      const uncovered = await button.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        return [r.top + 2, r.top + r.height / 2, r.bottom - 2].every((y) =>
+          el.contains(document.elementFromPoint(x, y)),
+        );
+      });
+      expect(uncovered).toBe(true);
+      await expect(toast).toBeVisible();
+    }
+  });
 }

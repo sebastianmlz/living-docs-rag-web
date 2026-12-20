@@ -258,6 +258,66 @@ test("CA-8: un link dañado con la app abierta no toca lo que hubiera en la caja
   await expect(page.getByTestId("ask-error")).toHaveCount(0);
 });
 
+test("CA-8: con el panel del historial abierto el link escribe en la caja y el foco no sale del panel", async ({
+  page,
+}) => {
+  const asked = await mockAsk(page, (route) => fulfillSse(route, happyBody));
+  await page.goto("/");
+  await send(page, es.title);
+  const answer = page.getByTestId("answer");
+  await expect(answer).toHaveAttribute("aria-busy", "false");
+
+  await page.getByRole("banner").getByRole("button", { name: "Historial" }).click();
+  const panel = page.getByRole("dialog", { name: "Historial" });
+  await expect(panel).toBeVisible();
+  await expect
+    .poll(() => panel.evaluate((el) => el.contains(document.activeElement)))
+    .toBe(true);
+
+  await page.goto(link(SHARED));
+  await expectCleanBar(page);
+
+  await expect(panel).toBeVisible();
+  expect(await panel.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+
+  await panel.getByRole("button", { name: "Cerrar historial" }).click();
+  await expect(panel).toBeHidden();
+  await expect(box(page)).toHaveValue(SHARED);
+  await expect(page.getByRole("heading", { level: 2, name: es.title })).toBeVisible();
+  expect(asked.requests).toEqual([{ question: es.title }]);
+});
+
+test("CA-8: durante la cuenta del límite diario el link escribe en la caja sin enfocarla, y la cuenta termina enfocándola", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-15T09:00:00Z") });
+  const asked = await mockAsk(page, (route) =>
+    fulfillError(route, 429, "rate_limited", {
+      "Access-Control-Expose-Headers": "Retry-After",
+      "Retry-After": "90",
+    }),
+  );
+  await page.goto("/");
+  await send(page, OTHER);
+  const countdown = page.getByTestId("rate-limit-countdown");
+  await expect(countdown).toBeVisible();
+  await expect(box(page)).toBeDisabled();
+
+  await page.goto(link(SHARED));
+  await expectCleanBar(page);
+
+  await expect(box(page)).toHaveValue(SHARED);
+  await expect(box(page)).toBeDisabled();
+  await expect(box(page)).not.toBeFocused();
+
+  await page.clock.runFor(91_000);
+  await expect(countdown).toHaveText("Ya puedes preguntar de nuevo.");
+  await expect(box(page)).toBeEnabled();
+  await expect(box(page)).toHaveValue(SHARED);
+  await expect(box(page)).toBeFocused();
+  expect(asked.requests).toEqual([{ question: OTHER }]);
+});
+
 // CA-9: la barra queda limpia.
 
 test("CA-9: la barra queda limpia y el mismo link, pegado otra vez, funciona igual", async ({
