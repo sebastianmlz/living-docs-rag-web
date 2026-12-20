@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 
@@ -78,6 +78,17 @@ vi.mock("next/dynamic", async () => {
       },
   };
 });
+
+// El panel carga estos módulos en diferido. La primera vez tardan segundos con la máquina ocupada, y ese
+// tiempo contaría para el límite del primer test que los pide.
+beforeAll(async () => {
+  await Promise.all([
+    import("@/lib/markdown/cited-ids"),
+    import("react-markdown"),
+    import("remark-gfm"),
+    import("./markdown-components"),
+  ]);
+}, 60_000);
 
 beforeEach(() => {
   control.success.mockClear();

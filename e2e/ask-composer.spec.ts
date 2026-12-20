@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { deferred, fulfillSse, happyBody, mockAsk } from "./support/ask";
+import { hydrated } from "./support/composer";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -22,6 +23,7 @@ for (const t of languages) {
     const button = page.getByRole("button", { name: t.button });
 
     await expect(box).toHaveAttribute("maxlength", "1000");
+    await hydrated(box);
 
     await box.fill("ab");
     await expect(button).toBeDisabled();
@@ -48,6 +50,7 @@ test("CA-2: Shift+Enter agrega un salto de línea sin enviar, y Enter envía", a
   await page.goto("/es");
 
   const box = page.getByRole("textbox", { name: "Tu pregunta" });
+  await hydrated(box);
   await box.fill("hola");
   await box.press("Shift+Enter");
   await box.pressSequentially("mundo");

@@ -10,6 +10,7 @@ import {
   streamAskByHand,
   watchForText,
 } from "./support/ask";
+import { hydrated } from "./support/composer";
 import { mockHealth } from "./support/health";
 
 test.use({ reducedMotion: "reduce" });
@@ -363,6 +364,7 @@ test("CA-9: con el teclado, Reintentar muestra el mismo anillo que Preguntar y e
   await page.addStyleTag({ content: noTransitions });
 
   const box = page.getByRole("textbox", { name: "Tu pregunta" });
+  await hydrated(box);
   await box.fill("¿Qué es Depends?");
   await box.press("Enter");
 
@@ -398,6 +400,7 @@ test("CA-9: tras Reintentar con el teclado ningún anillo envuelve la caja", asy
   await page.addStyleTag({ content: noTransitions });
 
   const box = page.getByRole("textbox", { name: "Tu pregunta" });
+  await hydrated(box);
   await box.fill("¿Qué es Depends?");
   await box.press("Enter");
 

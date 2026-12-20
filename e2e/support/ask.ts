@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { APIResponse, Page, Route } from "@playwright/test";
 
 import { API_URL } from "./api";
 
@@ -211,8 +211,17 @@ export async function holdMarkdown(page: Page) {
   const gate = deferred();
   let held = 0;
   await page.route("**/_next/static/**/*.js", async (route) => {
-    const response = await route.fetch();
-    if ((await response.text()).includes("remarkjs/react-markdown")) {
+    let response: APIResponse;
+    let body: string;
+    try {
+      response = await route.fetch();
+      body = await response.text();
+    } catch (error) {
+      // Si el test termina con un archivo en camino, Playwright descarta la respuesta: ya no hay a quién entregarla.
+      if (page.isClosed() || String(error).includes("disposed")) return;
+      throw error;
+    }
+    if (body.includes("remarkjs/react-markdown")) {
       held += 1;
       await gate.promise;
     }

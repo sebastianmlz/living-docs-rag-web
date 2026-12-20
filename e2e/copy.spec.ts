@@ -15,6 +15,7 @@ import {
   streamAskByHand,
 } from "./support/ask";
 import { stubClipboard, type ClipboardMode } from "./support/clipboard";
+import { hydrated } from "./support/composer";
 import { mockExamples, QUESTIONS, type Answers } from "./support/examples";
 import { mockHealth } from "./support/health";
 import { sampleEntry, seedHistory } from "./support/history";
@@ -63,16 +64,7 @@ test.beforeEach(async ({ page }) => {
 // Espera a que React haya tomado la página (antes, Enter no hace nada), escribe y envía con Enter.
 async function send(page: Page, t: Texts, question: string = t.question) {
   const box = page.getByRole("textbox", { name: t.box });
-  await box.evaluate(async (el) => {
-    // `MessageChannel` y no `setTimeout`: el reloj falso de algunos tests no lo detiene.
-    while (!Object.keys(el).some((key) => key.startsWith("__reactProps"))) {
-      await new Promise<void>((resolve) => {
-        const channel = new MessageChannel();
-        channel.port1.onmessage = () => resolve();
-        channel.port2.postMessage(null);
-      });
-    }
-  });
+  await hydrated(box);
   await box.fill(question);
   await box.press("Enter");
 }

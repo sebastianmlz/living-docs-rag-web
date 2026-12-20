@@ -11,6 +11,7 @@ import {
   sse,
   streamAskByHand,
 } from "./support/ask";
+import { hydrated } from "./support/composer";
 import { mockExamples, QUESTIONS, type Answers } from "./support/examples";
 import { mockHealth } from "./support/health";
 
@@ -42,22 +43,8 @@ const link = (question: string) => shareUrl("", question);
 
 const box = (page: Page, name: string = es.box) => page.getByRole("textbox", { name });
 
-// Espera a que React haya tomado la caja (antes, Enter no hace nada).
-async function hydrated(page: Page, name: string = es.box) {
-  await box(page, name).evaluate(async (el) => {
-    // `MessageChannel` y no `setTimeout`: no depende del reloj de la página.
-    while (!Object.keys(el).some((key) => key.startsWith("__reactProps"))) {
-      await new Promise<void>((resolve) => {
-        const channel = new MessageChannel();
-        channel.port1.onmessage = () => resolve();
-        channel.port2.postMessage(null);
-      });
-    }
-  });
-}
-
 async function send(page: Page, question: string, name: string = es.box) {
-  await hydrated(page, name);
+  await hydrated(box(page, name));
   await box(page, name).fill(question);
   await box(page, name).press("Enter");
 }
@@ -248,7 +235,7 @@ test("CA-8: un link dañado con la app abierta no toca lo que hubiera en la caja
 }) => {
   await mockAsk(page, (route) => fulfillSse(route, happyBody));
   await page.goto("/");
-  await hydrated(page);
+  await hydrated(box(page));
   await box(page).fill("borrador");
 
   await page.goto("/#q=%");
