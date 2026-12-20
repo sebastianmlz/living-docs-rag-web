@@ -21,7 +21,7 @@ Rama: feat/010-stop-answer
   - archivos: `src/components/ask/use-ask.ts`, `src/components/ask/composer.tsx`, `src/components/ask/stopped-note.tsx` (nuevo), `src/components/ask/ask-panel.tsx`, `src/lib/i18n/dictionaries/es.ts`, `src/lib/i18n/dictionaries/en.ts`; tests: `e2e/stop.spec.ts` (nuevo), `e2e/support/ask.ts`, `e2e/ask-composer.spec.ts`, `e2e/ask-sources.spec.ts` y `e2e/search-time.spec.ts` (solo importan `holdMarkdown`), `src/components/ask/use-ask.test.tsx` (nuevo), `src/components/ask/composer.test.tsx`
   - complejidad: media
 
-- [ ] T3: Lo que se puede hacer después de detener.
+- [x] T3: Lo que se puede hacer después de detener.
   - La pregunta vuelve a la caja, seleccionada y con el foco, para corregirla o escribir otra encima.
   - Si la respuesta ya había llegado entera, el resto aparece de una vez y termina como siempre, aunque todavía no se viera ni una palabra.
   - cubre: CA-4, CA-5, CA-7, CA-9 (historial), CA-11

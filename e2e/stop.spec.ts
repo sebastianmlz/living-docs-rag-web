@@ -434,3 +434,267 @@ for (const t of languages) {
     expect(Math.abs(busyBox.width - idleBox.width)).toBeLessThanOrEqual(1);
   });
 }
+
+// T3: lo que se puede hacer después de detener.
+
+test("CA-4: una respuesta detenida con texto muestra las 4 fuentes, ninguna como no citada, y las citas funcionan", async ({
+  page,
+}) => {
+  const stream = await streamAskByHand(page);
+  await page.goto("/es");
+
+  await send(page, es);
+  await stream.push(answerBody(sampleSources, citedDeltas, false));
+  const answer = page.getByTestId("answer");
+  await expect(answer).toContainText("Las dependencias se declaran con");
+  await stopButton(page, es).click();
+  await expect(page.getByTestId("stopped-note")).toHaveText(es.stopped);
+
+  const sources = page.getByTestId("sources");
+  await expect(sources.getByRole("listitem")).toHaveCount(4);
+  await expect(sources.locator("[data-cited]")).toHaveCount(0);
+  for (const id of [1, 2, 3, 4]) {
+    await expect(page.getByTestId(`source-${id}`).getByRole("link")).toHaveAccessibleDescription("");
+  }
+
+  const cite = answer.getByRole("button", { name: "Fuente 1: Optional parameters" }).first();
+  await cite.click();
+  await page.mouse.move(0, 0);
+  await expect(page.getByTestId("source-1")).toHaveAttribute("data-marked", "true");
+});
+
+// Una respuesta con `done` ya recibido, escribiéndose con el reloj en pausa. Se detiene a mano.
+async function expectCompletedOnStop(page: Page, stream: Awaited<ReturnType<typeof streamAskByHand>>) {
+  const answer = page.getByTestId("answer");
+  const complete = await watchForText(page, "Respuesta completa");
+
+  // En pausa ya se ve el final: el resto aparece de una vez.
+  await expect(answer).toContainText("Final");
+  await expect(page.getByTestId("stopped-note")).toHaveCount(0);
+
+  await page.clock.resume();
+  await expect(answer).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByTestId("sources").getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByTestId("search-time")).toBeVisible();
+  await expect.poll(complete.seen).toBe(true);
+  await expect(page.getByTestId("stopped-note")).toHaveCount(0);
+  await expect(page.getByTestId("ask-error")).toHaveCount(0);
+  const box = page.getByRole("textbox", { name: es.box });
+  await expect(box).toHaveValue("");
+  await expect(box).toBeFocused();
+  await expect.poll(async () => (await storedHistory(page)).map((e) => e.question)).toEqual([QUESTION]);
+
+  // La pregunta siguiente se envía como cualquier otra.
+  await send(page, es, OTHER);
+  await expect.poll(() => stream.count()).toBe(2);
+  await stream.push(answerBody(sampleSources, ["Respuesta nueva [1]."]));
+  await expect(answer).toContainText("Respuesta nueva");
+  await expect(answer).toHaveAttribute("aria-busy", "false");
+  await expect(askButton(page, es)).toBeVisible();
+  await expect.poll(async () => (await storedHistory(page)).map((e) => e.question)).toEqual([OTHER, QUESTION]);
+}
+
+test.describe("con movimiento (T3)", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  const T0 = new Date("2026-12-15T09:00:00Z");
+  const withDone = sse([
+    ["sources", sampleSources],
+    ...longDeltas.map((text): [string, unknown] => ["delta", { text }]),
+    ["done", DONE],
+  ]);
+
+  test("CA-5: con `done` recibido y la respuesta a medio escribir, detener la completa de una vez", async ({
+    page,
+  }) => {
+    const stream = await streamAskByHand(page);
+    await page.clock.install({ time: T0 });
+    await page.clock.pauseAt(new Date(T0.getTime() + 1_000));
+    await page.goto("/es");
+
+    await send(page, es);
+    await stream.push(withDone);
+    const answer = page.getByTestId("answer");
+    await expect
+      .poll(async () => {
+        await page.clock.runFor(200);
+        return (await answer.innerText()).length;
+      })
+      .toBeGreaterThan(0);
+    expect(await answer.innerText()).not.toContain("Final");
+    await stopButton(page, es).click();
+
+    await expectCompletedOnStop(page, stream);
+  });
+
+  test("CA-5: aunque todavía no se vea ni la primera palabra, nunca aparece la marca", async ({ page }) => {
+    const stream = await streamAskByHand(page);
+    await page.clock.install({ time: T0 });
+    await page.goto("/es");
+
+    // Una primera respuesta completa, para que Markdown ya esté cargado.
+    await send(page, es, "Primera pregunta");
+    await stream.push(answerBody(sampleSources, ["Primera respuesta [1]."]));
+    await expect(page.getByTestId("answer")).toHaveAttribute("aria-busy", "false");
+    await expect(page.getByTestId("answer")).toContainText("Primera respuesta");
+
+    await page.clock.pauseAt(new Date(T0.getTime() + 3_600_000));
+    await send(page, es);
+    await expect.poll(() => stream.count()).toBe(2);
+    await stream.push(withDone);
+    await expect(page.getByTestId("answer")).toHaveText("");
+    await stopButton(page, es).click();
+
+    const answer = page.getByTestId("answer");
+    const complete = await watchForText(page, "Respuesta completa");
+    await expect(answer).toContainText("Final");
+    await expect(page.getByTestId("stopped-note")).toHaveCount(0);
+
+    await page.clock.resume();
+    await expect(answer).toHaveAttribute("aria-busy", "false");
+    await expect(page.getByTestId("sources").getByRole("listitem")).toHaveCount(4);
+    await expect(page.getByTestId("search-time")).toBeVisible();
+    await expect.poll(complete.seen).toBe(true);
+    await expect(page.getByTestId("stopped-note")).toHaveCount(0);
+    const box = page.getByRole("textbox", { name: es.box });
+    await expect(box).toHaveValue("");
+    await expect(box).toBeFocused();
+    await expect
+      .poll(async () => (await storedHistory(page)).map((e) => e.question))
+      .toEqual([QUESTION, "Primera pregunta"]);
+
+    await send(page, es, OTHER);
+    await expect.poll(() => stream.count()).toBe(3);
+    await stream.push(answerBody(sampleSources, ["Respuesta nueva [1]."]));
+    await expect(answer).toContainText("Respuesta nueva");
+    await expect(answer).toHaveAttribute("aria-busy", "false");
+    await expect(askButton(page, es)).toBeVisible();
+  });
+});
+
+// La caja, tras detener: habilitada, con el foco y la pregunta seleccionada entera.
+async function expectQuestionSelected(page: Page, t: Texts, question: string) {
+  const box = page.getByRole("textbox", { name: t.box });
+  await expect(box).toBeEnabled();
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue(question);
+  const selection = await box.evaluate((el: HTMLTextAreaElement) => ({
+    start: el.selectionStart,
+    end: el.selectionEnd,
+    length: el.value.length,
+  }));
+  expect(selection).toEqual({ start: 0, end: question.length, length: question.length });
+  return box;
+}
+
+for (const t of languages) {
+  test(`CA-7: en /${t.lang} sin texto, la pregunta vuelve a la caja seleccionada y escribir la reemplaza`, async ({
+    page,
+  }) => {
+    const stream = await streamAskByHand(page);
+    await page.goto(`/${t.lang}`);
+
+    await send(page, t);
+    await expect(page.getByTestId("ask-status")).toContainText(t.searching);
+    await stopButton(page, t).click();
+    await expect(page.getByTestId("stopped-note")).toHaveText(t.stopped);
+
+    const box = await expectQuestionSelected(page, t, QUESTION);
+    await page.keyboard.type("Otra cosa");
+    await expect(box).toHaveValue("Otra cosa");
+    expect(await stream.count()).toBe(1);
+  });
+
+  test(`CA-7: en /${t.lang} con texto, Enter vuelve a enviar la pregunta`, async ({ page }) => {
+    const stream = await streamAskByHand(page);
+    await page.goto(`/${t.lang}`);
+
+    await send(page, t);
+    await stream.push(sse([["sources", sampleSources], ["delta", { text: "Texto parcial " }]]));
+    await expect(page.getByTestId("answer")).toContainText("Texto parcial");
+    await stopButton(page, t).click();
+    await expect(page.getByTestId("stopped-note")).toHaveText(t.stopped);
+
+    await expectQuestionSelected(page, t, QUESTION);
+    await page.keyboard.press("Enter");
+
+    await expect.poll(() => stream.count()).toBe(2);
+    await expect(stopButton(page, t)).toBeVisible();
+    await expect(page.getByTestId("stopped-note")).toHaveCount(0);
+    await stream.push(answerBody(sampleSources, ["Respuesta nueva [1]."]));
+    await expect(page.getByTestId("answer")).toContainText("Respuesta nueva");
+    await expect(page.getByTestId("answer")).toHaveAttribute("aria-busy", "false");
+  });
+}
+
+test("CA-7 y CA-9: tras detener, el historial se puede abrir y una entrada elegida no recibe nada tardío", async ({
+  page,
+}) => {
+  const entries = [sampleEntry(1), sampleEntry(2)];
+  await seedHistory(page, entries);
+  const stream = await streamAskByHand(page);
+  await page.goto("/es");
+
+  await send(page, es);
+  await stream.push(sse([["sources", sampleSources], ["delta", { text: "Texto parcial " }]]));
+  await expect(page.getByTestId("answer")).toContainText("Texto parcial");
+  await stopButton(page, es).click();
+  await expect(page.getByTestId("stopped-note")).toBeVisible();
+
+  await page.getByRole("banner").getByRole("button", { name: "Historial" }).click();
+  const panel = page.getByRole("dialog", { name: "Historial" });
+  const items = panel.getByTestId("history-entry");
+  await expect(items).toHaveCount(2);
+  for (const entry of entries) {
+    await expect(items.getByRole("button", { name: entry.question, exact: true })).toBeEnabled();
+  }
+  await items.getByRole("button", { name: entries[1].question, exact: true }).click();
+
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole("heading", { level: 2, name: entries[1].question })).toBeVisible();
+  await expect(page.getByTestId("answer")).toContainText("Texto de la respuesta 2");
+  await expect(page.getByTestId("stopped-note")).toHaveCount(0);
+
+  const late = await watchForText(page, "TEXTO-TARDIO");
+  await stream.pushTo(0, sse([["delta", { text: "TEXTO-TARDIO [1]." }], ["done", DONE]]));
+  await page.waitForTimeout(500);
+
+  expect(await late.seen()).toBe(false);
+  await expect(page.getByRole("heading", { level: 2, name: entries[1].question })).toBeVisible();
+  await expect(page.getByTestId("answer")).toContainText("Texto de la respuesta 2");
+  await expect(page.getByTestId("stopped-note")).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: es.box })).toHaveValue(QUESTION);
+  expect(await storedHistory(page)).toEqual(entries);
+});
+
+for (const [from, to, group, button] of [
+  [languages[0], languages[1], "Idioma", "English"],
+  [languages[1], languages[0], "Language", "Español"],
+] as const) {
+  test(`CA-11: la marca se anuncia y pasa de ${from.lang} a ${to.lang} sin tocar la pregunta ni el texto`, async ({
+    page,
+  }) => {
+    const stream = await streamAskByHand(page);
+    await page.goto(`/${from.lang}`);
+
+    await send(page, from);
+    await stream.push(sse([["sources", sampleSources], ["delta", { text: "Texto parcial " }]]));
+    await expect(page.getByTestId("answer")).toContainText("Texto parcial");
+    await stopButton(page, from).click();
+
+    await expect(page.getByRole("status").filter({ hasText: from.stopped })).toHaveCount(1);
+    await expect(page.getByTestId("stopped-note")).toHaveText(from.stopped);
+    const textBefore = await page.getByTestId("answer").innerText();
+
+    await page.getByRole("group", { name: group }).getByRole("button", { name: button }).click();
+
+    await expect(page.getByTestId("stopped-note")).toHaveText(to.stopped);
+    await expect(page.getByRole("status").filter({ hasText: to.stopped })).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 2, name: QUESTION })).toBeVisible();
+    expect(await page.getByTestId("answer").innerText()).toBe(textBefore);
+    const box = page.getByRole("textbox", { name: to.box });
+    await expect(box).toBeEnabled();
+    await expect(box).toHaveValue(QUESTION);
+    await expect(askButton(page, to)).toBeVisible();
+  });
+}

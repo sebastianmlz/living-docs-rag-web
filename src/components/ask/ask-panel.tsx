@@ -146,7 +146,7 @@ export function AskPanel({
   const showWakeNotice = isIdle && waking;
   const notFound = state.phase === "not_found";
   const stopped = state.phase === "stopped";
-  const restoreQuestion = state.phase === "failed" || notFound;
+  const restoreQuestion = state.phase === "failed" || notFound || stopped;
   const busy = isBusy(state);
   const remaining = useCountdown(
     state.phase === "failed" ? state.error?.retryAt ?? null : null,
@@ -165,7 +165,7 @@ export function AskPanel({
   );
   const visible = visibleText(state);
   const { shown, caughtUp } = useReveal(visible, {
-    instant: state.phase === "failed" || stopped || state.savedAt !== null,
+    instant: !busy,
   });
   const answerVisible = markdownReady || shown === "";
   const showSources = listedSources.length > 0 && answerVisible && citedReady;
@@ -296,7 +296,7 @@ export function AskPanel({
     };
   }, [setHistoryBusy, busy]);
 
-  // Devuelve el foco al terminar o fallar (una vez por `id`). Antes de pintar: si no, quien llega a
+  // Devuelve el foco al terminar, fallar o detener (una vez por `id`). Antes de pintar: si no, quien llega a
   // apretar Tab apenas aparece la tarjeta de error pierde el foco cuando el efecto corre después.
   // Si la respuesta vino del historial o el panel está abierto, el foco no sale de donde está.
   useLayoutEffect(() => {
@@ -309,9 +309,12 @@ export function AskPanel({
       focusedIdRef.current = state.id;
       if (!historyOpen) {
         textareaRef.current?.focus();
+        if (stopped) {
+          textareaRef.current?.select();
+        }
       }
     }
-  }, [state.phase, state.id, restoreQuestion, locked, fromHistory, historyOpen]);
+  }, [state.phase, state.id, restoreQuestion, stopped, locked, fromHistory, historyOpen]);
 
   // Si el idioma cambia con el aviso a la vista, se cierra para que no quede en el idioma anterior.
   useEffect(() => {

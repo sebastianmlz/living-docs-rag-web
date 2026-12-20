@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- |
 | T1 | agy (Neon medium) | 0 | no | Primer intento aprobado |
 | T2 | agy (Neon medium) | 0 | no | Primer intento aprobado; el primer arranque de agy falló (perdió sus modelos) y se reintentó |
-| T3 | | | | |
+| T3 | agy (Neon medium) | 0 | no | Primer intento aprobado |
 | T4 | | | | |
 
 ## Observaciones del evaluador
@@ -22,6 +22,8 @@
 | T2 | Al detener, el foco cae en `body` porque el botón se desmonta (lo arregla T3, CA-7). | |
 | T2 | `StoppedNote` repite casi entera a `SavedNote`; solo cambia el `data-testid`. | |
 | T2 | El test de CA-12 mide "Detener" solo con la respuesta en curso; antes de enviar compara solo el ancho de la caja. | |
+| T3 | El test "CA-7 … Enter vuelve a enviar la pregunta" cuenta 2 POST, pero no comprueba que el segundo lleve la misma pregunta; el título tampoco se verifica. | |
+| T3 | En `ask-panel.tsx`, `instant: !busy` no tiene un comentario que diga por qué. | |
 
 ## Auditor (GPT-6.3 Astra)
 

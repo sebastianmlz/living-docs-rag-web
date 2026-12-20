@@ -34,7 +34,7 @@ type ComposerProps = {
   textareaRef?: RefObject<HTMLTextAreaElement | null>;
   /** Al cambiar vacía la caja; `undefined` significa no vaciar la caja. */
   clearId?: number;
-  /** Pregunta que vuelve a la caja cuando su respuesta falla; `id` evita reponerla dos veces. */
+  /** Pregunta que vuelve a la caja cuando su respuesta falla o se detiene; `id` evita reponerla dos veces. */
   restore?: { id: number; text: string } | null;
   className?: string;
 };
@@ -58,7 +58,7 @@ export function Composer({
     setValue("");
   }
   if (restore && restore.id !== restoredId) {
-    // Ajuste durante el render (no en un efecto): repone la pregunta una sola vez por falla.
+    // Ajuste durante el render (no en un efecto): repone la pregunta una sola vez por respuesta.
     setRestoredId(restore.id);
     setValue(restore.text);
   }
