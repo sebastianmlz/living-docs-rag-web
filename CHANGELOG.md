@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-19
+
+Answers are no longer lost on reload: the last ones stay in the browser, ready to read again.
+
+### Added
+
+- **Answer history.** Every complete answer from the API is saved in the browser, up to the last 20. The "History" button in the header lists them, and choosing one shows it at once, with its citations and sources, without calling the API or spending the daily quota. It also works when the daily limit has been reached.
+- **Deleting saved answers,** one at a time or all of them after a confirmation. The history is stored only in that browser.
+
 ## [1.1.0] - 2026-12-19
 
 A first visit now gets an answer at once, and switching language no longer loses it.
@@ -44,6 +53,7 @@ First complete version of the frontend, live at https://living-docs-rag-web.verc
 - **Engineering.** API types generated from a checked-in OpenAPI copy, unit tests with Vitest, end-to-end tests with Playwright against a production build and a mocked API, and CI that blocks merges to `main` unless both pass. Every merge deploys to Vercel; every PR gets a preview.
 - **Workflow.** Six features built with spec-driven development and agents from three providers; each spec, its tasks and its metrics are in `specs/`.
 
-[Unreleased]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/sebastianmlz/living-docs-rag-web/releases/tag/v1.0.0
