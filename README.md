@@ -63,7 +63,7 @@ pnpm dev
 | `pnpm openapi:pull` / `pnpm openapi:types` | Refresh the OpenAPI copy / regenerate the API types |
 | `pnpm examples:pull` | Populate missing saved answers in `public/examples/` from the API (`--reset` to regenerate all) |
 
-Copy `.env.example` to `.env.local`. It points `NEXT_PUBLIC_API_URL` at production (`https://living-docs-rag-api.onrender.com`); use `http://127.0.0.1:8000` for a local backend.
+Copy `.env.example` to `.env.local`. Set `NEXT_PUBLIC_API_URL` to `https://living-docs-rag-api.vercel.app` for production, or keep `http://127.0.0.1:8000` for a local backend.
 
 Setting up a new machine, agents included: [docs/setup.md](docs/setup.md) (Spanish).
 
