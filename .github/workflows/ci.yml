@@ -69,7 +69,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Solo Chromium (es el único proyecto de playwright.config.ts), con sus dependencias del sistema.
       - run: pnpm exec playwright install --with-deps chromium
-      # playwright.config.ts construye y levanta la app con una API falsa: no toca Render ni Gemini.
+      # playwright.config.ts construye y levanta la app con una API falsa: no toca la API real ni Gemini.
       - run: pnpm test:e2e
       # Si falla, el trace del reintento queda para descargar y abrir con `pnpm exec playwright show-trace`.
       - if: failure()

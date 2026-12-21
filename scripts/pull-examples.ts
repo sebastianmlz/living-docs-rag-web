@@ -19,7 +19,7 @@ import {
 } from "@/lib/ask/saved-examples";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
 
-const DEFAULT_API_URL = "https://living-docs-rag-api.onrender.com";
+const DEFAULT_API_URL = "https://living-docs-rag-api.vercel.app";
 const DEFAULT_EXAMPLES_DIR = "public/examples";
 
 type LocaleFile = {
