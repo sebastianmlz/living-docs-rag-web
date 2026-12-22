@@ -8,6 +8,7 @@ export const es = {
   },
   header: {
     languageNav: "Idioma",
+    home: "ir al inicio",
   },
   theme: {
     toDark: "Cambiar a modo oscuro",
