@@ -1,7 +1,7 @@
 /*
  * Adapted from RareUI (https://rareui.com)
- * Copyright (c) RareUI (https://rareui.com)
- * License: MIT + Commons Clause (attribution required)
+ * Copyright (c) 2026 Swami Malode
+ * License: MIT + Commons Clause + Attribution (full text in THIRD_PARTY_LICENSES.md)
  */
 'use client'
 
