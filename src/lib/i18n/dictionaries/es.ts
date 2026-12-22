@@ -71,12 +71,8 @@ export const es = {
     dismiss: "Cerrar aviso",
     notFound: {
       title: "No encontré esto en la documentación",
-      body: "La búsqueda no trajo ninguna sección de la documentación de FastAPI relacionada con tu pregunta.",
-      bodyReviewedOne:
-        "Revisé 1 sección de la documentación, pero no responde tu pregunta.",
-      bodyReviewedOther:
-        "Revisé {count} secciones de la documentación, pero ninguna responde tu pregunta.",
-      hint: "Prueba reformulando la pregunta con términos más específicos.",
+      body: "Solo respondo con la documentación de FastAPI, y ahí no encontré una respuesta a tu pregunta.",
+      hint: "Si es sobre FastAPI, prueba reformularla con términos más específicos.",
     },
     retry: "Reintentar",
     rateLimit: {

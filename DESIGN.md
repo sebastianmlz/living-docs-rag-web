@@ -165,8 +165,8 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 
 ```
           ▍ ⊘ No encontré esto en la documentación
-          ▍   Revisé 4 secciones de la documentación, pero…
-          ▍   Prueba reformulando la pregunta…
+          ▍   Solo respondo con la documentación de FastAPI, y ahí…
+          ▍   Si es sobre FastAPI, prueba reformularla…
 
           ▍ ⚠ Llegaste al límite de preguntas de hoy
           ▍   Esta demo tiene un límite diario de preguntas por visitante.
@@ -179,7 +179,7 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 - **El texto del backend no se muestra:** título y explicación salen del diccionario, según el tipo de error o el "no encontrado".
 - **"Reintentar":** botón `outline`, de 36px de alto, con borde de regla y texto en tinta, debajo del texto de la tarjeta. No es teal: el teal queda para "Preguntar".
 - **La cuenta del límite:** una frase en tinta con la hora local de renovación y lo que falta. Las horas y los minutos ruedan como un odómetro (`animated-counter` de RareUI), con cifras tabulares. No es un reloj grande ni una barra de progreso.
-- **Un "no encontrado" no muestra fuentes** (desde la 007): el bloque dice cuántas secciones revisó, y nada más.
+- **Un "no encontrado" no muestra fuentes** (desde la 007): el bloque dice que la app solo responde con la documentación de FastAPI y sugiere reformular. No cuenta ni lista las secciones que revisó: si la pregunta no es sobre FastAPI, serían ruido.
 
 ### Historial (desde la 009)
 
