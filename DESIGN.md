@@ -116,7 +116,7 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 │     ¿Cómo comparto lógica entre endpoints con Depends?                 │  una por línea
 │     ¿Cómo lanzo varios workers de Uvicorn?                             │
 │                                                                        │
-│     Preparando el buscador… La primera pregunta del día puede tardar…  │  aviso de carga (solo si tarda)
+│     Preparando el buscador… La primera pregunta puede tardar unos…     │  aviso de carga (solo si tarda)
 │     ━━━━━━━━━──────────────────────────────────────────────            │  pista de 2px
 │     [ caja de pregunta ]                                               │
 ```
