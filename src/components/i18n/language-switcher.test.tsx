@@ -40,10 +40,10 @@ test("CA-2: al elegir un idioma, el botón elegido queda con el foco aunque el c
   other.focus();
   expect(document.activeElement).toBe(other);
 
-  fireEvent.click(screen.getByRole("button", { name: "English" }));
+  fireEvent.click(screen.getByRole("button", { name: "EN, English" }));
 
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "English" }));
-  expect(screen.getByRole("button", { name: "English" }).getAttribute("aria-pressed")).toBe(
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "EN, English" }));
+  expect(screen.getByRole("button", { name: "EN, English" }).getAttribute("aria-pressed")).toBe(
     "true",
   );
 });
@@ -52,18 +52,18 @@ test("CA-2: elegir el idioma actual también deja el foco en su botón", () => {
   renderSwitcher("es");
   expect(document.activeElement).toBe(document.body);
 
-  fireEvent.click(screen.getByRole("button", { name: "Español" }));
+  fireEvent.click(screen.getByRole("button", { name: "ES, Español" }));
 
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Español" }));
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "ES, Español" }));
 });
 
 test("CA-2: el foco al elegir no desplaza la página (preventScroll)", () => {
   renderSwitcher("es");
   const focus = vi.spyOn(HTMLElement.prototype, "focus");
 
-  fireEvent.click(screen.getByRole("button", { name: "English" }));
+  fireEvent.click(screen.getByRole("button", { name: "EN, English" }));
 
-  const english = screen.getByRole("button", { name: "English" });
+  const english = screen.getByRole("button", { name: "EN, English" });
   const calls = focus.mock.contexts
     .map((context, index) => ({ context, args: focus.mock.calls[index] }))
     .filter(({ context }) => context === english);
@@ -78,14 +78,23 @@ test("CA-12: con movimiento, el botón elegido tiene el foco desde el clic y lo 
   stubMatchMedia(false);
   renderSwitcher("es");
 
-  fireEvent.click(screen.getByRole("button", { name: "English" }));
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "English" }));
+  fireEvent.click(screen.getByRole("button", { name: "EN, English" }));
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "EN, English" }));
 
   act(() => {
     vi.advanceTimersByTime(200);
   });
-  expect(screen.getByRole("button", { name: "English" }).getAttribute("aria-pressed")).toBe(
+  expect(screen.getByRole("button", { name: "EN, English" }).getAttribute("aria-pressed")).toBe(
     "true",
   );
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "English" }));
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "EN, English" }));
+});
+
+test("el nombre de cada botón empieza con su texto visible", () => {
+  renderSwitcher("es");
+
+  for (const text of ["ES", "EN"]) {
+    const button = screen.getByText(text);
+    expect(button.getAttribute("aria-label")?.startsWith(text)).toBe(true);
+  }
 });
