@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-22
+
+Answers with code no longer break, and the app is easier to move around and to share.
+
+### Added
+
+- **A way back to the start page.** The site name and the compact header take you there. Complete answers stay in the history.
+- **A link to the source code** in the footer.
+- **A preview when the site is shared,** with its title, description and an image.
+
+### Changed
+
+- The loading notice says the first question can take a few seconds longer, instead of up to a minute: the backend no longer runs where that was true.
+
+### Fixed
+
+- A code block closed with a citation on the same line no longer turns the rest of the answer into code. Answers already in the history are shown correctly too.
+- Source titles with code no longer show their Markdown backticks.
+- The language buttons can be activated by voice with the text they show.
+
 ## [1.4.0] - 2026-12-20
 
 An answer can now leave the page: copy it with its sources, or share its question with a link.
@@ -74,7 +94,8 @@ First complete version of the frontend, live at https://living-docs-rag-web.verc
 - **Engineering.** API types generated from a checked-in OpenAPI copy, unit tests with Vitest, end-to-end tests with Playwright against a production build and a mocked API, and CI that blocks merges to `main` unless both pass. Every merge deploys to Vercel; every PR gets a preview.
 - **Workflow.** Six features built with spec-driven development and agents from three providers; each spec, its tasks and its metrics are in `specs/`.
 
-[Unreleased]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/sebastianmlz/living-docs-rag-web/compare/v1.1.0...v1.2.0
