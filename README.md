@@ -67,6 +67,6 @@ Copy `.env.example` to `.env.local`. Set `NEXT_PUBLIC_API_URL` to `https://livin
 
 Setting up a new machine, agents included: [docs/setup.md](docs/setup.md) (Spanish).
 
-## Credits
+## License
 
-Selected UI components are adapted from [RareUI](https://rareui.com).
+[MIT](LICENSE), for the code written for this project. Some files come from other projects and keep their own licenses: four UI components are adapted from [RareUI](https://rareui.com), which does not allow selling or redistributing them on their own. The full list is in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

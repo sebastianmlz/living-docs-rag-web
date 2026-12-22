@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **A license.** The project is under MIT. Third-party code keeps its own license, listed in `THIRD_PARTY_LICENSES.md`.
+
 ## [1.5.0] - 2026-12-22
 
 Answers with code no longer break, and the app is easier to move around and to share.
