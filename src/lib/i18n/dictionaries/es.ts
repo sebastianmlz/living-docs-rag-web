@@ -42,7 +42,7 @@ export const es = {
     stop: "Detener",
     stopped: "Respuesta detenida",
     waking: "Preparando el buscador…",
-    wakingHint: "La primera pregunta del día puede tardar hasta un minuto.",
+    wakingHint: "La primera pregunta puede tardar unos segundos más.",
     examples: {
       label: "Pregunta con un clic:",
       questions: [
