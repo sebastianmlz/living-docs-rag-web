@@ -596,3 +596,21 @@ test("CA-3: con movimiento reducido las fuentes aparecen todas juntas, sin anima
   }
   await expect(page.getByTestId("sources")).toHaveCSS("animation-name", "none");
 });
+
+test("los títulos con código se leen sin las comillas de Markdown, en la lista y en la cita", async ({
+  page,
+}) => {
+  const source = {
+    ...sampleSources[0],
+    section: "Stream Data > A Custom `PNGStreamingResponse` > `APIRouter`",
+  };
+  await mockAsk(page, (route) => fulfillSse(route, answerBody([source], ["Texto [1]."])));
+  await ask(page);
+
+  const item = page.getByTestId("source-1");
+  await expect(item.getByRole("link", { name: "APIRouter", exact: true })).toBeVisible();
+  await expect(item.getByTestId("source-trail")).toHaveText(
+    "Stream Data › A Custom PNGStreamingResponse",
+  );
+  await expect(page.getByRole("button", { name: "Fuente 1: APIRouter", exact: true })).toBeVisible();
+});

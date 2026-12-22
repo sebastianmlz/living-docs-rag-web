@@ -1,6 +1,24 @@
 import { describe, expect, test } from "vitest";
 
-import { safeUrl, splitCitations, splitSection } from "./citations";
+import {
+  plainSection,
+  safeUrl,
+  splitCitations,
+  splitSection,
+} from "./citations";
+
+describe("plainSection", () => {
+  test("quita las comillas de código del título y de la ruta", () => {
+    expect(
+      plainSection("Stream Data > A Custom `PNGStreamingResponse` > `APIRouter`", "x.md"),
+    ).toEqual({ title: "APIRouter", trail: "Stream Data › A Custom PNGStreamingResponse" });
+  });
+
+  test("deja una comilla suelta y usa la ruta del archivo si no hay sección", () => {
+    expect(plainSection("Don`t", "x.md").title).toBe("Don`t");
+    expect(plainSection("", "x.md").title).toBe("x.md");
+  });
+});
 
 describe("splitSection", () => {
   test("CA-1: dos tramos dan título y ruta", () => {

@@ -10,6 +10,15 @@ export function splitSection(
   return { title, trail: parts.join(" › ") };
 }
 
+// Los títulos de la documentación traen código en Markdown (`APIRouter`). En la lista de fuentes y en
+// las citas se muestran como texto; la respuesta copiada es Markdown y los conserva.
+export function plainSection(
+  section: string,
+  fallback: string,
+): { title: string; trail: string } {
+  return splitSection(section.replace(/`([^`]+)`/g, "$1"), fallback);
+}
+
 export function safeUrl(url: string): string | null {
   try {
     const { protocol } = new URL(url);

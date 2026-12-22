@@ -3,7 +3,7 @@
 import { type CSSProperties, useId } from "react";
 
 import { SwapText } from "@/components/i18n/swap-text";
-import { safeUrl, splitSection } from "@/lib/ask/citations";
+import { plainSection, safeUrl } from "@/lib/ask/citations";
 import type { AskSource } from "@/lib/ask/events";
 import { isSourceMarked, type MarkTarget } from "@/lib/ask/marking";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
@@ -69,7 +69,7 @@ function SourceItem({ index, source, cited, uncitedLabel }: SourceItemProps) {
   const { target, flashed, point, unpoint, focus, blur, registerSource } =
     useCitations();
   const { id } = source;
-  const { title, trail } = splitSection(source.section, source.path);
+  const { title, trail } = plainSection(source.section, source.path);
   const href = safeUrl(source.url);
   const item: MarkTarget = { kind: "source", id };
   const marked = isSourceMarked(target, flashed, id);
