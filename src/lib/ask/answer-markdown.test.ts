@@ -263,6 +263,14 @@ describe("answerMarkdown", () => {
     expect(out).not.toContain("```\n```");
   });
 
+  test("una cita pegada al cierre de un bloque se copia fuera del código", () => {
+    const out = answerMarkdown({
+      ...base,
+      text: "Así:\n\n```python\nprint(1)\n``` [1]\n\nY listo.",
+    });
+    expect(out).toContain("print(1)\n```\n\n[1]\n\nY listo.\n\n### Fuentes");
+  });
+
   test("CA-3: un bloque sin cerrar no se toca si no hay fuentes citadas", () => {
     const out = answerMarkdown({
       ...base,

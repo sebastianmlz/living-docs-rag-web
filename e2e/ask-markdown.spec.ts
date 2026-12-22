@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { fulfillSse, mockAsk, sse } from "./support/ask";
+import { answerBody, fulfillSse, mockAsk, sampleSources, sse, streamAskByHand } from "./support/ask";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -75,4 +75,42 @@ test("CA-6: la respuesta se muestra como markdown, con links seguros, sin imáge
 
   await expect(answer.getByText("<b>hola</b>")).toBeVisible();
   await expect(answer.locator("b")).toHaveCount(0);
+});
+
+// Así cierra a veces el modelo un bloque de código. Va en partes, con la cita cortada entre dos deltas.
+const citedCodeDeltas = [
+  "Declara una lista [1]:\n\n```python\nfiles: list[UploadFile]\n``` [",
+  "1]\n\nTambién puedes usar `File()`:\n\n```python\nfiles: list[bytes]\n``` [2]",
+];
+
+test("una cita pegada al cierre de un bloque de código no mete el resto de la respuesta en el código", async ({
+  page,
+}) => {
+  await mockAsk(page, (route) => fulfillSse(route, answerBody(sampleSources, citedCodeDeltas)));
+  await page.goto("/es");
+
+  await page.getByRole("textbox", { name: "Tu pregunta" }).fill("¿Cómo subo varios archivos?");
+  await page.getByRole("button", { name: "Preguntar" }).click();
+
+  const answer = page.getByTestId("answer");
+  await expect(answer).toHaveAttribute("aria-busy", "false");
+  await expect(answer.getByTestId("code-block")).toHaveCount(2);
+  await expect(answer).not.toContainText("```");
+  await expect(answer.getByRole("paragraph").filter({ hasText: "También puedes usar" })).toBeVisible();
+  await expect(answer.getByTestId("citation")).toHaveText(["1", "1", "2"]);
+  await expect(page.getByTestId("source-2")).toHaveAttribute("data-cited", "true");
+});
+
+test("mientras se escribe, la cita a medio llegar tampoco entra en el código", async ({ page }) => {
+  const stream = await streamAskByHand(page);
+  await page.goto("/es");
+
+  await page.getByRole("textbox", { name: "Tu pregunta" }).fill("¿Cómo subo varios archivos?");
+  await page.getByRole("button", { name: "Preguntar" }).click();
+  await expect.poll(stream.count).toBe(1);
+
+  await stream.push(sse([["sources", sampleSources], ["delta", { text: citedCodeDeltas[0] }]]));
+  const block = page.getByTestId("answer").getByTestId("code-block");
+  await expect(block).toContainText("files: list[UploadFile]");
+  await expect(block).not.toContainText("```");
 });

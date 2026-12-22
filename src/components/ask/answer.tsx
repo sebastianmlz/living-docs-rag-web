@@ -7,6 +7,7 @@ import type { Options } from "react-markdown";
 import type { AskSource } from "@/lib/ask/events";
 import type { Dictionary } from "@/lib/i18n/get-dictionary";
 import type { Locale } from "@/lib/i18n/locales";
+import { separateFenceCitations } from "@/lib/markdown/fences";
 import { rehypeCitations } from "@/lib/markdown/rehype-citations";
 import { rehypeWordFade } from "@/lib/markdown/rehype-word-fade";
 
@@ -71,7 +72,7 @@ const MarkdownAnswer = dynamic(
             rehypePlugins={rehypePlugins}
             components={markdownComponents}
           >
-            {text}
+            {separateFenceCitations(text)}
           </Markdown>
         </MarkdownCopyTextsProvider>
       );
