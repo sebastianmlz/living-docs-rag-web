@@ -44,7 +44,7 @@ export const en = {
     stop: "Stop",
     stopped: "Answer stopped",
     waking: "Getting the search ready…",
-    wakingHint: "The first question of the day can take up to a minute.",
+    wakingHint: "The first question can take a few seconds longer.",
     examples: {
       label: "Ask with one click:",
       questions: [
