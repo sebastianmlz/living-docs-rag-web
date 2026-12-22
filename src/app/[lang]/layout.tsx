@@ -11,7 +11,13 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ThemeScript } from "@/components/theme/theme-script";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
-import { hasLocale, LOCALES } from "@/lib/i18n/locales";
+import {
+  hasLocale,
+  LOCALES,
+  OPEN_GRAPH_LOCALES,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/i18n/locales";
 
 import "../globals.css";
 
@@ -44,9 +50,23 @@ export async function generateMetadata({
 
   const dict = getDictionary(lang);
 
+  const { title, description } = dict.meta;
+
+  // La imagen sale de opengraph-image.png, en esta carpeta. Es una sola, en inglés: quien arma la vista
+  // previa casi nunca manda un idioma, y sin idioma la página responde en inglés.
   return {
-    title: dict.meta.title,
-    description: dict.meta.description,
+    metadataBase: new URL(SITE_URL),
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      url: "/",
+      siteName: SITE_NAME,
+      locale: OPEN_GRAPH_LOCALES[lang],
+      title,
+      description,
+    },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 

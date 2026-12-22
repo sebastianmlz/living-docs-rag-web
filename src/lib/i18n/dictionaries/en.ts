@@ -10,6 +10,7 @@ export const en = {
   },
   header: {
     languageNav: "Language",
+    home: "go to the start page",
   },
   theme: {
     toDark: "Switch to dark mode",
