@@ -19,6 +19,15 @@ Ask the FastAPI documentation a question and get a streamed answer that cites th
 
 ![The home page: a question box and three example questions](docs/images/home.png)
 
+## Does it make things up?
+
+Measured, not guessed. On a set of 60 questions, in English and Spanish:
+
+- It said "not found" on all 10 questions the docs don't answer.
+- In the other 50 answers, every claim was supported by the retrieved sources, and 49 covered the key points of the reference answer.
+
+How it was measured, what was tried and discarded, and the limits of a set this small are in the [API's evaluation](https://github.com/sebastianmlz/living-docs-rag#evaluation).
+
 ## How it is built
 
 Spec-driven development with agents from three providers, so no one reviews their own work. Each feature starts as a written spec in [`specs/`](specs/) that I approve before any code exists, and ends with its metrics: quota per agent, rejections, audit findings taken.
