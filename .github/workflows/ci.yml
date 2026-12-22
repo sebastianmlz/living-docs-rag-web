@@ -3,13 +3,18 @@ name: ci
 # Integración continua, la red común de todos los agentes: ningún PR entra a main si algo falla.
 # Dos jobs en paralelo: `check` (lint, tipos, tests unitarios y build) y `e2e` (Playwright).
 #
-# Sin paths-ignore a propósito: las specs son .md, y si un PR solo de specs no corriera el CI, el
-# check obligatorio de main quedaría pendiente para siempre y el PR no se podría mergear.
+# Si un cambio toca solo documentación (.md o docs/), los dos se saltan. En un PR no se puede usar
+# paths-ignore: `check` y `e2e` son obligatorios en main, y sin workflow quedarían pendientes para
+# siempre. Un job saltado con `if`, en cambio, cuenta como aprobado. Por eso existe el job `changes`.
 
 on:
+  # Los checks obligatorios no aplican a un push, así que acá basta paths-ignore. La lista tiene que
+  # ser igual a la del job `changes`.
   push:
     branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 # Mínimo privilegio: nadie escribe en el repo desde el CI.
@@ -29,7 +34,30 @@ concurrency:
 # Actions fijadas por SHA (el comentario dice la versión): un tag se puede mover, un SHA no.
 # Dependabot las mantiene al día (.github/dependabot.yml). pnpm toma la versión de `packageManager`.
 jobs:
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.diff.outputs.docs_only }}
+    steps:
+      # El checkout de un PR es su merge con main: con 2 commits, HEAD^1 es main y el diff es el PR.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: diff
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- . ':(exclude)*.md' ':(exclude)docs'; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "Solo documentación: se saltan check y e2e." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # `!cancelled()` hace que corran aunque `changes` falle o se salte (push y manual): ante la duda, se
+  # prueba. Sin eso, un fallo de `changes` los saltaría y el PR se podría mergear sin tests.
   check:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -55,6 +83,8 @@ jobs:
       - run: pnpm build
 
   e2e:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
