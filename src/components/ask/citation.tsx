@@ -7,7 +7,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { splitSection } from "@/lib/ask/citations";
+import { plainSection } from "@/lib/ask/citations";
 import { isCitationMarked, type MarkTarget } from "@/lib/ask/marking";
 import { fill } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
@@ -43,7 +43,7 @@ export function Citation({ id, occurrence }: CitationProps) {
 
   let content;
   if (active) {
-    const { title, trail } = splitSection(source.section, source.path);
+    const { title, trail } = plainSection(source.section, source.path);
     const citation: MarkTarget = { kind: "citation", id, occurrence };
     const marked = isCitationMarked(target, id, occurrence);
     content = (
