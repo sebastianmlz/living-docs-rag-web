@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { fulfillSse, happyBody, mockAsk } from "./support/ask";
+import { hydrated } from "./support/composer";
 import { mockHealth } from "./support/health";
 
 test.use({ reducedMotion: "reduce" });
@@ -49,7 +50,10 @@ for (const t of languages) {
       await expect(page.getByRole("heading", { level: 1, name: t.heading })).toBeVisible();
       await expect(page.getByTestId("answer")).toHaveCount(0);
       await expect(page.locator("html")).toHaveAttribute("lang", t.lang);
-      await page.getByRole("button", { name: t.history, exact: true }).click();
+      // Volver es una carga nueva: antes de hidratar, el botón se ve pero el clic se pierde.
+      const history = page.getByRole("button", { name: t.history, exact: true });
+      await hydrated(history);
+      await history.click();
       await expect(page.getByRole("dialog").getByText("¿Qué es Depends?").first()).toBeVisible();
       expect(ask.requests).toHaveLength(1);
     });
