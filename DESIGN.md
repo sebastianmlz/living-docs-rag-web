@@ -67,6 +67,7 @@ Una columna de lectura de 68ch como máximo. En la portada va alineada a la izqu
 ```
 
 - **La bienvenida** arranca en el tercio superior, no centrada en la pantalla, y alineada con el nombre del sitio.
+- **Volver a la portada:** el nombre del sitio y el encabezado compacto llevan a la portada (desde la 1.5.0). Se ven igual que antes, sin subrayado ni color de link.
 - **El encabezado y el pie** usan el mismo contenedor que la columna, sin bordes ni sombras: los separa el espacio. Desde la 007, el pie lleva solo la aclaración de proyecto independiente, alineada a la izquierda con el nombre del sitio.
 - **Radios:** 6px en controles e inputs, nada de tarjetas redondeadas en serie. Sin sombras decorativas y sin degradados.
 
