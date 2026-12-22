@@ -18,6 +18,7 @@ const languages = [
     subtitle:
       "Las respuestas salen de la documentación oficial y citan sus fuentes.",
     disclaimer: "Proyecto independiente, no afiliado a FastAPI.",
+    sourceCode: "Código en GitHub",
   },
   {
     lang: "en",
@@ -30,6 +31,7 @@ const languages = [
     heading: "What do you want to know about FastAPI?",
     subtitle: "Answers come from the official documentation and cite their sources.",
     disclaimer: "Independent project, not affiliated with FastAPI.",
+    sourceCode: "Code on GitHub",
   },
 ] as const;
 
@@ -86,7 +88,7 @@ for (const t of languages) {
 
 for (const t of languages) {
   for (const reply of ["ok", "503"] as const) {
-    test(`CA-1: en /${t.lang} el pie muestra solo la aclaración cuando /health responde (${reply}), con un solo GET`, async ({
+    test(`CA-1: en /${t.lang} el pie muestra solo la aclaración y el link al código cuando /health responde (${reply}), con un solo GET`, async ({
       page,
     }) => {
       const health = await mockHealth(page, reply);
@@ -96,13 +98,13 @@ for (const t of languages) {
       await processed();
 
       const footer = page.getByRole("contentinfo");
-      await expect(footer).toHaveText(t.disclaimer, { useInnerText: true });
+      await expect(footer).toHaveText(new RegExp(`^${t.disclaimer}\\s*${t.sourceCode}$`), { useInnerText: true });
       await expect(footer.getByTestId("disclaimer")).toHaveText(t.disclaimer);
       expect(health.count()).toBe(1);
     });
   }
 
-  test(`CA-1: en /${t.lang} el pie muestra solo la aclaración mientras /health no responde`, async ({
+  test(`CA-1: en /${t.lang} el pie muestra solo la aclaración y el link al código mientras /health no responde`, async ({
     page,
   }) => {
     const health = await holdHealth(page);
@@ -113,7 +115,7 @@ for (const t of languages) {
     await expect(page.getByTestId("wake-notice")).toBeVisible();
 
     const footer = page.getByRole("contentinfo");
-    await expect(footer).toHaveText(t.disclaimer, { useInnerText: true });
+    await expect(footer).toHaveText(new RegExp(`^${t.disclaimer}\\s*${t.sourceCode}$`), { useInnerText: true });
     expect(health.count()).toBe(1);
   });
 }
@@ -138,5 +140,18 @@ for (const viewport of [
 
     expect(Math.abs(await left())).toBeLessThanOrEqual(1);
     await expect(disclaimer).toHaveCSS("text-align", /^(start|left)$/);
+  });
+}
+
+for (const t of languages) {
+  test(`en /${t.lang} el pie lleva al código en GitHub, también a 360px`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await mockHealth(page);
+    await page.goto(`/${t.lang}`);
+
+    const link = page.getByRole("contentinfo").getByRole("link", { name: t.sourceCode });
+    await expect(link).toHaveAttribute("href", "https://github.com/sebastianmlz/living-docs-rag-web");
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   });
 }

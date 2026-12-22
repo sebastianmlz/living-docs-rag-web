@@ -10,6 +10,8 @@ export const SITE_NAME = "living-docs-rag";
 
 export const SITE_URL = "https://living-docs-rag-web.vercel.app";
 
+export const REPO_URL = "https://github.com/sebastianmlz/living-docs-rag-web";
+
 export const LOCALE_LABELS = {
   es: { short: "ES", name: "Español" },
   en: { short: "EN", name: "English" },

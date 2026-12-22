@@ -117,6 +117,7 @@ export const es = {
   },
   footer: {
     disclaimer: "Proyecto independiente, no afiliado a FastAPI.",
+    sourceCode: "Código en GitHub",
   },
 } as const;
 
