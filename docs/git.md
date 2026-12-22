@@ -52,7 +52,7 @@ En inglés, con Conventional Commits: `tipo(alcance): descripción`. En una feat
 
 1. `git push -u origin <rama>` y `gh pr create`. En una feature los hace el orquestador al terminar (`docs/sdd.md`, Quién decide qué).
 2. Título con la forma de un commit. Cuerpo: qué y por qué, link a la spec, criterios de aceptación cubiertos, cómo se probó y `Closes #N` con su issue.
-3. El CI (`check` y `e2e`) tiene que pasar: el ruleset no deja mergear sin eso.
+3. El CI (`check` y `e2e`) tiene que pasar: el ruleset no deja mergear sin eso. Si el PR toca solo documentación (`.md` o `docs/`), los dos se saltan y GitHub los cuenta como aprobados.
 4. Revisas el diff tú. Si no lo podrías explicar en una entrevista, no lo mergees.
 5. Mergea con **Create a merge commit**: los commits de cada tarea quedan en `main`, agrupados bajo el merge del PR, igual que en el backend. Squash está desactivado porque juntaría todas las tareas en un solo commit.
 
