@@ -31,7 +31,7 @@ import { Composer } from "./composer";
 import { CopyActions } from "./copy-actions";
 import { ErrorCard } from "./error-card";
 import { ExampleQuestions } from "./example-questions";
-import { NotFoundCard, notFoundCopy } from "./not-found-card";
+import { NotFoundCard } from "./not-found-card";
 import { SavedNote, savedNoteText } from "./saved-note";
 import { SearchTime } from "./search-time";
 import { SourceList } from "./source-list";
@@ -186,7 +186,7 @@ export function AskPanel({
   } else if (showWakeNotice) {
     statusAnnouncement = wakeMessage(texts);
   } else if (notFound) {
-    const { title, body, hint } = notFoundCopy(sources.length, texts.notFound);
+    const { title, body, hint } = texts.notFound;
     statusAnnouncement = `${title}. ${body} ${hint}`;
   } else if (stopped) {
     statusAnnouncement = texts.stopped;
@@ -502,9 +502,7 @@ export function AskPanel({
                         sources={sources}
                         onReady={handleAnswerReady}
                       />
-                      {notFound && (
-                        <NotFoundCard reviewed={sources.length} texts={texts.notFound} />
-                      )}
+                      {notFound && <NotFoundCard texts={texts.notFound} />}
                       {state.phase === "failed" && (
                         <ErrorCard
                           error={state.error}

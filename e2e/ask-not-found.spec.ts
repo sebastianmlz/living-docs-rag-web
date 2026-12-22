@@ -27,11 +27,9 @@ const languages = [
     label: "Tu pregunta",
     button: "Preguntar",
     title: "No encontré esto en la documentación",
-    body: "La búsqueda no trajo ninguna sección de la documentación de FastAPI relacionada con tu pregunta.",
-    hint: "Prueba reformulando la pregunta con términos más específicos.",
-    reviewedOther:
-      "Revisé 4 secciones de la documentación, pero ninguna responde tu pregunta.",
-    invitation: /secciones revisadas/i,
+    body: "Solo respondo con la documentación de FastAPI, y ahí no encontré una respuesta a tu pregunta.",
+    hint: "Si es sobre FastAPI, prueba reformularla con términos más específicos.",
+    reviewed: /revis(é|adas)/i,
     complete: /^Respuesta completa en \d+ s$/,
   },
   {
@@ -39,11 +37,9 @@ const languages = [
     label: "Your question",
     button: "Ask",
     title: "I couldn't find this in the docs",
-    body: "The search didn't return any section of the FastAPI docs related to your question.",
-    hint: "Try rephrasing the question with more specific terms.",
-    reviewedOther:
-      "I reviewed 4 sections of the docs, but none of them answers your question.",
-    invitation: /reviewed sections/i,
+    body: "I only answer from the FastAPI docs, and I didn't find an answer to your question there.",
+    hint: "If it's about FastAPI, try rephrasing it with more specific terms.",
+    reviewed: /reviewed/i,
     complete: /^Answer complete in \d+ s$/,
   },
 ] as const;
@@ -102,9 +98,9 @@ for (const t of languages) {
     expect(await listed.seen()).toBe(false);
 
     await expect(card).toContainText(t.title);
-    await expect(card.getByText(t.reviewedOther, { exact: true })).toBeVisible();
+    await expect(card.getByText(t.body, { exact: true })).toBeVisible();
     await expect(card.getByText(t.hint, { exact: true })).toBeVisible();
-    await expect(card).not.toContainText(t.invitation);
+    await expect(card).not.toContainText(t.reviewed);
     await expect(page.getByText(t.complete)).toHaveCount(0);
 
     const box = page.getByRole("textbox", { name: t.label });
@@ -255,12 +251,12 @@ for (const t of languages) {
     await hand.push(sse([["done", DONE]]));
     await expectAnnouncedOnce(page, [
       t.title,
-      t.reviewedOther,
+      t.body,
       t.hint,
     ]);
     await expect(
       page.getByRole("status").filter({ hasText: t.title }),
-    ).not.toContainText(t.invitation);
+    ).not.toContainText(t.reviewed);
   });
 }
 
@@ -319,21 +315,6 @@ test("CA-1: done con llm_called false es \"no encontrado\" aunque el texto no se
   await expect(page.getByText(/^Respuesta completa en \d+ s$/)).toHaveCount(0);
 });
 
-test("CA-6: con una sola fuente el bloque dice 1 sección, sin lista", async ({ page }) => {
-  await mockAsk(page, (route) =>
-    fulfillSse(route, answerBody(sampleSources.slice(0, 1), [NO_ANSWER])),
-  );
-  await ask(page);
-
-  await expect(page.getByTestId("ask-not-found")).toContainText(
-    "Revisé 1 sección de la documentación, pero no responde tu pregunta.",
-  );
-  await expect(
-    page.getByTestId("ask-not-found").getByText(languages[0].hint, { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByTestId("sources")).toHaveCount(0);
-});
-
 const variants: { name: string; deltas: string[] }[] = [
   { name: "entre comillas y en negrita", deltas: ['"**' + NO_ANSWER + '**"'] },
   {
@@ -384,9 +365,9 @@ for (const v of emphasized) {
     const card = page.getByTestId("ask-not-found");
     await expect(card).toBeVisible();
     await expect(card).toContainText(t.title);
-    await expect(card).toContainText(t.reviewedOther);
+    await expect(card).toContainText(t.body);
     await expect(card.getByText(t.hint, { exact: true })).toBeVisible();
-    await expect(card).not.toContainText(t.invitation);
+    await expect(card).not.toContainText(t.reviewed);
     await expect(page.getByTestId("sources")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("que tengo indexada");
     await expect(page.getByText(t.complete)).toHaveCount(0);

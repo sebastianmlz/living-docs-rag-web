@@ -247,8 +247,8 @@ const states = {
     ],
     notFound: [
       "No encontré esto en la documentación",
-      "Revisé 4 secciones de la documentación, pero ninguna responde tu pregunta.",
-      "Prueba reformulando la pregunta con términos más específicos.",
+      "Solo respondo con la documentación de FastAPI, y ahí no encontré una respuesta a tu pregunta.",
+      "Si es sobre FastAPI, prueba reformularla con términos más específicos.",
     ],
     resets: (remaining: string) => `Se renueva a las 14:12 (en ${remaining}).`,
     note: "Respuesta guardada el 17 de diciembre de 2026",
@@ -264,8 +264,8 @@ const states = {
     ],
     notFound: [
       "I couldn't find this in the docs",
-      "I reviewed 4 sections of the docs, but none of them answers your question.",
-      "Try rephrasing the question with more specific terms.",
+      "I only answer from the FastAPI docs, and I didn't find an answer to your question there.",
+      "If it's about FastAPI, try rephrasing it with more specific terms.",
     ],
     resets: (remaining: string) => `It resets at 14:12 (in ${remaining}).`,
     note: "Saved answer from December 17, 2026",

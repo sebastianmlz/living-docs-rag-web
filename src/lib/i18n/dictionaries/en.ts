@@ -73,12 +73,8 @@ export const en = {
     dismiss: "Dismiss",
     notFound: {
       title: "I couldn't find this in the docs",
-      body: "The search didn't return any section of the FastAPI docs related to your question.",
-      bodyReviewedOne:
-        "I reviewed 1 section of the docs, but it doesn't answer your question.",
-      bodyReviewedOther:
-        "I reviewed {count} sections of the docs, but none of them answers your question.",
-      hint: "Try rephrasing the question with more specific terms.",
+      body: "I only answer from the FastAPI docs, and I didn't find an answer to your question there.",
+      hint: "If it's about FastAPI, try rephrasing it with more specific terms.",
     },
     retry: "Retry",
     rateLimit: {
