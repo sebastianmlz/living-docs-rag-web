@@ -22,7 +22,8 @@ export function LanguageSwitcher() {
             key={locale}
             type="button"
             lang={locale}
-            aria-label={label.name}
+            // Incluye el texto visible: quien usa control por voz dice lo que ve ("ES").
+            aria-label={`${label.short}, ${label.name}`}
             aria-pressed={isCurrent}
             onClick={(event) => {
               event.currentTarget.focus({ preventScroll: true });
