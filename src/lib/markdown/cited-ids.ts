@@ -3,6 +3,7 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 
+import { separateFenceCitations } from "./fences";
 import { rehypeCitations } from "./rehype-citations";
 import type { HastNode } from "./rehype-word-fade";
 
@@ -23,6 +24,6 @@ export function citedIds(markdown: string, ids: ReadonlySet<number>): Set<number
     node.children?.forEach(collect);
   }
 
-  collect(processor.runSync(processor.parse(markdown)));
+  collect(processor.runSync(processor.parse(separateFenceCitations(markdown))));
   return cited;
 }

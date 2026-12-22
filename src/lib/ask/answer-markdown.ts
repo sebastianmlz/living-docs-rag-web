@@ -1,10 +1,15 @@
+import {
+  fenceAfter,
+  type OpenFence,
+  separateFenceCitations,
+} from "@/lib/markdown/fences";
+
 import { safeUrl, splitSection } from "./citations";
 import type { AskSource } from "./events";
 
 const MARKDOWN_HEADING_SPECIAL = /[\\`*_[\]<#~&]/g;
 const GFM_AUTOLINK_PREFIX = /(?<![a-z0-9])(?:https?(?=:\/\/)|www(?=\.))/gi;
 const LEADING_BLANK_LINES = /^(?:[ \t]*\r?\n)+/;
-const FENCE_OPEN = /^([ \t]*)(`{3,}|~{3,})(.*)$/;
 
 function formatQuestion(question: string): string {
   return question
@@ -15,29 +20,15 @@ function formatQuestion(question: string): string {
 }
 
 function formatBody(text: string): string {
-  return text.replace(LEADING_BLANK_LINES, "").trimEnd();
+  return separateFenceCitations(
+    text.replace(LEADING_BLANK_LINES, "").trimEnd(),
+  );
 }
 
 function closeUnclosedFence(body: string): string {
-  let open: { indent: string; char: string; length: number } | null = null;
-
+  let open: OpenFence | null = null;
   for (const line of body.split(/\r?\n/)) {
-    if (open === null) {
-      const match = FENCE_OPEN.exec(line);
-      if (!match) continue;
-      const [, indent, fence, info] = match;
-      const char = fence[0];
-      if (char === "`" && info.includes("`")) continue;
-      open = { indent, char, length: fence.length };
-    } else {
-      const trimmed = line.trim();
-      if (
-        trimmed.length >= open.length &&
-        trimmed === open.char.repeat(trimmed.length)
-      ) {
-        open = null;
-      }
-    }
+    open = fenceAfter(open, line);
   }
 
   if (open === null) return body;
