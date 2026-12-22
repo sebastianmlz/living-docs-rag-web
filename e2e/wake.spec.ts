@@ -180,7 +180,7 @@ for (const reply of replies) {
     await expect(page.getByTestId("wake-notice")).toHaveCount(0);
     await expect(announced(page, "Preparando el buscador")).toHaveCount(0);
     await expect(page.getByRole("contentinfo")).toHaveText(
-      "Proyecto independiente, no afiliado a FastAPI.",
+      /^Proyecto independiente, no afiliado a FastAPI\.\s*Código en GitHub$/,
       { useInnerText: true },
     );
   });

@@ -118,5 +118,6 @@ export const en = {
   },
   footer: {
     disclaimer: "Independent project, not affiliated with FastAPI.",
+    sourceCode: "Code on GitHub",
   },
 } as const satisfies Dictionary;

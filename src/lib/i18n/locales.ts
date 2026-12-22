@@ -8,6 +8,8 @@ export const LANG_COOKIE_MAX_AGE = 31536000;
 
 export const SITE_NAME = "living-docs-rag";
 
+export const REPO_URL = "https://github.com/sebastianmlz/living-docs-rag-web";
+
 export const LOCALE_LABELS = {
   es: { short: "ES", name: "Español" },
   en: { short: "EN", name: "English" },
